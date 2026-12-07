@@ -1,0 +1,18 @@
+{
+  "blueprint": {
+    "neon": "#a5ff5c",
+    "sign": "#091630",
+    "windowLit": "#ffd166",
+    "window": "#16305a",
+    "building": "#0e2142",
+    "far": "#0c1d3b",
+    "metal": "#0e2142",
+    "bulb": "#ff9466",
+    "pool": "#ffd166",
+    "accent": "#ff4f6d",
+    "moon": "#ffd166",
+    "hero": "#cfe3ff",
+    "heroCap": "#000000",
+    "edges": "#cfe3ff"
+  }
+}

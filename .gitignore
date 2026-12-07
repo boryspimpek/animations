@@ -1,0 +1,6 @@
+node_modules
+dist
+*.webm
+.snapshots
+render
+.claude/settings.local.json

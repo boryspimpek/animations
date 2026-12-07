@@ -1,0 +1,29 @@
+{
+  "znaczniki": [
+    {"t":0.441,"moc":"mocno"},
+    {"t":3.251,"moc":"mocno"},
+    {"t":5.873,"moc":"bardzo"},
+    {"t":6.702,"moc":"normal"},
+    {"t":9.683,"moc":"mocno"},
+    {"t":11.767,"moc":"normal"},
+    {"t":13.2,"moc":"mocno"},
+    {"t":14.095,"moc":"normal"},
+    {"t":16.4,"moc":"mocno"},
+    {"t":17.322,"moc":"normal"},
+    {"t":26.02,"moc":"mocno"},
+    {"t":27.005,"moc":"normal"},
+    {"t":29.24,"moc":"mocno"},
+    {"t":30.209,"moc":"normal"},
+    {"t":32.44,"moc":"mocno"},
+    {"t":33.3,"moc":"normal"},
+    {"t":35.457,"moc":"mocno"},
+    {"t":37.454,"moc":"bardzo"},
+    {"t":58.1,"moc":"normal"},
+    {"t":70.96,"moc":"mocno"},
+    {"t":73.557,"moc":"mocno"},
+    {"t":74,"moc":"normal"},
+    {"t":77.54,"moc":"mocno"},
+    {"t":78.6,"moc":"normal"},
+    {"t":83.87,"moc":"bardzo"}
+  ]
+}

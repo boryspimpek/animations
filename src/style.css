@@ -1,0 +1,63 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b10; color: #ddd;
+  font: 13px/1.4 system-ui, sans-serif; }
+body { display: flex; }
+
+#sidebar { width: 220px; flex-shrink: 0; padding: 16px; background: #14141c;
+  border-right: 1px solid #262633; display: flex; flex-direction: column; gap: 12px; }
+#sidebar h1 { font-size: 15px; margin: 0; letter-spacing: .04em; color: #fff; }
+#list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+#list a { display: block; padding: 6px 8px; border-radius: 6px; color: #bbb; text-decoration: none; }
+#list a:hover { background: #1f1f2b; color: #fff; }
+#list a.active { background: #2d2d42; color: #fff; }
+.help { color: #777; display: grid; gap: 3px; }
+kbd { background: #222; border: 1px solid #333; border-radius: 4px; padding: 0 5px; font-size: 11px; color: #aaa; }
+
+#stage { flex: 1; position: relative; min-width: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+#stage.framed { background: #000; } /* stały kadr (meta.frame): pasy wokół obrazu */
+
+#rec-indicator { position: fixed; top: 12px; right: 260px; color: #ff4d4d; font-weight: 600; display: none; }
+body.recording #rec-indicator { display: block; }
+body.hide-ui #sidebar, body.hide-ui .lil-gui.lil-root { display: none; }
+
+/* reżyser kamery (src/teledyski/pure-absurdity/rezyser.js) */
+.rez-panel { position: absolute; left: 12px; bottom: 12px; width: 330px; max-height: 42%; display: flex; flex-direction: column;
+  background: rgba(20, 20, 28, .92); border: 1px solid #333345; border-radius: 8px; font-size: 12px; z-index: 5; }
+.rez-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid #2a2a3a; }
+.rez-panel.folded .rez-body { display: none; }
+.rez-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; min-height: 0; }
+.rez-panel button, .rez-panel select { background: #262636; color: #ddd; border: 1px solid #3a3a50; border-radius: 4px;
+  padding: 1px 5px; font: inherit; cursor: pointer; }
+.rez-panel button:hover, .rez-panel select:hover { background: #33334a; }
+.rez-row { display: flex; gap: 6px; }
+.rez-main { flex: 1; background: #2e4a7a !important; border-color: #4a6aa0 !important; color: #fff !important; }
+.rez-fov { display: flex; align-items: center; gap: 8px; color: #aaa; }
+.rez-fov input { flex: 1; }
+.rez-hint { color: #777; }
+.rez-list { overflow-y: auto; display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+.rez-shot { display: grid; grid-template-columns: 30px 1fr 90px 22px 22px; gap: 3px; padding: 1px 2px; border-radius: 4px; }
+.rez-shot select { min-width: 0; }
+.rez-t { display: flex; align-items: center; gap: 3px; color: #888; min-width: 0; }
+.rez-t input { width: 100%; min-width: 0; background: #1c1c28; color: #eee; border: 1px solid #3a3a50; border-radius: 4px;
+  font: inherit; padding: 1px 4px; text-align: right; }
+.rez-shot.on { background: #2d3d5e; }
+.rez-status { color: #8a8; min-height: 1em; }
+body.hide-ui .rez-panel { display: none; }
+.styl-panel { left: 354px; width: 480px; }
+.styl-opts { color: #aaa; align-items: center; flex-wrap: wrap; gap: 10px; }
+.styl-opts label { display: flex; align-items: center; gap: 4px; }
+.dety-panel { left: 354px; width: 400px; }
+.dety-now { color: #aaa; margin-left: 6px; flex: 1; }
+.rez-shot.dety-row { grid-template-columns: 30px 1fr 120px 22px 22px 22px; border-left: 3px solid #555; }
+.rez-shot.dety-row input { width: 100%; min-width: 0; box-sizing: border-box; background: #1c1c28; color: #eee;
+  border: 1px solid #3a3a50; border-radius: 4px; font: inherit; padding: 1px 4px; text-align: right; }
+.rez-shot.dety-row.moc-mocno { border-left-color: #c9963c; }
+.rez-shot.dety-row.moc-bardzo { border-left-color: #ff6a2a; }
+.choreo-panel { left: 12px; top: 12px; bottom: auto; width: 440px; }
+.rez-shot.dety-row.choreo-row { grid-template-columns: 30px 70px 1fr 22px 22px 22px; border-left-color: #c9963c; }
+.choreo-panel .rez-row select { flex: 1; min-width: 0; }
+.dety-max { background: #7a3a1e !important; border-color: #a05030 !important; }
+.rez-shot.styl-row { grid-template-columns: 30px 1fr 130px 96px 22px 22px 22px; }
+.styl-row input[type=number] { min-width: 0; background: #1b1b26; color: #fff; border: 1px solid #3a3a50; border-radius: 4px;
+  padding: 1px 4px; font: inherit; }
