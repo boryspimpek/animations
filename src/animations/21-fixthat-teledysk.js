@@ -57,7 +57,7 @@ export default function setup(ctx) {
     snop: 0.07,
     mgla: 0.035,
     kontur: 1.6,
-    ziarno: 1,
+    ziarno: 0, // ziarno filmu w klubie (⚙ → Obraz); sceny pełnoekranowe mają własne
     migotanie: 1,
     winieta: 1,
     bloom: 0.55,
