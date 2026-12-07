@@ -1,40 +1,21 @@
-// Kamery (izometria / z boku / makieta / swobodna), niebo przypięte do kamery i poświata (bloom).
+// Kamera teledysku (reżyserowana – ujęcia z rezyser.js), niebo przypięte do kamery i poświata (bloom).
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { palColor } from './styl.js';
 
-export const CAMS = {
-  iso: 'Izometria (instrukcja)',
-  bok: 'Z boku (film)',
-  makieta: 'Makieta (z góry)',
-  free: 'Swobodna (myszka)',
-  rez: 'Reżyserowana (ujęcia)',
-};
 /** arkusz rysunku w zakończeniu (gagi/arkusz.js): odstęp ramy od brzegu kadru jako część połowy wysokości kadru */
 export const SHEET_INSET = 0.075;
-export const CAM_OPTIONS = Object.fromEntries(Object.entries(CAMS).map(([k, l]) => [l, k]));
-
-const PRESETS = {
-  iso: { offset: [30, 21, 52], halfH: 5.2 },
-  bok: { offset: [0, 2.4, 22], fov: 28, lookDy: 0.6, lookDz: -1 },
-  makieta: { offset: [-4, 17, 26], fov: 22 },
-};
 
 export function createView({ THREE, scene, camera, renderer, controls, size }, kit, { seed = 7 } = {}) {
   let r = seed;
   const R = () => ((r = (r * 16807) % 2147483647) / 2147483647);
 
-  const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 400);
-  const persp = new THREE.PerspectiveCamera(30, 1, 0.5, 400);
   camera.far = 400;
   camera.updateProjectionMatrix();
-  scene.add(ortho, persp, camera);
-  let cam = ortho;
-  let mode = 'iso';
-  /** mnożnik kadru: <1 przybliża, >1 oddala (dla izometrii: połowa wysokości kadru w jednostkach) */
-  let zoom = 1;
+  scene.add(camera);
+  const cam = camera;
   /** 0…1 – tabliczka przechodzi z rogu ekranu w róg ramy arkusza (zakończenie) */
   let sheetP = 0;
 
@@ -153,23 +134,8 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
   const prevTarget = new THREE.Vector3();
   let freeInit = false;
 
-  function setMode(m) {
-    mode = m;
-    controls.enabled = m === 'free' || m === 'rez';
-    cam = m === 'iso' ? ortho : m === 'free' || m === 'rez' ? camera : persp;
-    if (m === 'free') freeInit = false;
-    renderPass.camera = cam;
-    cam.add(sky);
-    resize(size);
-  }
-
   function resize(sz) {
     const aspect = sz.width / Math.max(1, sz.height);
-    const halfH = PRESETS.iso.halfH * zoom;
-    Object.assign(ortho, { left: -halfH * aspect, right: halfH * aspect, top: halfH, bottom: -halfH });
-    ortho.updateProjectionMatrix();
-    persp.aspect = aspect;
-    persp.updateProjectionMatrix();
     composer.setSize(sz.width, sz.height);
     composer.setPixelRatio(renderer.getPixelRatio());
     gridMat.uniforms.uAspect.value = aspect;
@@ -177,7 +143,7 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
 
   function placeSky() {
     const aspect = size.width / Math.max(1, size.height);
-    const halfAt = (d) => (cam.isOrthographicCamera ? cam.top / cam.zoom : d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+    const halfAt = (d) => d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     const hg = halfAt(240) * 1.05;
     grid.scale.set(hg * aspect, hg, 1);
     const hs = halfAt(230);
@@ -196,35 +162,19 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
     titleBlock.position.set(ht * aspect - m - tw / 2, -ht + m + (tw * 160) / 640 / 2, -2);
   }
 
-  /**
-   * Ustawia kamerę na punkt uwagi.
-   * opts.breathe – "oddech" kadru na uderzenie (np. 0.012 * pulse); opts.offset – nadpisanie przesunięcia kamery
-   */
-  function follow(tgt, { breathe = 0, offset = null } = {}) {
+  /** Bez ujęć reżysera: kamera jedzie za punktem uwagi (przesuwa się razem z nim). */
+  function follow(tgt) {
     target.copy(tgt);
-    if (cam === camera) {
-      if (!freeInit) {
-        camera.position.copy(target).add(new THREE.Vector3(5, 3, 12).multiplyScalar(zoom));
-        controls.target.copy(target);
-        prevTarget.copy(target);
-        freeInit = true;
-      }
-      const d = target.clone().sub(prevTarget);
-      camera.position.add(d);
-      controls.target.add(d);
+    if (!freeInit) {
+      camera.position.copy(target).add(new THREE.Vector3(5, 3, 12));
+      controls.target.copy(target);
       prevTarget.copy(target);
-    } else {
-      const P = PRESETS[mode];
-      const off = new THREE.Vector3(...(offset ?? P.offset));
-      cam.position.copy(target).add(off);
-      cam.lookAt(target.x, target.y + (P.lookDy ?? 0), target.z + (P.lookDz ?? 0));
-      if (cam.isOrthographicCamera) {
-        cam.zoom = (1 + breathe) / 1;
-      } else {
-        cam.fov = (P.fov * zoom) / (1 + breathe);
-      }
-      cam.updateProjectionMatrix();
+      freeInit = true;
     }
+    const d = target.clone().sub(prevTarget);
+    camera.position.add(d);
+    controls.target.add(d);
+    prevTarget.copy(target);
     placeSky();
     kit.followLights(target);
   }
@@ -262,10 +212,10 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
     }
   }
 
-  setMode('iso');
+  cam.add(sky);
+  resize(size);
 
   return {
-    setMode,
     follow,
     direct,
     resize,
@@ -285,18 +235,8 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
     get skyHalfWidth() {
       return size.width / Math.max(1, size.height) / 0.14;
     },
-    get mode() {
-      return mode;
-    },
     get aspect() {
       return size.width / Math.max(1, size.height);
-    },
-    set zoom(z) {
-      zoom = z;
-      resize(size);
-    },
-    get zoom() {
-      return zoom;
     },
     set bloomGain(g) {
       bloomGain = g;

@@ -206,8 +206,6 @@ export function createDoor(THREE, kit, { stopBeat, heroX, heroSteps, STEP, view,
       const z = 0.1 - Math.max(0, heroSteps(st) - stepsIn) * STEP;
       return { x: stepsStop * STEP, z, rotY: (Math.PI / 2) * turn, gone: z < ZD - 0.45, inside: st > T_STOP + T_TURN };
     },
-    /** kamera w zakończeniu: odjazd do szerokiego planu (0 → 1) */
-    pullback: (st) => smooth((st - T_FOLD) / 3.6),
     update(st, b, G) {
       // wyrasta z chodnika (z odbiciem); na koniec odwrotnie: przysiad, podskok i nurek pionowo w chodnik
       // (zostaje w swojej płaszczyźnie – nie przewraca się w stronę budynków)

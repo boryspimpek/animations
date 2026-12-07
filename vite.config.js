@@ -5,7 +5,7 @@ import path from 'node:path';
 // Zapis z panelu w przeglądarce do plików projektu:
 //   POST /__kamera – ujęcia reżysera kamery (src/teledyski/pure-absurdity/rezyser.js)
 //   POST /__kolory – kolory z panelu „Kolory” (src/teledyski/pure-absurdity/kolory.js)
-//   POST /__fixthat-kamera – ujęcia reżysera w teledysku Fix That (src/animations/22-fixthat-klub.js)
+//   POST /__fixthat-kamera – ujęcia reżysera w teledysku Fix That (src/animations/21-fixthat-teledysk.js)
 //   POST /__fixthat-dety – znaczniki mocy dęciaków w Fix That (src/teledyski/fix-that/dety-panel.js)
 //   POST /__fixthat-choreo – choreografia diwy w Fix That (src/teledyski/fix-that/choreografia-panel.js)
 //   POST /__style – przejścia stylu w teledysku (src/teledyski/pure-absurdity/przejscia.js)

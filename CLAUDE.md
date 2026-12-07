@@ -21,7 +21,7 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
 
 ## Jak dodać animację
 1. Nowy plik `src/animations/NN-<utwor>-nazwa.js` (NN wg grupy piosenki). Pojawia się automatycznie w menu, adres `#NN-…`.
-2. Kontrakt modułu (wzór: `src/animations/13-pure-gagi.js`):
+2. Kontrakt modułu (wzór: `src/animations/11-pure-teledysk.js`):
    ```js
    export const meta = { title: 'Tytuł', order: NN, background: 0x000000 /* opcjonalnie */ };
    export default function setup({ THREE, scene, camera, renderer, controls, gui, container, size }) {
@@ -43,7 +43,7 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
   Klawisze ←/→ przewijają o 2 s (Shift: 0,1 s), Home – początek. Skok = `update(t, 0)`, więc animacja z `duration`
   musi liczyć stan z `t` (bez narastającego stanu).
 - Adres `#id?klucz=wartość` – parametry dla animacji (`new URLSearchParams(location.hash.split('?')[1])`).
-  Działa też w snap: `npm run snap -- "12-pure-postac?akcja=rzut" 14.6`.
+  Działa też w snap: `npm run snap -- "21-fixthat-teledysk?napisy=0" 14.6`.
 
 ## Teledysk „Pure Absurdity” (src/teledyski/pure-absurdity/)
 Scenariusz: `piosenki/pure-absurdity/scenario.txt` (luźna inspiracja). Muzyka `public/assets/pure-absurdity/pure-absurdity.mp3`, timingi `dane/timings.json`.
@@ -51,7 +51,7 @@ Tempo: ok. 73,9 BPM, piosenka lekko pływa. Beaty w podwójnym podziale (co ~0,4
 użytkownika z Audacity (`piosenki/pure-absurdity/Etykiety.txt`, znacznik co 4 beaty, nr 35 pominięty jako omsknięcie):
 `python scripts/beaty.py --znaczniki piosenki/pure-absurdity/Etykiety.txt --pomin 35`. Bez `--znaczniki` skrypt liczy mapę tempa z perkusji
 (librosa). Stare wykryte beaty w `beats_detected`. Kick na „day of” ≈ 13,1 s = beat 31. Nie wpisuj tempa na sztywno.
-Wspólne klocki, używane przez warsztaty i docelowy klip:
+Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – są w historii gita):
 - `muzyka.js` – `beat(t)` (pulse/sway/steps), `LINES`, `markers()`, `createAudioSync()` (z src/core/piosenka.js).
 - `styl.js` – `createStyleKit`: obiekty rejestrowane z rolą (`kit.reg(mesh, 'building')`), `kit.apply('papier')`
   podmienia materiały/światła/tło. W rysunku technicznym kontury budynków, ulicy i ram okien są szkicowe (odręczne,
@@ -71,14 +71,13 @@ Wspólne klocki, używane przez warsztaty i docelowy klip:
 - `gagi/przepasc.js` – dziura: okładziny ścian (rola `chasmWall`, odcień/kreskowanie wg ściany przez tint: 0 prawa, 1 tylna,
   2 lewa; tekstura warstw gruntu ciemniejąca w głąb), kreski w narożnikach, ułamane rury (PCV/miedź), korzenie,
   skamieniała kaczka (rola `fossil`), kable, rura z wodą, miarka głębokości.
-- `kamera.js` – `createView`: kamery iso/bok/makieta/free, niebo przypięte do kamery, bloom.
+- `kamera.js` – `createView`: jedna kamera perspektywiczna (sterowana przez reżysera, `view.direct`), niebo przypięte do kamery, bloom.
 - `postac.js` – `createHero(THREE, kit)` + `hero.pose({...})`, `kf()` do klatek kluczowych.
   Bohater: Ludzik (bez nosa, cały biały, czapka z daszkiem; wymiary w `V`), chód z `swag` (luzak). Warianty B/C usunięte 07.12.
   Chód: stopy stawiane na chodniku (odwrotna kinematyka w `walkLegs`), lądowanie dokładnie na beat (co 2 beaty, na beatach nieparzystych
   = mocne uderzenia, `LAND_BEAT = 31` w klip.js; bohater rusza na pierwszym pasującym beacie po „Logic”),
   stopa stoi przez 1 krok. `pose({ phase, stride })` – stride musi = długość kroku (STEP). Suwak „kroki: przesunięcie”
   (adres `?kroki=0.05`) przesuwa moment kroku względem beatu.
-  Kamera: na końcu swobodna, „reżyserowana” – podjeżdża do gagów istotnych w danej chwili.
 - `miasto.js` – `createCity`: ulica, budynki, latarnie, neon, drogowskaz.
 - `disko.js` – dyskoteka w oknach od "Impossible?" (gag `disko`): nakładka na każde okno (miasto.js, `userData.disco`,
   rola `disco`, kolor z instanceColor), biały błysk na start, potem co 8 beatów wzór: iskry → fala → piętra → błysk.
@@ -109,7 +108,8 @@ Wspólne klocki, używane przez warsztaty i docelowy klip:
 - `gagi/kot-taniec.js` – ten sam kot w zakończeniu: czeka na płycie 35 (od 45 s; kot z intro wtedy znika), na „Pure” (L13) tańczy
   na tylnych łapach, „heavy” → obrót, „beat” → ta-da; gdy wyrastają drzwi, biegnie do nich i wskakuje beat przed bohaterem
   (przycinany płaszczyzną drzwi). Miejsce i czas: `ARRANGE.kotTaniec`.
-- `rezyser.js` – kamera „Reżyserowana (ujęcia)” (domyślna w teledysku; sam mechanizm i panel we wspólnym `src/core/rezyser.js`): ujęcia kluczowe { t, pos, look, fov, move }
+- `rezyser.js` – kamera reżyserowana (jedyna kamera teledysku; panel schowany, otwiera go przełącznik „🎬 Reżyseruj” w GUI,
+  razem z panelem przejść stylu; sam mechanizm i panel we wspólnym `src/core/rezyser.js`): ujęcia kluczowe { t, pos, look, fov, move }
   w `dane/kamera.json`, łączone krzywą PCHIP (move: smooth / stop / cut). Pozycje w świecie – użytkownik
   nie chce przypinania ujęć do gagów (propozycja liczy względem bohatera/gagu, ale zapisuje już pozycje w świecie).
   Użytkownik edytuje w panelu (pauza → myszka → K); zapis przez POST `/__kamera` (plugin w vite.config.js, bez przeładowania).
@@ -130,17 +130,18 @@ Wspólne klocki, używane przez warsztaty i docelowy klip:
   głową (za dużo naraz) oraz mały napis „READIN' ALL THE NONSENSE”.
 - `przejscia.js` – panel „Przejścia stylu” (jak reżyser kamery): lista { t, styl } w `dane/style.json`
   (POST `/__style`), styl wynika z czasu. T – przejście w bieżącej chwili (blueprint ↔ komiks, dociągane do beatu),
-  w warsztacie T tylko przełącza styl. To plik użytkownika – nie nadpisuj go.
+  T działa tylko przy otwartym panelu 🎬. To plik użytkownika – nie nadpisuj go.
   Efekt przejścia na przełączenie (`fx`: cut / flicker = mrugnięcie 0,3 s / page = przewrócenie strony 0,6 s, `dur` nadpisuje
   długość) – `przejscie-fx.js`; „strona” renderuje stary styl do bufora i nakłada shader z zagięciem kartki. Tekst na papierze: rola `typoInk` (kolor tuszu).
-Animacje: `11-pure-teledysk` (całość), `12-pure-postac` (warsztat postaci), `13-pure-gagi` (gag w pętli, kamera swobodna).
+Animacja: `11-pure-teledysk`.
 
-## Teledysk „Fix That” – diwa AI (src/teledyski/fix-that/, warsztat `21-fixthat-postac`)
+## Teledysk „Fix That” – diwa AI (src/teledyski/fix-that/, animacja `21-fixthat-teledysk`)
 Piosenka w klimacie lat 20. (jak broadwayowski jazz), śpiewa kobieta: AI roastuje ludzi. Bohaterka: chibi (duża głowa),
 zamiast głowy monitor-kineskop, którego ekran jest twarzą. Muzyka i timingi (152 BPM, 123 s, tekst ze słowami) są w
 `piosenki/fix-that/` i `dane/timings.json`. `muzyka.js` – beaty (ok. 0,403 s), słowa, `vocal(t)` z `dane/wokal.json`.
-Warsztat gra muzykę (przełącznik „♪ muzyka”, `?muzyka=0`), ruchy idą po prawdziwych beatach, ekran: fala z wokalu,
-gdy śpiewa, w przerwach symbol bieżącego ruchu.
+Teledysk gra muzykę (przełącznik „♪ muzyka”, `?muzyka=0`), ruchy idą po prawdziwych beatach, ekran: fala z wokalu,
+gdy śpiewa, w przerwach symbol bieżącego ruchu. Warsztat postaci (`21-fixthat-postac`) i dawny `22-fixthat-klub` z ujęciami
+pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii gita.
 - `ekran.js` – canvas z symbolami (fala przy śpiewie, ?, !, kropki, 404, HA HA, oczy z rzęsami, przewracanie oczami,
   MIC DROP) + shader kineskopu (bursztynowy fosfor, wyłączanie: kreska → punkt).
 - `diwa-rurki.js` – `buildDivaHose` (jedyna wersja diwy; pierwsza „bryłowa” diwa.js usunięta 07.12): styl „gumowych rurek”
@@ -174,11 +175,11 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu.
   (te same co z pianoli). Przy „normal” tylko lekko podskakują do beatu (lądują na beacie). Stemy demucsa nie są
   trzymane w projekcie – skrypt liczy je od nowa (ok. 1 min), `--stemy KATALOG` pomija ten krok.
   GUI: folder „Sekcja dęta” (bujanie, dmuchanie – siła, czary – częstość: tylko ataki / co 2 beaty / co beat / co pół
-  beatu – czary pompują też na siatce beatów, gdy sekcja gra), ujęcie `dety` (z bliska).
-- Intro (warsztat 22, `?kam=intro`): przejazd kamery `INTRO` (ujęcia { t, pos, look, fov, ease }, `pl: true` = współrzędne
-  pianoli), reflektory wchodzą na beat `LIGHTS_ON` (~9,3 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
+  beatu – czary pompują też na siatce beatów, gdy sekcja gra).
+- Intro: przejazd kamery `INTRO` (ujęcia { t, pos, look, fov }, `pl: true` = współrzędne pianoli) – część propozycji ujęć
+  reżysera; reflektory wchodzą na beat `LIGHTS_ON` (~9,3 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
 - `sceny/*.js` – sceny pełnoekranowe poza klubem: własna scena, kamera i łańcuch obrazu; `{ T, active(t), update(t), render(),
-  resize, dispose, film }`, warsztat 22 renderuje aktywną zamiast klubu (przełącznik „sceny pełnoekranowe”, `?sceny=0`).
+  resize, dispose, film }`, teledysk renderuje aktywną zamiast klubu (przełącznik „sceny pełnoekranowe”, `?sceny=0`).
   Folder GUI „Sceny pełnoekranowe”: ziarno osobno dla zapalniczki i maszyny (domyślnie 1,8; adres `?ziarnoZap=…&ziarnoMasz=…`).
   `sceny/zapalniczka.js` (wersy 2–3, ok. 18,6–25,5 s): niemy film cz.-b. (FilmShader `uBW`, przesłona `uIris`, drganie
   `uWeave`, `uKeep` – ręczne podbarwianie: mocne i jasne kolory zostają, np. żółty płomień, czerwone HOT; kolor dobierać
@@ -210,11 +211,11 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu.
 - Początek klipu na ekranie za diwą: plansza kontrolna PLEASE STAND BY (`drawStandBy`, własna – godło to kineskop-głowa
   diwy, nie kopia grafiki z Fallouta), potem odliczanie jak na początku taśmy 8 → 2 (`drawLeader`, cyfra co 2 beaty),
   kończy się, gdy na terminalu pojawia się znak zachęty komendy. Brud taśmy `filmDirt` (12/s). PLEASE STAND BY jest też wszędzie,
-  gdzie na ekranie nic nie ma (`update` w createTitles). Ujęcie `tablica` – ekran na wprost.
+  gdzie na ekranie nic nie ma (`update` w createTitles).
 - Po ostatniej planszy WHAT THE — (outro, ok. 104,3 s) do końca klipu na ekranie-głowie znów Clawd (wpis `tv` w buildCues,
   także przy śpiewanym „know”; wyłączenie z ruchu „koniec” działa dalej).
 - Przed pierwszym słowem: na ekranie-głowie diwy maskotka Clawd (pixel-art, tryb `clawd` w ekran.js, pomarańczowy fosfor) od początku klipu do pierwszego słowa (wpis `tv` z `kolor`,
-  warsztat ustawia `uTint` ekranu; bez koloru – bursztyn); na ekranie za diwą terminal wpisuje komendę „> RUN AI.EXE” w miejscu i czcionką pierwszego wersu (bez strzałki – użytkownik: zbyt nachalne),
+  teledysk ustawia `uTint` ekranu; bez koloru – bursztyn); na ekranie za diwą terminal wpisuje komendę „> RUN AI.EXE” w miejscu i czcionką pierwszego wersu (bez strzałki – użytkownik: zbyt nachalne),
   potem czyszczenie ekranu (styl `kredaAI`, `drawChalkAI`, ok. 9,5–11,5 s).
 - Ekran za diwą w wersach 0–1 = terminal jak stary monitor (zielony fosfor, Courier, poświata, linie skanowania, PEŁNY
   prostokątny kursor – przy pisaniu stoi, w spoczynku miga; `termFinish`): wersy pisane znak po znaku w rytm śpiewu,
@@ -231,11 +232,10 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu.
   wersy 4–7 i 17–20 – każdy na osobnej karcie niemego kina (jak pytanie w refrenie); poza tym w zwrotkach grawlix na tv.
 - `scenariusz.md` – scenariusz teledysku (wersja robocza; ustalone: cenzura przekleństw jako gag, paleta czerń/złoto/czerwień,
   klub THE TOKEN CLUB, najpierw pusty klub – ludzie później).
-Warsztaty: `21-fixthat-postac` (postać), `22-fixthat-klub` (klub z diwą, ujęcia kamery: sala, stolik, scena, diwa, kulisy, bok, góra).
-- Reżyser kamery w `22-fixthat-klub`: ujęcie `rez` (`?kam=rez`) – ten sam panel co w Pure Absurdity (`src/core/rezyser.js`),
-  ujęcia w `src/teledyski/fix-that/dane/kamera.json` (POST `/__fixthat-kamera`, kopia w localStorage `kamera-fixthat`) –
-  plik użytkownika, nie nadpisuj. Pusty plik → propozycja (przejazd INTRO + cięcie na każdą linijkę po CAMS).
-  W `rez` działa też wejście świateł z intro.
+- Kamera: jedyna – reżyserowana, ten sam panel co w Pure Absurdity (`src/core/rezyser.js`), otwierany przełącznikiem
+  „🎬 Reżyseruj” w GUI; ujęcia w `src/teledyski/fix-that/dane/kamera.json` (POST `/__fixthat-kamera`, kopia w localStorage
+  `kamera-fixthat`) – plik użytkownika, nie nadpisuj. Pusty plik → propozycja (przejazd INTRO + cięcie na każdą linijkę
+  po `PROPOSE_CYCLE`). Wejście świateł z intro (`LIGHTS_ON`) działa zawsze.
 - `ruchy.js` – ruchy 8-beatowe (śpiew, krążenie biodrami i fala ręką – oba przy mikrofonie, jazz hands, charleston, shimmy, wskazuje, pstrykanie, kankan, nie-nie palcem,
   piruet, wzruszenie ramion, dramat/omdlenie, ukłon, koniec) + stan ekranu do każdego; ruchy poza mikrofonem stoją na x = ±0,3,
   każdy zapętla się bez skoku (u 8 → 0). Piruet: `face` przez 2π, diwa liczy prędkość obrotu z zawiniętego kąta.
@@ -244,13 +244,12 @@ Warsztaty: `21-fixthat-postac` (postać), `22-fixthat-klub` (klub z diwą, ujęc
 - `choreografia-panel.js` – panel „Choreografia diwy” (jak panel mocy dęciaków): znaczniki { t, ruch } w `dane/choreografia.json`
   (POST `/__fixthat-choreo`, kopia w localStorage `choreo-fixthat`) – plik użytkownika, nie nadpisuj. Pusty plik → `PROPOZYCJA`
   (wstępny układ pod tekst, przycisk „propozycja”). M wstawia wybrany ruch w bieżącej chwili (dociąganie do beatu).
-  W `22-fixthat-klub` ruch domyślnie „choreografia (panel)”, panel: GUI „Diwa” → „panel choreografii”, adres `?choreo=1`.
-- `scena.js` – deski, kurtyna, reflektor ze smugą, rampa, mikrofon węglowy (pierścień na wysokości maskownicy, nie zasłania ekranu).
-- Wygląd: czarno-biały stary film (ziarno, migotanie, rysy, winieta), jedynym kolorem jest świecący ekran.
-  Adres: `#21-fixthat-postac?ruch=jazz&ekran=oczy&kam=portret&glowa=1.2`.
+  W teledysku ruch domyślnie „choreografia (panel)”, panel: GUI „Diwa” → „panel choreografii”, adres `?choreo=1`.
+- `scena.js` – `toonify` i mikrofon węglowy (pierścień na wysokości maskownicy, nie zasłania ekranu).
+- Adres: `#21-fixthat-teledysk?ruch=jazz&diwa=0&muzyka=0&napisy=0&sceny=0`.
 
 ## Render teledysku do MP4 (`scripts/render.mjs`)
-`npm run render` → `render/pure-teledysk-1080p30.mp4` (domyślnie `--id 11-pure-teledysk`, muzyka z `meta.audio` animacji) (cały utwór 71,6 s, ok. 2,5 min). Opcje: `--od 40 --do 45` (fragment),
+`npm run render` → `render/pure-teledysk-1080p30.mp4` (domyślnie `--id 11-pure-teledysk`, Fix That: `--id 21-fixthat-teledysk`; muzyka z `meta.audio` animacji) (cały utwór 71,6 s, ok. 2,5 min). Opcje: `--od 40 --do 45` (fragment),
 `--fps 60`, `--4k` (1080p przeskalowane lanczosem do 2160p – na YouTube; natywne 4K odchudziłoby linie GL, które mają zawsze 1 px),
 `--nvenc`, `--crf 16`, `--out plik.mp4`, `--dane` jak w snap. Chromium z Playwright na GPU (ANGLE D3D11, GTX 1650), klatki
 z `advanceTo` (deterministycznie, jak snap) → `canvas.toBlob` PNG → POST `/__klatka` → ffmpeg (winget Gyan.FFmpeg) + mp3 od tej
@@ -289,4 +288,4 @@ Skrypty Blendera w `blender/`, wynikowe modele/tekstury w `public/assets/` (ład
 Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalanie tekstur, render Cycles).
 
 ## Skróty w przeglądarce
-Spacja – pauza · S – PNG · R – nagrywanie WebM (start/stop) · H – ukryj panele · K – zapisz ujęcie (reżyser) · T – przejście stylu rysunek ↔ komiks
+Spacja – pauza · S – PNG · R – nagrywanie WebM (start/stop) · H – ukryj panele · K – zapisz ujęcie · T – przejście stylu rysunek ↔ komiks (oba przy otwartym panelu 🎬)

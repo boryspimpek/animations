@@ -1,7 +1,6 @@
-// Warsztat klubu THE TOKEN CLUB (teledysk Fix That): pusty klub, diwa na scenie z muzyką, kamera swobodna z ujęciami.
-// Parametry w adresie (do zrzutów): #22-fixthat-klub?kam=sala&diwa=0&muzyka=0&ruch=jazz&napisy=0
-// kam=intro – przejazd otwierający 0–12 s (pianola → nad stolikami → scena) z wejściem świateł i ekranu diwy.
-// kam=rez – kamera reżyserowana: ujęcia z panelu „Reżyser kamery” (src/core/rezyser.js), plik dane/kamera.json.
+// Teledysk „Fix That”: klub THE TOKEN CLUB, diwa na scenie, muzyka, napisy, sceny pełnoekranowe.
+// Kamera reżyserowana: ujęcia z panelu 🎬 „Reżyser kamery” (src/core/rezyser.js), plik dane/kamera.json.
+// Parametry w adresie (do zrzutów): #21-fixthat-teledysk?diwa=0&muzyka=0&ruch=jazz&napisy=0
 import { createScreen } from '../teledyski/fix-that/ekran.js';
 import { createPipeline } from '../teledyski/fix-that/obraz.js';
 import { buildDivaHose, dimsHose, PROP_DEF, toonGradient } from '../teledyski/fix-that/diwa-rurki.js';
@@ -18,8 +17,8 @@ import { createChoreoTrack } from '../teledyski/fix-that/choreografia-panel.js';
 import savedShots from '../teledyski/fix-that/dane/kamera.json';
 
 export const meta = {
-  title: 'Fix That · klub (THE TOKEN CLUB)',
-  order: 22,
+  title: 'Fix That · teledysk',
+  order: 21,
   background: 0x060403,
   frame: { width: 1920, height: 1080 },
   duration: SONG,
@@ -29,39 +28,27 @@ export const meta = {
 
 const D = KLUB.diva;
 const SH = KLUB.stageH;
-const CAMS = {
-  sala: { pos: [0.4, 2.7, 9.0], look: [0, 1.5, -1], fov: 40 },
-  stolik: { pos: [1.7, 0.95, 3.4], look: [0, 1.05, D.z], fov: 36 },
-  scena: { pos: [0.5, 1.35, 2.4], look: [0, SH + 0.55, D.z], fov: 34 },
-  diwa: { pos: [0.35, SH + 0.85, D.z + 1.25], look: [0, SH + 0.75, D.z], fov: 32 },
-  kulisy: { pos: [1.3, SH + 0.9, -2.35], look: [-0.2, 0.8, 4], fov: 44 },
-  bok: { pos: [5.2, 2.1, 1.4], look: [0, 1.1, 0.2], fov: 38 },
-  gora: { pos: [0.01, 4.35, 2.8], look: [0, 0, 1.2], fov: 50 },
-  tablica: { pos: [0, 2.22, 1.2], look: [0, 2.22, -2.62], fov: 24 }, // ekran za diwą na wprost (plansze, napisy)
-  pianola: { pl: true, pos: [1.25, 1.45, 2.7], look: [0, 0.95, 0.1], fov: 36 }, // pl – we współrzędnych pianoli
-  dety: { pos: [0.4, 1.55, 1.3], look: [1.45, 1.3, -1.5], fov: 34 }, // sekcja dęta z bliska
-  intro: { path: true },
-  rez: { director: true }, // ujęcia z panelu reżysera
-};
 
-// ------------------------------------------------------------ intro: przejazd kamery 0–12 s
+// ------------------------------------------------------------ intro: przejazd kamery 0–12 s (w propozycji ujęć)
 // Pianino gra solo do ok. 5,5 s (wtedy wchodzi zespół), śpiew od 12,0 s.
-// pl: true – punkt we współrzędnych pianoli. ease – jak dojeżdża do tego ujęcia (in / out / smooth / linear).
+// pl: true – punkt we współrzędnych pianoli.
 const INTRO = [
   { t: 0, pl: true, pos: [0.3, 1.15, 1.45], look: [0.02, 0.92, 0.25], fov: 32 },
-  { t: 5.4, pl: true, pos: [0.85, 1.22, 1.75], look: [0, 0.88, 0.2], fov: 36, ease: 'out' },
-  { t: 7.6, pos: [-2.9, 2.2, 5.3], look: [0.4, 0.8, 1.6], fov: 42, ease: 'in' },
-  { t: 9.3, pos: [0.25, 1.85, 5.2], look: [0, 1.15, -1], fov: 36, ease: 'out' },
-  { t: 12.0, pos: [0.45, 1.3, 2.5], look: [0, SH + 0.62, D.z], fov: 33, ease: 'smooth' },
+  { t: 5.4, pl: true, pos: [0.85, 1.22, 1.75], look: [0, 0.88, 0.2], fov: 36 },
+  { t: 7.6, pos: [-2.9, 2.2, 5.3], look: [0.4, 0.8, 1.6], fov: 42 },
+  { t: 9.3, pos: [0.25, 1.85, 5.2], look: [0, 1.15, -1], fov: 36 },
+  { t: 12.0, pos: [0.45, 1.3, 2.5], look: [0, SH + 0.62, D.z], fov: 33 },
 ];
 const nearBeat = (t) => BEATS.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
 const LIGHTS_ON = nearBeat(9.3); // reflektory trafiają w scenę
-const EASE = {
-  linear: (u) => u,
-  in: (u) => u * u,
-  out: (u) => 1 - (1 - u) ** 2,
-  smooth: (u) => u * u * (3 - 2 * u),
-};
+// propozycja ujęć: po intro na każdą linijkę cięcie na kolejny kadr z tej listy (do poprawienia w panelu)
+const PROPOSE_CYCLE = [
+  { pos: [0.35, SH + 0.85, D.z + 1.25], look: [0, SH + 0.75, D.z], fov: 32 }, // diwa
+  { pos: [0.4, 2.7, 9.0], look: [0, 1.5, -1], fov: 40 }, // sala
+  { pos: [1.7, 0.95, 3.4], look: [0, 1.05, D.z], fov: 36 }, // stolik
+  { pos: [0.5, 1.35, 2.4], look: [0, SH + 0.55, D.z], fov: 34 }, // scena
+  { pos: [5.2, 2.1, 1.4], look: [0, 1.1, 0.2], fov: 38 }, // bok
+];
 
 export default function setup(ctx) {
   const { THREE, scene, camera, controls, gui, renderer } = ctx;
@@ -70,7 +57,6 @@ export default function setup(ctx) {
   const zapalniczkaGrainDefault = 1.8;
   const maszynaGrainDefault = 1.8;
   const params = {
-    kam: CAMS[url.get('kam')] ? url.get('kam') : 'sala',
     diwa: url.get('diwa') !== '0',
     // domyślnie ruchy z choreografii (panel „Choreografia diwy”, dane/choreografia.json); ?ruch=… – jeden ruch w pętli
     ruch: MOVES[url.get('ruch')] || url.get('ruch') === 'pokaz' ? url.get('ruch') : 'choreo',
@@ -131,32 +117,15 @@ export default function setup(ctx) {
     const v = new THREE.Vector3(...c[k]);
     return c.pl ? club.pianola.group.localToWorld(v) : v;
   };
-  const introPos = new THREE.CatmullRomCurve3(INTRO.map((k) => W(k, 'pos')), false, 'centripetal');
-  const introLook = new THREE.CatmullRomCurve3(INTRO.map((k) => W(k, 'look')), false, 'centripetal');
-  function introCam(t) {
-    let i = 0;
-    while (i < INTRO.length - 2 && t >= INTRO[i + 1].t) i++;
-    const a = INTRO[i];
-    const b = INTRO[i + 1];
-    const u = THREE.MathUtils.clamp((t - a.t) / (b.t - a.t), 0, 1);
-    const e = EASE[b.ease ?? 'smooth'](u);
-    const k = (i + e) / (INTRO.length - 1);
-    camera.position.copy(introPos.getPoint(k));
-    controls.target.copy(introLook.getPoint(k));
-    camera.fov = THREE.MathUtils.lerp(a.fov, b.fov, e);
-    camera.updateProjectionMatrix();
-    camera.lookAt(controls.target);
-  }
   // ------------------------------------------------------------ reżyser kamery (panel jak w Pure Absurdity)
   const r3 = (v) => Math.round(v * 1000) / 1000;
   const shotOf = (c, t, move) => ({ t: r3(t), pos: W(c, 'pos').toArray().map(r3), look: W(c, 'look').toArray().map(r3), fov: c.fov, move });
-  /** propozycja: przejazd intro, potem na każdą linijkę cięcie na kolejne ujęcie z CAMS (do poprawienia w panelu) */
+  /** propozycja: przejazd intro, potem na każdą linijkę cięcie na kolejny kadr z PROPOSE_CYCLE */
   function proposeShots() {
     const shots = INTRO.map((k, i) => shotOf(k, k.t, i === 0 ? 'stop' : 'smooth'));
-    const cycle = ['diwa', 'sala', 'stolik', 'scena', 'bok'];
     LINES.forEach((l, i) => {
       if (l.start < INTRO[INTRO.length - 1].t + 1) return; // pierwsze wersy – zostaje ujęcie końca intro
-      shots.push(shotOf(CAMS[cycle[i % cycle.length]], Math.max(0, l.start - 0.1), 'cut'));
+      shots.push(shotOf(PROPOSE_CYCLE[i % PROPOSE_CYCLE.length], Math.max(0, l.start - 0.1), 'cut'));
     });
     return shots;
   }
@@ -173,27 +142,15 @@ export default function setup(ctx) {
     },
     propose: proposeShots,
   });
-  director.visible = params.kam === 'rez';
-
-  const setCam = () => {
-    const c = CAMS[params.kam];
-    director.visible = !!c.director;
-    if (c.director) return director.update(ctx.clock?.time ?? 0);
-    if (c.path) return introCam(ctx.clock?.time ?? 0);
-    camera.position.copy(W(c, 'pos'));
-    controls.target.copy(W(c, 'look'));
-    camera.fov = c.fov;
-    camera.updateProjectionMatrix();
-    controls.update();
-  };
-  setCam();
+  director.visible = false; // otwierany przyciskiem 🎬 Reżyseruj
+  director.update(0);
 
   const audio = createAudioSync({ clock: ctx.clock });
   audio.enabled = params.muzyka;
 
   // ------------------------------------------------------------ GUI
-  const fK = gui.addFolder('Kamera');
-  fK.add(params, 'kam', Object.keys(CAMS)).name('ujęcie').onChange(setCam);
+  const rez = { open: false };
+  gui.add(rez, 'open').name('🎬 Reżyseruj').onChange((v) => (director.visible = v));
   const fD = gui.addFolder('Diwa');
   fD.add(params, 'diwa').name('na scenie').onChange((v) => (anchor.visible = v));
   const moveOpts = { 'choreografia (panel)': 'choreo', 'pokaz (wszystko po kolei)': 'pokaz', ...Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [m.label, k])) };
@@ -243,14 +200,12 @@ export default function setup(ctx) {
     brassTrack.update(t);
     choreo.update(t);
     club.update(t);
-    const intro = params.kam === 'intro' || params.kam === 'rez'; // reżyserowana = cały klip, więc też z wejściem świateł
-    if (params.kam === 'intro') introCam(t);
-    else if (params.kam === 'rez') director.update(t);
+    director.update(t);
     // wejście świateł w intro: reflektory prowadzące gasną do LIGHTS_ON, potem trzask i pełne światło
-    const lightK = intro ? THREE.MathUtils.clamp((t - LIGHTS_ON) / 0.08, 0, 1) : 1;
+    const lightK = THREE.MathUtils.clamp((t - LIGHTS_ON) / 0.08, 0, 1);
     club.follow.forEach((s) => (s.intensity = params.reflektory * lightK));
     club.followBeams.forEach((bm) => (bm.material.uniforms.uOpacity.value = params.smugi * lightK));
-    club.wash.intensity = params.plama * (intro ? 0.25 + 0.75 * lightK : 1);
+    club.wash.intensity = params.plama * (0.25 + 0.75 * lightK);
     const tv = params.napisy ? titles.update(t) : null;
     if (params.diwa) {
       const b = beatPos(t);

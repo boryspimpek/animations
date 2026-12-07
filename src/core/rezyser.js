@@ -8,7 +8,7 @@
 //   smooth – płynny przejazd (domyślnie), stop – kamera wyhamowuje w ujęciu, cut – ostre cięcie (skok).
 //
 // Wspólny dla teledysków: każdy podaje swój plik ujęć (dane/kamera.json), adres zapisu (plugin w vite.config.js)
-// i klucz kopii w localStorage. Wywołania: pure-absurdity/rezyser.js, animations/22-fixthat-klub.js.
+// i klucz kopii w localStorage. Wywołania: pure-absurdity/rezyser.js, animations/21-fixthat-teledysk.js.
 
 export const MOVES = { smooth: 'płynnie', stop: 'zatrzymaj', cut: 'cięcie' };
 

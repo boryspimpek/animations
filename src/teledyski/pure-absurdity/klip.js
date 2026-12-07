@@ -1,8 +1,8 @@
 // Teledysk "Pure Absurdity": miasto + bohater + gagi na jednej osi czasu (czas piosenki).
-// Używany przez 11-pure-teledysk (całość) i 13-pure-gagi (pętla wybranego gagu, kamera wokół niego).
+// Używany przez 11-pure-teledysk. Kamera: reżyserowana (ujęcia z panelu 🎬, dane/kamera.json).
 import { SONG, BEATS, beat, beatPos, wordTime, createAudioSync } from './muzyka.js';
 import { STYLES, STYLE_OPTIONS, createStyleKit } from './styl.js';
-import { CAMS, CAM_OPTIONS, createView } from './kamera.js';
+import { createView } from './kamera.js';
 import { createHero, kf, ballFlight, paperBallGeometry } from './postac.js';
 import { createCity } from './miasto.js';
 import { createNumbering, slabX, lampX } from './numeracja.js';
@@ -203,18 +203,15 @@ export const GAGS = {
   arkusz: SHEET,
   ...TYPO,
 };
-/** Gagi włączone do teledysku. Pozostałe są tylko w warsztacie (czekają na swoje miejsce w klipie). */
+/** Gagi włączone do teledysku. Pozostałe czekają na swoje miejsce w klipie. */
 export const IN_CLIP = ['tytul', 'kot', 'kotTaniec', 'hydrant', 'disko', 'drogowskaz', 'neon', 'ksiezyc', 'cien', 'samolot', 'przepasc', 'most', 'drzwi', 'okna', 'arkusz', ...Object.keys(TYPO)];
-export const GAG_OPTIONS = Object.fromEntries(Object.entries(GAGS).map(([k, g]) => [g.label, k]));
 
-export function createClip(ctx, { workshop = false } = {}) {
+export function createClip(ctx) {
   const { THREE, scene, gui } = ctx;
   const url = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const pick = (key, dict, def) => (dict[url.get(key)] ? url.get(key) : def);
   const params = {
-    gag: pick('gag', GAGS, 'drogowskaz'),
     styl: pick('styl', STYLES, 'blueprint'),
-    kamera: pick('kam', CAMS, workshop ? 'free' : 'rez'),
     automat: true,
     krzywaLuz: ARRANGE.grooveKrzywa.luz,
     krzywaGroove: ARRANGE.grooveKrzywa.kolysanie,
@@ -227,7 +224,6 @@ export function createClip(ctx, { workshop = false } = {}) {
     hydrantGlowa: 1.9, // obrót głowy na wybuch hydrantu [rad] (kreskówkowo – ponad 90°)
   };
 
-  ctx.camera.fov = 35; // kamera swobodna: węższy obiektyw, mniej zniekształceń na brzegach
   const kit = createStyleKit(THREE, ctx);
   const view = createView(ctx, kit);
 
@@ -300,8 +296,7 @@ export function createClip(ctx, { workshop = false } = {}) {
   const gagObj = { tytul: title, kot: cat, kotTaniec: catDance, hydrant, disko: disco, drogowskaz: signpost, neon, samolot: planeGag, cien: dance, ksiezyc: moon, przepasc: chasm, most: bridge, drzwi: door, okna: windowLife, arkusz: sheet, ...typo };
   const gags = Object.values(gagObj);
   gags.forEach((g) => g.groups.forEach((o) => city.group.add(o)));
-  // w teledysku: gagi z IN_CLIP; w warsztacie dodatkowo wybrany gag
-  const isActive = (key) => IN_CLIP.includes(key) || (workshop && params.gag === key);
+  const isActive = (key) => IN_CLIP.includes(key);
 
   const hero = createHero(THREE, kit);
   hero.group.position.z = 0.1;
@@ -351,7 +346,6 @@ export function createClip(ctx, { workshop = false } = {}) {
     blob.visible = kit.S.blobOpacity > 0;
   };
   applyStyle();
-  view.setMode(params.kamera === 'rez' && workshop ? 'free' : params.kamera);
   /** zmiana stylu bez przebudowy panelu (w trakcie efektu przejścia) */
   const setStyleQuiet = (key) => {
     params.styl = key;
@@ -362,27 +356,22 @@ export function createClip(ctx, { workshop = false } = {}) {
   const pageFlip = createPageFlip(THREE, ctx.renderer);
 
   // ---------------------------------------------------------------- GUI
-  if (workshop)
-    gui.add(params, 'gag', GAG_OPTIONS).name('gag (w pętli)').onChange(() => view.setMode(params.kamera));
-  const camOptions = workshop ? Object.fromEntries(Object.entries(CAM_OPTIONS).filter(([, k]) => k !== 'rez')) : CAM_OPTIONS;
-  if (workshop && params.kamera === 'rez') params.kamera = 'free';
-  gui.add(params, 'kamera', camOptions).name('kamera').onChange((m) => {
-    view.setMode(m);
-    if (director) director.visible = m === 'rez';
-    ctx.clock.seek(ctx.clock.time); // od razu pokaż kadr nowej kamery (także na pauzie)
+  // 🎬 Reżyseruj – panel ujęć kamery i panel przejść stylu (domyślnie schowane)
+  const rez = { open: false };
+  gui.add(rez, 'open').name('🎬 Reżyseruj').onChange((v) => {
+    director.visible = v;
+    styleTrack.visible = v;
   });
   const styleCtl = gui.add(params, 'styl', STYLE_OPTIONS).name('styl').onChange(() => {
     applyStyle();
     colors.rebuild();
     guiStyle = params.styl;
   });
-  // przełącznik rysunek techniczny ↔ komiks: w teledysku T dodaje przejście w panelu „Przejścia stylu” (przejscia.js),
-  // w warsztacie po prostu przełącza styl
+  // T dodaje przejście rysunek techniczny ↔ komiks w panelu „Przejścia stylu” (przejscia.js) – gdy panele 🎬 są otwarte
   const STYLE_PAIR = ['blueprint', 'komiks'];
   const onStyleKey = (e) => {
     if (e.target.closest('input, textarea, select') || e.repeat || e.code !== 'KeyT') return;
-    if (styleTrack) styleTrack.add();
-    else styleCtl.setValue(params.styl === STYLE_PAIR[0] ? STYLE_PAIR[1] : STYLE_PAIR[0]);
+    if (rez.open) styleTrack.add();
   };
   window.addEventListener('keydown', onStyleKey);
   // rozgrzewka: materiały obu stylów skompilowane z góry, żeby przełączenie w trakcie nie przycięło obrazu
@@ -459,25 +448,14 @@ export function createClip(ctx, { workshop = false } = {}) {
   kit.refreshSketch();
 
   const target = new THREE.Vector3();
-  const gagFocus = {
-    rzut: () => target.set(heroX(T_THROW), 1.4, 0.1),
-    drogowskaz: () => target.copy(signpost.focus),
-    neon: () => target.copy(neon.focus),
-    samolot: () => target.copy(planeGag.focus),
-    cien: () => target.copy(dance.focus),
-    przepasc: () => target.copy(chasm.focus),
-    most: () => target.copy(bridge.focus),
-    drzwi: () => target.copy(door.focus),
-    ksiezyc: () => target.set(heroX(moon.times.draw0) + 2.2, 2.0, 0),
-    kulka: () => target.set(heroX(K.catch) + 2.5, 1.4, 0.1),
-  };
 
-  // ---------------------------------------------------------------- reżyser kamery (tylko teledysk)
+  // ---------------------------------------------------------------- reżyser kamery
   // gdzie stoi bohater w chwili st (z zakończeniem przy drzwiach)
   const heroAt = (st) => (isActive('drzwi') && door.heroMotion(st)?.x) || heroX(st);
-  const director = workshop ? null : createDirector(ctx, view, directorSetup());
-  if (director) director.visible = params.kamera === 'rez';
-  const styleTrack = workshop ? null : createStyleTrack(ctx, { defaultStyle: params.styl });
+  const director = createDirector(ctx, view, directorSetup());
+  director.visible = false;
+  const styleTrack = createStyleTrack(ctx, { defaultStyle: params.styl });
+  styleTrack.visible = false;
 
   function directorSetup() {
     const win = (k) => gagObj[k].window ?? GAGS[k].window;
@@ -531,16 +509,11 @@ export function createClip(ctx, { workshop = false } = {}) {
 
   return {
     update(t) {
-      // czas piosenki: w warsztacie pętla okna wybranego gagu
-      let st;
-      if (workshop) {
-        const [a, b] = gagObj[params.gag]?.window ?? GAGS[params.gag].window;
-        st = a + (t % (b - a));
-      } else st = t % SONG;
+      const st = t % SONG;
       audio.update(st);
       kit.tick(st);
       // styl z listy przejść (teledysk) + efekt przejścia: mrugnięcie (tu) albo przewrócenie strony (w render)
-      const tr = styleTrack?.stateAt(st);
+      const tr = styleTrack.stateAt(st);
       pageFx = null;
       if (tr) {
         let show = tr.styl;
@@ -668,17 +641,9 @@ export function createClip(ctx, { workshop = false } = {}) {
       dims.update(st, G);
       city.flushWindows(); // stan okien z migania / dyskoteki → kolor framug (rysunek techniczny)
 
-      // --- kamera: reżyserowana (ujęcia), w warsztacie swobodna wokół gagu, inaczej jedzie za bohaterem
-      if (director && view.mode === 'rez' && director.update(st, { breathe: 0.012 * G * b.pulse })) return;
-      if (workshop && view.mode === 'free') (gagFocus[params.gag] ?? (() => target.copy(gagObj[params.gag].focus)))();
-      else target.set(hx + 2.2, 2.0, 0);
-      // zakończenie: odjazd do szerokiego planu – od krawędzi przepaści po miejsce po drzwiach
-      const pb = isActive('drzwi') && view.mode === 'bok' ? door.pullback(st) : 0;
-      if (pb > 0) {
-        target.x += ((P.x0 + door.x) / 2 - target.x) * pb;
-        target.y += (0.2 - target.y) * pb;
-        view.follow(target, { breathe: 0.012 * G * b.pulse, offset: [0, 2.4 + 5 * pb, 22 + 26 * pb] });
-      } else view.follow(target, { breathe: 0.012 * G * b.pulse });
+      // --- kamera: reżyserowana (ujęcia); bez ujęć jedzie za bohaterem
+      if (director.update(st, { breathe: 0.012 * G * b.pulse })) return;
+      view.follow(target.set(hx + 2.2, 2.0, 0));
     },
     resize: (s) => view.resize(s),
     render() {
@@ -702,8 +667,8 @@ export function createClip(ctx, { workshop = false } = {}) {
     dispose() {
       window.removeEventListener('keydown', onStyleKey);
       audio.dispose();
-      director?.dispose();
-      styleTrack?.dispose();
+      director.dispose();
+      styleTrack.dispose();
       pageFlip.dispose();
       colors.dispose();
       dims.dispose();

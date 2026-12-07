@@ -1,5 +1,5 @@
-// Teledysk "Pure Absurdity" – całość na osi czasu piosenki (w budowie, gag po gagu).
-// Parametry w adresie (do zrzutów): #11-pure-teledysk?kam=bok&styl=blueprint
+// Teledysk "Pure Absurdity" – całość na osi czasu piosenki.
+// Parametry w adresie (do zrzutów): #11-pure-teledysk?styl=komiks&num=1
 import { SONG, markers } from '../teledyski/pure-absurdity/muzyka.js';
 import { createClip } from '../teledyski/pure-absurdity/klip.js';
 

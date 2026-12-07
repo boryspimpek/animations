@@ -4,8 +4,9 @@ Cel: oba teledyski na stronie (GitHub Pages) z gotowymi ujęciami autora; widz m
 Strona i wersja lokalna (`npm run dev`) wyglądają IDENTYCZNIE – jeden układ, wygodny też dla autora.
 
 ## Kolejność prac
-1. `git init` + pierwszy commit obecnego stanu (RAZEM z warsztatami – zostają w historii).
-2. Porządki: usunąć warsztaty `12-pure-postac`, `13-pure-gagi`, `21-fixthat-postac` (teledyski od nich nie zależą).
+1. ✅ `git init` + pierwszy commit obecnego stanu (RAZEM z warsztatami – zostają w historii).
+2. ✅ (zrobione 2026-12-07; Fix That ma teraz id `21-fixthat-teledysk`, 🎬 to na razie przełącznik w lil-gui –
+   w punkcie 3 trafi na górny pasek) Porządki: usunąć warsztaty `12-pure-postac`, `13-pure-gagi`, `21-fixthat-postac` (teledyski od nich nie zależą).
    `22-fixthat-klub` to cały teledysk Fix That – zostaje, nazwa „Fix That · teledysk”, bez pomocniczych ujęć
    kamery (sala, stolik, góra…). Zaktualizować CLAUDE.md.
    Doprecyzowane 2026-12-07: znika lista `CAMS` i wybór „ujęcie” w ⚙ – w obu teledyskach jedyną kamerą jest
