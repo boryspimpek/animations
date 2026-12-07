@@ -453,12 +453,20 @@ export function createClip(ctx) {
 
   // ---------------------------------------------------------------- reżyser kamery
   const director = createDirector(ctx, view);
+  let freeCam = false; // 🎥 wolna kamera (przycisk w górnym pasku, klawisz C)
   director.visible = false;
   const styleTrack = createStyleTrack(ctx, { defaultStyle: params.styl });
   styleTrack.visible = params.przejsciaPanel;
 
   return {
     audio,
+    get freeCam() {
+      return freeCam;
+    },
+    set freeCam(v) {
+      freeCam = !!v;
+      if (!freeCam) ctx.clock.seek(ctx.clock.time); // od razu wróć do ujęcia (też na pauzie)
+    },
     get directing() {
       return director.visible;
     },
@@ -600,6 +608,7 @@ export function createClip(ctx) {
       city.flushWindows(); // stan okien z migania / dyskoteki → kolor framug (rysunek techniczny)
 
       // --- kamera: reżyserowana (ujęcia); bez ujęć jedzie za bohaterem
+      if (freeCam) return view.free(); // 🎥 wolna kamera: myszka zamiast ujęć
       if (director.update(st, { breathe: 0.012 * G * b.pulse })) return;
       view.follow(target.set(hx + 2.2, 2.0, 0));
     },

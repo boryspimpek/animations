@@ -1,6 +1,7 @@
 // Odtwarzacz teledysku: dolny pasek (▶/pauza, 🔊, czas, oś czasu ze znacznikami ujęć) i przyciski 🎬 / ⚙ / ? w górnym
 // pasku. Paski chowają się, gdy film gra i myszka stoi. Elementy są w index.html (#ui); stage – wynik mountAnimation.
-// Od instancji animacji (setup) bierze opcjonalnie: audio (enabled), directing (panele reżysera), marks() → [{ t }].
+// Od instancji animacji (setup) bierze opcjonalnie: audio (enabled), directing (panele reżysera), freeCam (wolna kamera),
+// marks() → [{ t }].
 
 const $ = (id) => document.getElementById(id);
 const fmt = (t) => {
@@ -23,6 +24,7 @@ export function createPlayer(stage) {
   const timeEl = $('time');
   const lineEl = $('line');
   const rezBtn = $('btn-rez');
+  const freeBtn = $('btn-free');
   const setBtn = $('btn-set');
   const helpBtn = $('btn-help');
   const bigPlay = $('bigplay');
@@ -39,6 +41,7 @@ export function createPlayer(stage) {
 
   $('player').style.display = dur ? '' : 'none';
   rezBtn.style.display = 'directing' in instance ? '' : 'none';
+  freeBtn.style.display = 'freeCam' in instance ? '' : 'none';
   muteBtn.style.display = instance.audio ? '' : 'none';
   let started = !stage.paused || stage.getTime() > 0;
 
@@ -93,9 +96,14 @@ export function createPlayer(stage) {
   rezBtn.onclick = () => {
     instance.directing = !instance.directing;
   };
+  const toggleFree = () => {
+    if ('freeCam' in instance) instance.freeCam = !instance.freeCam;
+  };
+  freeBtn.onclick = toggleFree;
   setBtn.onclick = () => setOpen('show-settings', !body.classList.contains('show-settings'));
   helpBtn.onclick = () => setOpen('show-help', !body.classList.contains('show-help'));
   const onKey = (e) => {
+    if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !e.target.closest('input, textarea, select')) return toggleFree();
     if (e.code !== 'Escape') return;
     setOpen('show-help', false);
     setOpen('show-settings', false);
@@ -129,6 +137,7 @@ export function createPlayer(stage) {
     if (instance.audio) muteBtn.textContent = instance.audio.enabled ? '🔊' : '🔇';
     const directing = !!instance.directing;
     rezBtn.classList.toggle('on', directing);
+    freeBtn.classList.toggle('on', !!instance.freeCam);
     setBtn.classList.toggle('on', body.classList.contains('show-settings'));
     helpBtn.classList.toggle('on', body.classList.contains('show-help'));
     body.classList.toggle('at-start', !started && !window.__snapMode);

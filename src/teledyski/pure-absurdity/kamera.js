@@ -179,6 +179,13 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
     kit.followLights(target);
   }
 
+  /** Wolna kamera (myszka, OrbitControls): niebo i światła idą za punktem, na który patrzy kamera. */
+  function free() {
+    target.copy(controls.target);
+    placeSky();
+    kit.followLights(target);
+  }
+
   /** Kamera reżyserowana: pozycja, punkt patrzenia i obiektyw podane wprost (ujęcia z rezyser.js). */
   function direct(pos, look, fov, { breathe = 0 } = {}) {
     target.copy(look);
@@ -218,6 +225,7 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
   return {
     follow,
     direct,
+    free,
     resize,
     applyStyle,
     get cam() {

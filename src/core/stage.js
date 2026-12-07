@@ -18,6 +18,7 @@ import GUI from 'lil-gui';
  * Opcjonalnie instancja (to, co zwraca setup) podaje odtwarzaczowi (src/core/odtwarzacz.js):
  *   audio      – obiekt z `enabled` (createAudioSync) – przycisk 🔊
  *   directing  – setter/getter: panele reżysera widoczne (przycisk 🎬)
+ *   freeCam    – setter/getter: wolna kamera – myszka zamiast ujęć reżysera (przycisk 🎥, klawisz C)
  *   marks()    – [{ t }] znaczniki na osi czasu (ujęcia kamery)
  *
  * opts.guiContainer – element, do którego trafia panel ustawień (lil-gui); bez niego – w prawym górnym rogu.

@@ -113,6 +113,7 @@ export default function setup(ctx) {
   });
   director.visible = false; // otwierany przyciskiem 🎬 Reżyseruj (directing)
   director.update(0);
+  let freeCam = false; // 🎥 wolna kamera (przycisk w górnym pasku, klawisz C)
 
   const audio = createAudioSync({ clock: ctx.clock });
   audio.enabled = params.muzyka;
@@ -166,7 +167,7 @@ export default function setup(ctx) {
     brassTrack.update(t);
     choreo.update(t);
     club.update(t);
-    director.update(t);
+    if (!freeCam) director.update(t); // 🎥 wolna kamera: myszka zamiast ujęć
     // wejście świateł w intro: reflektory prowadzące gasną do LIGHTS_ON, potem trzask i pełne światło
     const lightK = THREE.MathUtils.clamp((t - LIGHTS_ON) / 0.08, 0, 1);
     club.follow.forEach((s) => (s.intensity = params.reflektory * lightK));
@@ -197,6 +198,13 @@ export default function setup(ctx) {
 
   return {
     audio,
+    get freeCam() {
+      return freeCam;
+    },
+    set freeCam(v) {
+      freeCam = !!v;
+      if (!freeCam) ctx.clock.seek(ctx.clock.time); // od razu wróć do ujęcia (też na pauzie)
+    },
     get directing() {
       return director.visible;
     },

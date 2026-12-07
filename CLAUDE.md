@@ -30,7 +30,7 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
 ## Układ strony (src/main.js, src/core/odtwarzacz.js, index.html, src/style.css)
 Strona i `npm run dev` wyglądają tak samo (plan: `PLAN-strona.md`). Bez `#…` w adresie – strona startowa z miniaturami
 (`public/assets/miniatury/<id>.jpg`, zrzut z snap przekonwertowany ffmpeg do JPG; opis karty z `meta.opis`). Teledysk: obraz
-16:9 na całe okno, górny pasek (← start, przełącznik teledysków, 🎬 Reżyseruj, ⚙ Ustawienia, ? skróty), dolny odtwarzacz
+16:9 na całe okno, górny pasek (← start, przełącznik teledysków, 🎥 Wolna kamera, 🎬 Reżyseruj, ⚙ Ustawienia, ? skróty), dolny odtwarzacz
 (▶/❚❚, 🔊, czas, bieżąca linijka z `meta.markers`, oś czasu ze znacznikami ujęć kamery). Paski chowają się po 2,5 s bez
 ruchu myszki, gdy film gra i nic nie jest otwarte. Teledysk startuje zatrzymany w 0 (duży ▶ – kliknięcie pozwala grać muzyce).
 ⚙ = lil-gui w `#settings` (tytuł „Ustawienia”), na końcu folder „Zrzut i nagranie” (main.js). Panele 🎬 stoją nad odtwarzaczem.
@@ -49,6 +49,7 @@ ruchu myszki, gdy film gra i nic nie jest otwarte. Teledysk startuje zatrzymany 
        dispose() {},          // opcjonalnie – sprzątanie rzeczy spoza sceny (composer, listenery, render targety)
        audio,                 // opcjonalnie – createAudioSync (przycisk 🔊 przełącza audio.enabled)
        get directing() {}, set directing(v) {}, // opcjonalnie – panele reżysera (przycisk 🎬)
+       get freeCam() {}, set freeCam(v) {},     // opcjonalnie – wolna kamera: reżyser odpuszcza, rządzi myszka (🎥, C)
        marks() {},            // opcjonalnie – [{ t }] znaczniki na osi czasu (ujęcia kamery)
      };
    }
@@ -310,4 +311,4 @@ Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalani
 
 ## Skróty w przeglądarce (lista też pod „?”)
 Spacja – odtwarzaj/pauza · ←/→ – 2 s (Shift 0,1 s) · Home · S – PNG · R – nagrywanie WebM (start/stop) · H – sam obraz ·
-Esc – zamknij okienka · K – zapisz ujęcie (przy otwartym 🎬) · T – przejście stylu rysunek ↔ komiks (przy włączonym panelu przejść w ⚙)
+Esc – zamknij okienka · C – 🎥 wolna kamera · K – zapisz ujęcie (przy otwartym 🎬) · T – przejście stylu rysunek ↔ komiks (przy włączonym panelu przejść w ⚙)
