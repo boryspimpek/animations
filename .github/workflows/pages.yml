@@ -1,10 +1,9 @@
-# Strona z teledyskami na GitHub Pages: po każdym pushu na main – npm ci, npm run build, publikacja dist/.
-# Adres: https://boryspimpek.github.io/animations/ (base '/animations/' w vite.config.js).
+# Strona przez GitHub Actions (npm ci, build, publikacja dist/) – NIEUŻYWANE: konto ma blokadę Actions (billing),
+# strona idzie przez `npm run publikuj` (gałąź gh-pages, „Deploy from a branch”). Tylko ręczne uruchomienie.
+# Po zdjęciu blokady: przywrócić `push: branches: [main]` i w Settings → Pages wybrać Source: GitHub Actions.
 name: Strona (GitHub Pages)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

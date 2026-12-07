@@ -16,8 +16,10 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
 
 
 ## Uruchomienie
-- Strona: https://boryspimpek.github.io/animations/ (repo github.com/boryspimpek/animations, publiczne). Push na `main` →
-  GitHub Action `.github/workflows/pages.yml` (npm ci, build, publikacja `dist/`) → strona po ~1–2 min.
+- Strona: https://boryspimpek.github.io/animations/ (repo github.com/boryspimpek/animations, publiczne).
+  `npm run publikuj` (scripts/publikuj.mjs) – build + wymuszony push `dist/` na gałąź `gh-pages` (Pages: Deploy from a branch,
+  gh-pages, root) → strona po ~1 min. Kod idzie na `main` osobno (commit + push). GitHub Actions na koncie zablokowane
+  (billing, 07.12) – workflow `.github/workflows/pages.yml` tylko ręczny, na później.
   `base: '/animations/'` tylko przy build/preview (vite.config.js); pliki z public/ w kodzie przez `asset()` z `src/core/tryb.js`.
 - Autor vs widz (`AUTOR` w `src/core/tryb.js` = `import.meta.env.DEV`): w `npm run dev` panele zapisują do `dane/*.json`
   (i kopii w localStorage); na stronie nic się nie zapisuje ani nie wczytuje z localStorage, brak „💾 zapisz kolory”,

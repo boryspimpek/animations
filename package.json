@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "snap": "node scripts/snap.mjs",
-    "render": "node scripts/render.mjs"
+    "render": "node scripts/render.mjs",
+    "publikuj": "node scripts/publikuj.mjs"
   },
   "dependencies": {
     "lil-gui": "^0.21.0",

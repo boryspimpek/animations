@@ -16,7 +16,8 @@ Strona i wersja lokalna (`npm run dev`) wyglądają IDENTYCZNIE – jeden układ
 3. ✅ (zrobione 2026-12-07) Nowy układ strony (niżej). Muzyka: 🔊 w odtwarzaczu (zamiast „♪ muzyka” w GUI), numeracja
    płyt tylko z adresu `?num=1`.
 4. ✅ (zrobione 2026-12-07) Backup ujęć autora + przycisk „przywróć backup” (niżej).
-5. ✅ (2026-12-07, kod gotowy; repo github.com/boryspimpek/animations, publiczne) GitHub: repozytorium (autor zakłada, decyduje publiczne/prywatne; darmowe Pages = publiczne),
+5. ✅ (2026-12-07; repo github.com/boryspimpek/animations, publiczne; Actions zablokowane na koncie → publikacja
+   `npm run publikuj` na gałąź gh-pages zamiast Action) GitHub: repozytorium (autor zakłada, decyduje publiczne/prywatne; darmowe Pages = publiczne),
    `piosenki/` poza repozytorium, GitHub Action budująca `dist/` i publikująca na Pages,
    `base: '/animations/'` w vite.config.js i ścieżki mp3 przez `import.meta.env.BASE_URL` (5 miejsc z `'/assets/...'`).
 
