@@ -1,7 +1,8 @@
 // Reżyser kamery: ujęcia kluczowe (czas + pozycja kamery + punkt patrzenia + obiektyw) połączone płynnym ruchem.
 //
 // Ujęcie = { t, pos, look, fov, move } – pozycja kamery i punkt patrzenia w świecie.
-// (Propozycja z klip.js może podać ujęcia względem bohatera/gagu – przeliczamy je od razu na pozycje w świecie.)
+// Backup (dane/kamera-oryginal.json) – zamrożona kopia ujęć autora z 07.12.2026; przycisk „przywróć backup” wstawia ją
+// zamiast bieżących ujęć (tylko ujęcia; można cofnąć). Pusty plik ujęć → też backup.
 //
 // Ruch między ujęciami: monotoniczna krzywa Hermite'a (PCHIP) dla każdej współrzędnej – przechodzi dokładnie
 // przez ujęcia, prędkość jest ciągła, a kamera nie "przestrzeliwuje". Rodzaj wejścia w ujęcie (move):
@@ -30,24 +31,16 @@ function slope(ts, vs, k, flat) {
  * @param saved – zawartość dane/kamera.json ({ shots: [...] })
  * @param saveUrl – adres zapisu (POST, plugin w vite.config.js); lsKey – klucz kopii w localStorage
  * @param direct(pos, look, fov, { breathe }) – ustawia kamerę
- * @param anchorAt(klucz, st, out) – punkt odniesienia dla ujęć propozycji (bohater, gag); ujęcia bez kotwicy są w świecie
- * @param propose() – propozycja ujęć (gdy plik jest pusty albo po kliknięciu „propozycja”)
+ * @param backup – zawartość dane/kamera-oryginal.json ({ shots: [...] }) – przycisk „przywróć backup” i pusty plik ujęć
  */
-export function createDirector(ctx, { saved, saveUrl: SAVE_URL, lsKey: LS_KEY, direct, anchorAt = () => {}, propose: proposeRaw }) {
+export function createDirector(ctx, { saved, backup, saveUrl: SAVE_URL, lsKey: LS_KEY, direct }) {
   const { THREE, camera, controls, clock } = ctx;
   const V = () => new THREE.Vector3();
 
   const r3 = (v) => Math.round(v * 1000) / 1000;
-  const pa = V();
-  /** ujęcie względem kotwicy → ujęcie w świecie (pozycja kotwicy w chwili ujęcia) */
-  function bake(s) {
-    if (!s.anchor || s.anchor === 'swiat') return { t: s.t, pos: s.pos, look: s.look, fov: s.fov, move: s.move ?? 'smooth' };
-    anchorAt(s.anchor, s.t, pa);
-    const add = (v) => v.map((x, i) => r3(x + pa.getComponent(i)));
-    return { t: s.t, pos: add(s.pos), look: add(s.look), fov: s.fov, move: s.move ?? 'smooth' };
-  }
-  const propose = () => proposeRaw().map(bake);
-  let shots = ((saved?.shots?.length ? saved.shots : null) ?? loadLocal() ?? proposeRaw()).map(bake);
+  const copy = (s) => ({ t: s.t, pos: [...s.pos], look: [...s.look], fov: s.fov, move: s.move ?? 'smooth' });
+  const fromBackup = () => (backup?.shots ?? []).map(copy);
+  let shots = ((saved?.shots?.length ? saved.shots : null) ?? loadLocal() ?? backup?.shots ?? []).map(copy);
   sortShots();
   const history = [];
   let lastSt = 0;
@@ -209,7 +202,7 @@ export function createDirector(ctx, { saved, saveUrl: SAVE_URL, lsKey: LS_KEY, d
         <div class="rez-row">
           <button data-a="add" class="rez-main" title="zapisz bieżący widok jako ujęcie (klawisz K)">＋ zapisz ujęcie <kbd>K</kbd></button>
           <button data-a="undo" title="cofnij (Ctrl+Z)">↶ cofnij</button>
-          <button data-a="propose" title="zastąp wszystkie ujęcia propozycją Claude'a">propozycja</button>
+          <button data-a="backup" title="zastąp wszystkie ujęcia kopią zapasową autora (07.12.2026)">przywróć backup</button>
         </div>
         <label class="rez-fov">obiektyw <input type="range" min="12" max="75" step="0.5" data-a="fov"><span></span></label>
         <div class="rez-hint">Pauza (spacja) → ustaw kamerę myszką (lewy: obrót, prawy: przesuw, kółko: przybliżenie) → K.</div>
@@ -260,10 +253,10 @@ export function createDirector(ctx, { saved, saveUrl: SAVE_URL, lsKey: LS_KEY, d
         case 'fold': el.classList.toggle('folded'); break;
         case 'add': addShot(); break;
         case 'undo': undo(); break;
-        case 'propose':
-          if (confirm('Zastąpić wszystkie ujęcia propozycją? (można cofnąć)')) {
+        case 'backup':
+          if (confirm('Zastąpić wszystkie ujęcia kopią zapasową (stan z 07.12.2026)? Kolory, ustawienia i przejścia stylu zostają. (można cofnąć)')) {
             remember();
-            shots = propose();
+            shots = fromBackup();
             changed();
           }
           break;

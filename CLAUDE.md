@@ -119,12 +119,14 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
 - `gagi/kot-taniec.js` – ten sam kot w zakończeniu: czeka na płycie 35 (od 45 s; kot z intro wtedy znika), na „Pure” (L13) tańczy
   na tylnych łapach, „heavy” → obrót, „beat” → ta-da; gdy wyrastają drzwi, biegnie do nich i wskakuje beat przed bohaterem
   (przycinany płaszczyzną drzwi). Miejsce i czas: `ARRANGE.kotTaniec`.
-- `rezyser.js` – kamera reżyserowana (jedyna kamera teledysku; panel schowany, otwiera go przełącznik „🎬 Reżyseruj” w GUI,
-  razem z panelem przejść stylu; sam mechanizm i panel we wspólnym `src/core/rezyser.js`): ujęcia kluczowe { t, pos, look, fov, move }
+- `rezyser.js` – kamera reżyserowana (jedyna kamera teledysku; panel schowany, otwiera go „🎬 Reżyseruj” w górnym pasku;
+  sam mechanizm i panel we wspólnym `src/core/rezyser.js`): ujęcia kluczowe { t, pos, look, fov, move }
   w `dane/kamera.json`, łączone krzywą PCHIP (move: smooth / stop / cut). Pozycje w świecie – użytkownik
-  nie chce przypinania ujęć do gagów (propozycja liczy względem bohatera/gagu, ale zapisuje już pozycje w świecie).
+  nie chce przypinania ujęć do gagów.
   Użytkownik edytuje w panelu (pauza → myszka → K); zapis przez POST `/__kamera` (plugin w vite.config.js, bez przeładowania).
-  Pusty plik → propozycja z `propose()` w klip.js (przycisk „propozycja” ją przywraca). Kontekst ma `ctx.clock` (time, seek, paused).
+  Backup: `dane/kamera-oryginal.json` – zamrożona kopia ujęć autora z 07.12.2026 (NIE zmieniać, chyba że użytkownik poprosi
+  o nowy backup); przycisk „przywróć backup” w panelu wstawia ją (tylko ujęcia, można cofnąć), pusty plik ujęć → też backup.
+  Automatyczna propozycja `propose()` usunięta 07.12 (jest w historii gita). Kontekst ma `ctx.clock` (time, seek, paused).
 - Wspólny język miejsc z użytkownikiem (`numeracja.js`, tylko z adresu `?num=1` – nie ma go w ⚙):
   płyty chodnika 1, 2, 3… (1,5 m, płyta 1 = start bohatera, `slabX(n)`), budynki pierwszego rzędu B1, B2…,
   latarnie L1, L2… (co 4 płyty). Czas: sekundy albo słowo z tekstu. Układ gagów: blok `ARRANGE` w klip.js.
@@ -141,7 +143,8 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
   głową (za dużo naraz) oraz mały napis „READIN' ALL THE NONSENSE”.
 - `przejscia.js` – panel „Przejścia stylu” (jak reżyser kamery): lista { t, styl } w `dane/style.json`
   (POST `/__style`), styl wynika z czasu. T – przejście w bieżącej chwili (blueprint ↔ komiks, dociągane do beatu),
-  T działa tylko przy otwartym panelu 🎬. To plik użytkownika – nie nadpisuj go.
+  Panel włączany w ⚙ („panel przejść stylu (T)”, tuż pod wyborem stylu, adres `?przejscia=1`); T działa tylko, gdy jest włączony.
+  To plik użytkownika – nie nadpisuj go.
   Efekt przejścia na przełączenie (`fx`: cut / flicker = mrugnięcie 0,3 s / page = przewrócenie strony 0,6 s, `dur` nadpisuje
   długość) – `przejscie-fx.js`; „strona” renderuje stary styl do bufora i nakłada shader z zagięciem kartki. Tekst na papierze: rola `typoInk` (kolor tuszu).
 Animacja: `11-pure-teledysk`.
@@ -187,8 +190,7 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   trzymane w projekcie – skrypt liczy je od nowa (ok. 1 min), `--stemy KATALOG` pomija ten krok.
   GUI: folder „Sekcja dęta” (bujanie, dmuchanie – siła, czary – częstość: tylko ataki / co 2 beaty / co beat / co pół
   beatu – czary pompują też na siatce beatów, gdy sekcja gra).
-- Intro: przejazd kamery `INTRO` (ujęcia { t, pos, look, fov }, `pl: true` = współrzędne pianoli) – część propozycji ujęć
-  reżysera; reflektory wchodzą na beat `LIGHTS_ON` (~9,3 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
+- Intro: przejazd kamery jest w ujęciach reżysera (dawna lista `INTRO` usunięta razem z propozycją 07.12); reflektory wchodzą na beat `LIGHTS_ON` (~9,3 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
 - `sceny/*.js` – sceny pełnoekranowe poza klubem: własna scena, kamera i łańcuch obrazu; `{ T, active(t), update(t), render(),
   resize, dispose, film }`, teledysk renderuje aktywną zamiast klubu (przełącznik „sceny pełnoekranowe”, `?sceny=0`).
   Folder GUI „Sceny pełnoekranowe”: ziarno osobno dla zapalniczki i maszyny (domyślnie 1,8; adres `?ziarnoZap=…&ziarnoMasz=…`).
@@ -244,9 +246,9 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
 - `scenariusz.md` – scenariusz teledysku (wersja robocza; ustalone: cenzura przekleństw jako gag, paleta czerń/złoto/czerwień,
   klub THE TOKEN CLUB, najpierw pusty klub – ludzie później).
 - Kamera: jedyna – reżyserowana, ten sam panel co w Pure Absurdity (`src/core/rezyser.js`), otwierany przełącznikiem
-  „🎬 Reżyseruj” w GUI; ujęcia w `src/teledyski/fix-that/dane/kamera.json` (POST `/__fixthat-kamera`, kopia w localStorage
-  `kamera-fixthat`) – plik użytkownika, nie nadpisuj. Pusty plik → propozycja (przejazd INTRO + cięcie na każdą linijkę
-  po `PROPOSE_CYCLE`). Wejście świateł z intro (`LIGHTS_ON`) działa zawsze.
+  „🎬 Reżyseruj” w górnym pasku; ujęcia w `src/teledyski/fix-that/dane/kamera.json` (POST `/__fixthat-kamera`, kopia w localStorage
+  `kamera-fixthat`) – plik użytkownika, nie nadpisuj. Backup `dane/kamera-oryginal.json` jak w Pure Absurdity
+  (przycisk „przywróć backup”, pusty plik → backup). Wejście świateł z intro (`LIGHTS_ON`) działa zawsze.
 - `ruchy.js` – ruchy 8-beatowe (śpiew, krążenie biodrami i fala ręką – oba przy mikrofonie, jazz hands, charleston, shimmy, wskazuje, pstrykanie, kankan, nie-nie palcem,
   piruet, wzruszenie ramion, dramat/omdlenie, ukłon, koniec) + stan ekranu do każdego; ruchy poza mikrofonem stoją na x = ±0,3,
   każdy zapętla się bez skoku (u 8 → 0). Piruet: `face` przez 2π, diwa liczy prędkość obrotu z zawiniętego kąta.
@@ -300,4 +302,4 @@ Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalani
 
 ## Skróty w przeglądarce (lista też pod „?”)
 Spacja – odtwarzaj/pauza · ←/→ – 2 s (Shift 0,1 s) · Home · S – PNG · R – nagrywanie WebM (start/stop) · H – sam obraz ·
-Esc – zamknij okienka · K – zapisz ujęcie · T – przejście stylu rysunek ↔ komiks (K i T przy otwartym panelu 🎬)
+Esc – zamknij okienka · K – zapisz ujęcie (przy otwartym 🎬) · T – przejście stylu rysunek ↔ komiks (przy włączonym panelu przejść w ⚙)

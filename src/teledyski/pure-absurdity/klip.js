@@ -219,6 +219,7 @@ export function createClip(ctx) {
     groove: 1,
     muzyka: url.get('muzyka') !== '0',
     numeracja: url.get('num') === '1',
+    przejsciaPanel: url.get('przejscia') === '1', // panel „Przejścia stylu” (T dodaje przejście)
     // przesunięcie kroków względem beatu [s]: + kroki później, − wcześniej (pozycja bohatera się nie zmienia)
     krokiPrzes: +(url.get('kroki') ?? 0),
     hydrantGlowa: 1.9, // obrót głowy na wybuch hydrantu [rad] (kreskówkowo – ponad 90°)
@@ -357,18 +358,19 @@ export function createClip(ctx) {
   const pageFlip = createPageFlip(THREE, ctx.renderer);
 
   // ---------------------------------------------------------------- GUI (⚙ Ustawienia)
-  // 🎬 Reżyseruj (przycisk w odtwarzaczu → directing) – panel ujęć kamery i panel przejść stylu
-  const rez = { open: false };
+  // 🎬 Reżyseruj (przycisk w górnym pasku → directing) – panel ujęć kamery
   const styleCtl = gui.add(params, 'styl', STYLE_OPTIONS).name('styl').onChange(() => {
     applyStyle();
     colors.rebuild();
     guiStyle = params.styl;
   });
-  // T dodaje przejście rysunek techniczny ↔ komiks w panelu „Przejścia stylu” (przejscia.js) – gdy panele 🎬 są otwarte
+  // panel „Przejścia stylu” (przejscia.js) – jak panele dęciaków i choreografii w Fix That
+  const styleTrackCtl = gui.add(params, 'przejsciaPanel').name('panel przejść stylu (T)').onChange((v) => (styleTrack.visible = v));
+  // T dodaje przejście rysunek techniczny ↔ komiks w panelu „Przejścia stylu” – gdy ten panel jest włączony
   const STYLE_PAIR = ['blueprint', 'komiks'];
   const onStyleKey = (e) => {
     if (e.target.closest('input, textarea, select') || e.repeat || e.code !== 'KeyT') return;
-    if (rez.open) styleTrack.add();
+    if (params.przejsciaPanel) styleTrack.add();
   };
   window.addEventListener('keydown', onStyleKey);
   // rozgrzewka: materiały obu stylów skompilowane z góry, żeby przełączenie w trakcie nie przycięło obrazu
@@ -382,7 +384,7 @@ export function createClip(ctx) {
   // zmiana od razu przemalowuje scenę, „zapisz kolory” → dane/kolory.json
   const colors = createColorPanel(gui, {
     styleKey: () => params.styl,
-    after: () => styleCtl.domElement,
+    after: () => styleTrackCtl.domElement,
     onChange: () => {
       kit.refresh();
       applyStyle();
@@ -450,72 +452,18 @@ export function createClip(ctx) {
   const target = new THREE.Vector3();
 
   // ---------------------------------------------------------------- reżyser kamery
-  // gdzie stoi bohater w chwili st (z zakończeniem przy drzwiach)
-  const heroAt = (st) => (isActive('drzwi') && door.heroMotion(st)?.x) || heroX(st);
-  const director = createDirector(ctx, view, directorSetup());
+  const director = createDirector(ctx, view);
   director.visible = false;
   const styleTrack = createStyleTrack(ctx, { defaultStyle: params.styl });
-  styleTrack.visible = false;
-
-  function directorSetup() {
-    const win = (k) => gagObj[k].window ?? GAGS[k].window;
-    const gagKeys = IN_CLIP.filter((k) => gagObj[k]?.focus);
-    // propozycja podaje ujęcia względem bohatera / punktu uwagi gagu – reżyser przelicza je na pozycje w świecie
-    const anchorAt = (key, st, o) => (key === 'bohater' ? o.set(heroAt(st), 0, 0) : o.copy(gagObj[key].focus));
-
-    // ---- propozycja: kamera podjeżdża do każdego gagu i powoli przesuwa się wzdłuż niego (paralaksa),
-    // między gagami jedzie za bohaterem; na końcu odjazd do szerokiego planu.
-    const propose = () => {
-      const shot = (t, anchor, pos, look, fov = 30, move = 'smooth') => ({ t: +t.toFixed(2), anchor, pos, look, fov, move });
-      // kadry względem punktu uwagi gagu: [kamera na wejściu, kamera na wyjściu, punkt patrzenia, obiektyw]
-      const FRAMES = {
-        drogowskaz: [[-3, 1.2, 10], [2.5, 0.8, 9], [0, -0.2, 0], 32],
-        neon: [[-2.5, -1.5, 13], [2, -1, 12], [0, -0.4, 0], 30],
-        cien: [[-2.5, 1.0, 8.5], [2.5, 0.8, 8], [0, -0.2, 0], 32],
-        samolot: [[-3, -1.0, 14], [3, -0.6, 13], [0, -0.4, 0], 30],
-        przepasc: [[-3.5, 4, 12], [3, 4.5, 9.5], [-1, 2, -2], 32],
-        most: [[-3, 2.5, 10], [3, 2, 9], [0, 0.4, -0.5], 32],
-        drzwi: [[-3, 0.8, 9], [2, 0.6, 8], [0, 0.1, 0], 32],
-      };
-      const HERO = [[2.5, 2.2, 12], [2.2, 1.5, 0], 30];
-      // intro: bliski plan czytającego bohatera, powoli się oddala aż do "Logic"
-      const out = [shot(0, 'bohater', [0.9, 1.5, 6.5], [0.3, 1.25, 0], 30), shot(T_LOGIC - 2.5, 'bohater', [1.8, 1.8, 8.5], [0.8, 1.3, 0], 30)];
-      // księżyc jest na niebie (przypięty do kadru) – w jego czasie szeroki plan za bohaterem, lekko w górę
-      const items = [...gagKeys.filter((k) => FRAMES[k]), ...(isActive('ksiezyc') ? ['ksiezyc'] : [])]
-        .map((k) => ({ k, w: win(k) }))
-        .sort((a, b) => a.w[0] - b.w[0]);
-      let prevEnd = T_LOGIC - 1.5;
-      for (const { k, w } of items) {
-        const tIn = Math.max(w[0] + 0.3, prevEnd + 1.2);
-        const tOut = Math.min(w[1] - 0.2, SONG - 4);
-        if (tIn - prevEnd > 5) out.push(shot((prevEnd + tIn) / 2, 'bohater', HERO[0], HERO[1], HERO[2]));
-        if (k === 'ksiezyc') {
-          out.push(shot(tIn, 'bohater', [0.5, 1.2, 15], [2.5, 2.6, 0], 34));
-          if (tOut - tIn > 2) out.push(shot(tOut, 'bohater', [3, 1.4, 15], [2.5, 2.8, 0], 34));
-        } else {
-          const [p0, p1, look, fov] = FRAMES[k];
-          out.push(shot(tIn, k, p0, look, fov));
-          if (tOut - tIn > 1.5) out.push(shot(tOut, k, p1, look, fov));
-        }
-        prevEnd = Math.max(tIn, tOut);
-      }
-      // finał: odjazd do szerokiego planu (od przepaści po drzwi), kamera wyhamowuje
-      const mid = (P.x0 + door.x) / 2;
-      out.push(shot(SONG - 0.5, 'swiat', [mid, 7, 34], [mid, 0.2, 0], 34, 'stop'));
-      return out.filter((s, i, a) => i === 0 || s.t > a[i - 1].t + 0.3);
-    };
-    return { anchorAt, propose };
-  }
+  styleTrack.visible = params.przejsciaPanel;
 
   return {
     audio,
     get directing() {
-      return rez.open;
+      return director.visible;
     },
     set directing(v) {
-      rez.open = !!v;
-      director.visible = rez.open;
-      styleTrack.visible = rez.open;
+      director.visible = !!v;
     },
     marks: () => director.shots,
     update(t) {

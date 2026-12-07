@@ -63,6 +63,7 @@ function load() {
   current = mountAnimation(container, anim.mod, { guiContainer: $('settings') });
   currentId = anim.id;
   addCaptureFolder(current.gui);
+  current.gui.foldersRecursive().forEach((f) => f.close()); // ⚙: wszystkie grupy domyślnie zwinięte
   player = createPlayer(current);
   sw.value = anim.id;
   window.__stage = current; // używane przez scripts/snap.mjs i render.mjs
@@ -78,6 +79,9 @@ function addCaptureFolder(gui) {
   f.add({ s: () => screenshot(canvas(), currentId) }, 's').name('📷 zrzut PNG (S)');
   rec.domElement.title = 'nagrywa obraz kadru do pliku WebM (bez dźwięku)';
 }
+
+// ⚙: po kliknięciu pola wyboru fokus wraca do strony – inaczej skróty (T, M, 1/2/3, spacja) trafiałyby w pole
+$('settings').addEventListener('change', (e) => e.target.type === 'checkbox' && e.target.blur());
 
 window.addEventListener('hashchange', load);
 load();

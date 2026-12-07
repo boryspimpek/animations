@@ -15,6 +15,7 @@ import { createDirector } from '../core/rezyser.js';
 import { createBrassTrack } from '../teledyski/fix-that/dety-panel.js';
 import { createChoreoTrack } from '../teledyski/fix-that/choreografia-panel.js';
 import savedShots from '../teledyski/fix-that/dane/kamera.json';
+import backupShots from '../teledyski/fix-that/dane/kamera-oryginal.json';
 
 export const meta = {
   title: 'Fix That · teledysk',
@@ -30,26 +31,9 @@ export const meta = {
 const D = KLUB.diva;
 const SH = KLUB.stageH;
 
-// ------------------------------------------------------------ intro: przejazd kamery 0–12 s (w propozycji ujęć)
-// Pianino gra solo do ok. 5,5 s (wtedy wchodzi zespół), śpiew od 12,0 s.
-// pl: true – punkt we współrzędnych pianoli.
-const INTRO = [
-  { t: 0, pl: true, pos: [0.3, 1.15, 1.45], look: [0.02, 0.92, 0.25], fov: 32 },
-  { t: 5.4, pl: true, pos: [0.85, 1.22, 1.75], look: [0, 0.88, 0.2], fov: 36 },
-  { t: 7.6, pos: [-2.9, 2.2, 5.3], look: [0.4, 0.8, 1.6], fov: 42 },
-  { t: 9.3, pos: [0.25, 1.85, 5.2], look: [0, 1.15, -1], fov: 36 },
-  { t: 12.0, pos: [0.45, 1.3, 2.5], look: [0, SH + 0.62, D.z], fov: 33 },
-];
+// Intro: pianino gra solo do ok. 5,5 s (wtedy wchodzi zespół), śpiew od 12,0 s. Przejazd kamery jest w ujęciach reżysera.
 const nearBeat = (t) => BEATS.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
 const LIGHTS_ON = nearBeat(9.3); // reflektory trafiają w scenę
-// propozycja ujęć: po intro na każdą linijkę cięcie na kolejny kadr z tej listy (do poprawienia w panelu)
-const PROPOSE_CYCLE = [
-  { pos: [0.35, SH + 0.85, D.z + 1.25], look: [0, SH + 0.75, D.z], fov: 32 }, // diwa
-  { pos: [0.4, 2.7, 9.0], look: [0, 1.5, -1], fov: 40 }, // sala
-  { pos: [1.7, 0.95, 3.4], look: [0, 1.05, D.z], fov: 36 }, // stolik
-  { pos: [0.5, 1.35, 2.4], look: [0, SH + 0.55, D.z], fov: 34 }, // scena
-  { pos: [5.2, 2.1, 1.4], look: [0, 1.1, 0.2], fov: 38 }, // bok
-];
 
 export default function setup(ctx) {
   const { THREE, scene, camera, controls, gui, renderer } = ctx;
@@ -112,26 +96,10 @@ export default function setup(ctx) {
   let cut = null;
   const pipe = createPipeline(THREE, { renderer, scene, camera, noInk: club.noInk, bloom: { strength: params.bloom, radius: 0.55, threshold: 1.4 } });
 
-  // punkty ujęć (pianola – z jej współrzędnych na świat)
-  club.pianola.group.updateMatrixWorld(true);
-  const W = (c, k) => {
-    const v = new THREE.Vector3(...c[k]);
-    return c.pl ? club.pianola.group.localToWorld(v) : v;
-  };
   // ------------------------------------------------------------ reżyser kamery (panel jak w Pure Absurdity)
-  const r3 = (v) => Math.round(v * 1000) / 1000;
-  const shotOf = (c, t, move) => ({ t: r3(t), pos: W(c, 'pos').toArray().map(r3), look: W(c, 'look').toArray().map(r3), fov: c.fov, move });
-  /** propozycja: przejazd intro, potem na każdą linijkę cięcie na kolejny kadr z PROPOSE_CYCLE */
-  function proposeShots() {
-    const shots = INTRO.map((k, i) => shotOf(k, k.t, i === 0 ? 'stop' : 'smooth'));
-    LINES.forEach((l, i) => {
-      if (l.start < INTRO[INTRO.length - 1].t + 1) return; // pierwsze wersy – zostaje ujęcie końca intro
-      shots.push(shotOf(PROPOSE_CYCLE[i % PROPOSE_CYCLE.length], Math.max(0, l.start - 0.1), 'cut'));
-    });
-    return shots;
-  }
   const director = createDirector(ctx, {
     saved: savedShots,
+    backup: backupShots,
     saveUrl: '/__fixthat-kamera',
     lsKey: 'kamera-fixthat',
     direct(pos, look, fov) {
@@ -141,7 +109,6 @@ export default function setup(ctx) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     },
-    propose: proposeShots,
   });
   director.visible = false; // otwierany przyciskiem 🎬 Reżyseruj (directing)
   director.update(0);
