@@ -4,7 +4,7 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
 
 ## Układ projektu (każda piosenka ma ten sam zestaw folderów, `<utwor>` = pure-absurdity, fix-that, …)
 - `piosenki/<utwor>/` – materiały źródłowe od użytkownika (mp3, tekst, oryginalne timingi z edytora, scenariusz,
-  znaczniki z Audacity, wokal). Nie są budowane ani serwowane. Nie zmieniaj ich.
+  znaczniki z Audacity, wokal). Nie są budowane ani serwowane, nie ma ich w repozytorium (.gitignore). Nie zmieniaj ich.
 - `public/assets/<utwor>/<utwor>.mp3` – muzyka odtwarzana w przeglądarce (`/assets/<utwor>/<utwor>.mp3`).
 - `src/teledyski/<utwor>/` – kod teledysku, a w `dane/` jego pliki JSON (timings.json – robocza kopia timingów,
   beaty z `scripts/beaty.py --utwor <utwor>`; plus pliki zapisywane z paneli, np. kamera.json, style.json, kolory.json).
@@ -16,8 +16,14 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
 
 
 ## Uruchomienie
+- Strona: https://boryspimpek.github.io/animations/ (repo github.com/boryspimpek/animations, publiczne). Push na `main` →
+  GitHub Action `.github/workflows/pages.yml` (npm ci, build, publikacja `dist/`) → strona po ~1–2 min.
+  `base: '/animations/'` tylko przy build/preview (vite.config.js); pliki z public/ w kodzie przez `asset()` z `src/core/tryb.js`.
+- Autor vs widz (`AUTOR` w `src/core/tryb.js` = `import.meta.env.DEV`): w `npm run dev` panele zapisują do `dane/*.json`
+  (i kopii w localStorage); na stronie nic się nie zapisuje ani nie wczytuje z localStorage, brak „💾 zapisz kolory”,
+  w ⚙ jest „↺ wróć do oryginału” (przeładowanie = wersja autora). Nowy panel z zapisem: `if (!AUTOR) return;` w save/loadLocal.
 - `npm run dev` – serwer Vite (http://localhost:5173), hot reload po zapisie pliku.
-- `npm run build` – sprawdzenie, czy wszystko się kompiluje.
+- `npm run build` – sprawdzenie, czy wszystko się kompiluje; `npm run preview` – zbudowana strona (http://localhost:4173/animations/).
 
 ## Układ strony (src/main.js, src/core/odtwarzacz.js, index.html, src/style.css)
 Strona i `npm run dev` wyglądają tak samo (plan: `PLAN-strona.md`). Bez `#…` w adresie – strona startowa z miniaturami

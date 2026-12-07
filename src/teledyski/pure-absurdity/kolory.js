@@ -3,6 +3,7 @@
 // plugin w vite.config.js), skąd styl.js wczytuje je przy starcie.
 import { STYLES, DEFAULT_COLORS, palColor, setStyleColor } from './styl.js';
 import saved from './dane/kolory.json';
+import { AUTOR } from '../../core/tryb.js';
 
 /** role w panelu: [rola w palecie, nazwa w panelu] */
 const ROLES = [
@@ -81,7 +82,7 @@ export function createColorPanel(gui, { styleKey, onChange, after = null }) {
         dirty();
       },
     };
-    saveBtn = folder.add(actions, 'zapisz').name('💾 zapisz kolory');
+    if (AUTOR) saveBtn = folder.add(actions, 'zapisz').name('💾 zapisz kolory'); // na stronie widz nic nie zapisuje
     folder.add(actions, 'domyslne').name('↺ przywróć domyślne');
   }
 

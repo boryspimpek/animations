@@ -10,6 +10,7 @@
 //
 // Wspólny dla teledysków: każdy podaje swój plik ujęć (dane/kamera.json), adres zapisu (plugin w vite.config.js)
 // i klucz kopii w localStorage. Wywołania: pure-absurdity/rezyser.js, animations/21-fixthat-teledysk.js.
+import { AUTOR } from './tryb.js';
 
 export const MOVES = { smooth: 'płynnie', stop: 'zatrzymaj', cut: 'cięcie' };
 
@@ -163,6 +164,7 @@ export function createDirector(ctx, { saved, backup, saveUrl: SAVE_URL, lsKey: L
   // ---------------------------------------------------------------- zapis
   let saveTimer = 0;
   function save() {
+    if (!AUTOR) return; // strona: widz – nic się nie zapisuje
     const json = serialize();
     try {
       localStorage.setItem(LS_KEY, json);
@@ -182,6 +184,7 @@ export function createDirector(ctx, { saved, backup, saveUrl: SAVE_URL, lsKey: L
     return `{\n  "shots": [\n${lines.join(',\n')}\n  ]\n}\n`;
   }
   function loadLocal() {
+    if (!AUTOR) return null;
     try {
       const d = JSON.parse(localStorage.getItem(LS_KEY));
       return d?.shots?.length ? d.shots : null;

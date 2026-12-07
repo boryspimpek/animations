@@ -16,6 +16,7 @@ import { createBrassTrack } from '../teledyski/fix-that/dety-panel.js';
 import { createChoreoTrack } from '../teledyski/fix-that/choreografia-panel.js';
 import savedShots from '../teledyski/fix-that/dane/kamera.json';
 import backupShots from '../teledyski/fix-that/dane/kamera-oryginal.json';
+import { asset } from '../core/tryb.js';
 
 export const meta = {
   title: 'Fix That · teledysk',
@@ -25,7 +26,7 @@ export const meta = {
   frame: { width: 1920, height: 1080 },
   duration: SONG,
   markers: markers(),
-  audio: '/assets/fix-that/fix-that.mp3',
+  audio: asset('assets/fix-that/fix-that.mp3'),
 };
 
 const D = KLUB.diva;

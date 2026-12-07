@@ -2,6 +2,7 @@ import './style.css';
 import { mountAnimation } from './core/stage.js';
 import { screenshot, toggleRecording, isRecording } from './core/capture.js';
 import { createPlayer } from './core/odtwarzacz.js';
+import { AUTOR } from './core/tryb.js';
 
 // Każdy plik w src/animations/ to jeden teledysk – pojawia się automatycznie na stronie startowej i w przełączniku.
 const modules = import.meta.glob('./animations/*.js', { eager: true });
@@ -78,6 +79,9 @@ function addCaptureFolder(gui) {
   const rec = f.add({ r: () => toggleRecording(canvas(), currentId) }, 'r').name('⏺ nagrywanie WebM – start/stop (R)');
   f.add({ s: () => screenshot(canvas(), currentId) }, 's').name('📷 zrzut PNG (S)');
   rec.domElement.title = 'nagrywa obraz kadru do pliku WebM (bez dźwięku)';
+  // tylko na stronie (widz): nic się nie zapisuje, więc wczytanie strony od nowa = wersja autora (ujęcia, kolory, ustawienia)
+  if (!AUTOR) gui.add({ o: () => confirm('Wrócić do wersji autora? Twoje zmiany ujęć, kolorów i ustawień znikną.') && location.reload() }, 'o')
+    .name('↺ wróć do oryginału');
 }
 
 // ⚙: po kliknięciu pola wyboru fokus wraca do strony – inaczej skróty (T, M, 1/2/3, spacja) trafiałyby w pole

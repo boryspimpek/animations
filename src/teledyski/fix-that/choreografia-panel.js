@@ -7,6 +7,7 @@
 import saved from './dane/choreografia.json';
 import { BEATS as BEATS_RAW, SONG, beatPos } from './muzyka.js';
 import { MOVES } from './ruchy.js';
+import { AUTOR } from '../../core/tryb.js';
 
 const SAVE_URL = '/__fixthat-choreo';
 const LS_KEY = 'choreo-fixthat';
@@ -126,6 +127,7 @@ export function createChoreoTrack(ctx, { onChange = () => {} } = {}) {
     return `{\n  "znaczniki": [\n${lines.join(',\n')}\n  ]\n}\n`;
   }
   function save() {
+    if (!AUTOR) return; // strona: widz – nic się nie zapisuje
     const json = serialize();
     try {
       localStorage.setItem(LS_KEY, json);
@@ -141,6 +143,7 @@ export function createChoreoTrack(ctx, { onChange = () => {} } = {}) {
     }, 250);
   }
   function loadLocal() {
+    if (!AUTOR) return null;
     try {
       return JSON.parse(localStorage.getItem(LS_KEY));
     } catch {

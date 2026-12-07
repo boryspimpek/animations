@@ -4,3 +4,6 @@ dist
 .snapshots
 render
 .claude/settings.local.json
+
+# materiały źródłowe od autora (mp3, wokal, teksty) – tylko lokalnie, nie w publicznym repozytorium
+piosenki/

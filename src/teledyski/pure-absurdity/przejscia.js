@@ -8,6 +8,7 @@
 import saved from './dane/style.json';
 import { BEATS } from './muzyka.js';
 import { STYLES } from './styl.js';
+import { AUTOR } from '../../core/tryb.js';
 
 const SAVE_URL = '/__style';
 const LS_KEY = 'style-teledysk';
@@ -113,6 +114,7 @@ export function createStyleTrack(ctx, { defaultStyle = 'blueprint' } = {}) {
     return `{\n  "start": ${JSON.stringify(start)},\n  "switches": [\n${lines.join(',\n')}\n  ]\n}\n`;
   }
   function save() {
+    if (!AUTOR) return; // strona: widz – nic się nie zapisuje
     const json = serialize();
     try {
       localStorage.setItem(LS_KEY, json);
@@ -128,6 +130,7 @@ export function createStyleTrack(ctx, { defaultStyle = 'blueprint' } = {}) {
     }, 250);
   }
   function loadLocal() {
+    if (!AUTOR) return null;
     try {
       return JSON.parse(localStorage.getItem(LS_KEY));
     } catch {

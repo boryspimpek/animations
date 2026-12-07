@@ -5,6 +5,7 @@
 // kopia w localStorage. Każda zmiana od razu trafia do sekcji (onChange → dety.setMarks).
 import saved from './dane/dety-moc.json';
 import { BEATS as BEATS_RAW, SONG } from './muzyka.js';
+import { AUTOR } from '../../core/tryb.js';
 
 const SAVE_URL = '/__fixthat-dety';
 const LS_KEY = 'dety-moc-fixthat';
@@ -79,6 +80,7 @@ export function createBrassTrack(ctx, { onChange = () => {} } = {}) {
     return `{\n  "znaczniki": [\n${lines.join(',\n')}\n  ]\n}\n`;
   }
   function save() {
+    if (!AUTOR) return; // strona: widz – nic się nie zapisuje
     const json = serialize();
     try {
       localStorage.setItem(LS_KEY, json);
@@ -94,6 +96,7 @@ export function createBrassTrack(ctx, { onChange = () => {} } = {}) {
     }, 250);
   }
   function loadLocal() {
+    if (!AUTOR) return null;
     try {
       return JSON.parse(localStorage.getItem(LS_KEY));
     } catch {

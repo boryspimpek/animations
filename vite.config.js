@@ -56,7 +56,10 @@ function panelSaves() {
   };
 }
 
-export default defineConfig({
+// Strona na GitHub Pages: https://boryspimpek.github.io/animations/ – build ze ścieżkami od /animations/.
+// npm run dev zostaje pod / (snap i render też); npm run preview – zbudowana strona pod /animations/. Pliki z public/ w kodzie: asset() z src/core/tryb.js.
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === 'build' || isPreview ? '/animations/' : '/',
   plugins: [panelSaves()],
   build: { chunkSizeWarningLimit: 2000 },
-});
+}));
