@@ -8,7 +8,7 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
 - `public/assets/<utwor>/<utwor>.mp3` – muzyka odtwarzana w przeglądarce (`/assets/<utwor>/<utwor>.mp3`).
 - `src/teledyski/<utwor>/` – kod teledysku, a w `dane/` jego pliki JSON (timings.json – robocza kopia timingów,
   beaty z `scripts/beaty.py --utwor <utwor>`; plus pliki zapisywane z paneli, np. kamera.json, style.json, kolory.json).
-- `src/animations/NN-<utwor>-<co>.js` – pozycje w menu; numeracja grupami: 1x = Pure Absurdity, 2x = Fix That.
+- `src/animations/NN-<utwor>-<co>.js` – teledyski (karty na stronie startowej i przełącznik w górnym pasku); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That.
 - `src/core/`, `scripts/` – wspólne dla wszystkich teledysków (scena, nagrywanie, snap, render, beaty).
   `src/core/piosenka.js` – `createSong(timings, { url, wokal })`: beaty, słowa, linijki, `vocal(t)`, odtwarzacz;
   każdy teledysk ma swój `muzyka.js`, który tylko wywołuje createSong i eksportuje wynik.
@@ -19,8 +19,16 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
 - `npm run dev` – serwer Vite (http://localhost:5173), hot reload po zapisie pliku.
 - `npm run build` – sprawdzenie, czy wszystko się kompiluje.
 
+## Układ strony (src/main.js, src/core/odtwarzacz.js, index.html, src/style.css)
+Strona i `npm run dev` wyglądają tak samo (plan: `PLAN-strona.md`). Bez `#…` w adresie – strona startowa z miniaturami
+(`public/assets/miniatury/<id>.jpg`, zrzut z snap przekonwertowany ffmpeg do JPG; opis karty z `meta.opis`). Teledysk: obraz
+16:9 na całe okno, górny pasek (← start, przełącznik teledysków, 🎬 Reżyseruj, ⚙ Ustawienia, ? skróty), dolny odtwarzacz
+(▶/❚❚, 🔊, czas, bieżąca linijka z `meta.markers`, oś czasu ze znacznikami ujęć kamery). Paski chowają się po 2,5 s bez
+ruchu myszki, gdy film gra i nic nie jest otwarte. Teledysk startuje zatrzymany w 0 (duży ▶ – kliknięcie pozwala grać muzyce).
+⚙ = lil-gui w `#settings` (tytuł „Ustawienia”), na końcu folder „Zrzut i nagranie” (main.js). Panele 🎬 stoją nad odtwarzaczem.
+
 ## Jak dodać animację
-1. Nowy plik `src/animations/NN-<utwor>-nazwa.js` (NN wg grupy piosenki). Pojawia się automatycznie w menu, adres `#NN-…`.
+1. Nowy plik `src/animations/NN-<utwor>-nazwa.js` (NN wg grupy piosenki). Pojawia się automatycznie na stronie, adres `#NN-…`.
 2. Kontrakt modułu (wzór: `src/animations/11-pure-teledysk.js`):
    ```js
    export const meta = { title: 'Tytuł', order: NN, background: 0x000000 /* opcjonalnie */ };
@@ -31,6 +39,9 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
        resize(size) {},       // opcjonalnie
        render() {},           // opcjonalnie – zamiast renderer.render (np. EffectComposer)
        dispose() {},          // opcjonalnie – sprzątanie rzeczy spoza sceny (composer, listenery, render targety)
+       audio,                 // opcjonalnie – createAudioSync (przycisk 🔊 przełącza audio.enabled)
+       get directing() {}, set directing(v) {}, // opcjonalnie – panele reżysera (przycisk 🎬)
+       marks() {},            // opcjonalnie – [{ t }] znaczniki na osi czasu (ujęcia kamery)
      };
    }
    ```
@@ -39,7 +50,7 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
    obraz wpisany w okno z czarnymi pasami; nagranie WebM i PNG mają dokładnie ten kadr. Snap renderuje w szerokości `--size`.
 
 ## Oś czasu i parametry w adresie
-- `meta.duration` (s) włącza w GUI suwak „Oś czasu”, `meta.markers` ({ etykieta: czas }) – listę „skocz do”.
+- `meta.duration` (s) włącza odtwarzacz z osią czasu, `meta.markers` ({ etykieta: czas }) – podpis bieżącej linijki i podpowiedź nad osią.
   Klawisze ←/→ przewijają o 2 s (Shift: 0,1 s), Home – początek. Skok = `update(t, 0)`, więc animacja z `duration`
   musi liczyć stan z `t` (bez narastającego stanu).
 - Adres `#id?klucz=wartość` – parametry dla animacji (`new URLSearchParams(location.hash.split('?')[1])`).
@@ -114,7 +125,7 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
   nie chce przypinania ujęć do gagów (propozycja liczy względem bohatera/gagu, ale zapisuje już pozycje w świecie).
   Użytkownik edytuje w panelu (pauza → myszka → K); zapis przez POST `/__kamera` (plugin w vite.config.js, bez przeładowania).
   Pusty plik → propozycja z `propose()` w klip.js (przycisk „propozycja” ją przywraca). Kontekst ma `ctx.clock` (time, seek, paused).
-- Wspólny język miejsc z użytkownikiem (`numeracja.js`, przełącznik „numeracja” w GUI, adres `?num=1`):
+- Wspólny język miejsc z użytkownikiem (`numeracja.js`, tylko z adresu `?num=1` – nie ma go w ⚙):
   płyty chodnika 1, 2, 3… (1,5 m, płyta 1 = start bohatera, `slabX(n)`), budynki pierwszego rzędu B1, B2…,
   latarnie L1, L2… (co 4 płyty). Czas: sekundy albo słowo z tekstu. Układ gagów: blok `ARRANGE` w klip.js.
 - Kinetyczna typografia: `napisy.js` (płaskie słowa z odsłanianiem `createWordRow`, rząd osobnych liter z cieniem
@@ -139,7 +150,7 @@ Animacja: `11-pure-teledysk`.
 Piosenka w klimacie lat 20. (jak broadwayowski jazz), śpiewa kobieta: AI roastuje ludzi. Bohaterka: chibi (duża głowa),
 zamiast głowy monitor-kineskop, którego ekran jest twarzą. Muzyka i timingi (152 BPM, 123 s, tekst ze słowami) są w
 `piosenki/fix-that/` i `dane/timings.json`. `muzyka.js` – beaty (ok. 0,403 s), słowa, `vocal(t)` z `dane/wokal.json`.
-Teledysk gra muzykę (przełącznik „♪ muzyka”, `?muzyka=0`), ruchy idą po prawdziwych beatach, ekran: fala z wokalu,
+Teledysk gra muzykę (🔊 w odtwarzaczu, `?muzyka=0` wycisza), ruchy idą po prawdziwych beatach, ekran: fala z wokalu,
 gdy śpiewa, w przerwach symbol bieżącego ruchu. Warsztat postaci (`21-fixthat-postac`) i dawny `22-fixthat-klub` z ujęciami
 pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii gita.
 - `ekran.js` – canvas z symbolami (fala przy śpiewie, ?, !, kropki, 404, HA HA, oczy z rzęsami, przewracanie oczami,
@@ -287,5 +298,6 @@ Używaj headless: `blender --background --python skrypt.py -- [argumenty]` (bpy 
 Skrypty Blendera w `blender/`, wynikowe modele/tekstury w `public/assets/` (ładowane jako `/assets/...`).
 Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalanie tekstur, render Cycles).
 
-## Skróty w przeglądarce
-Spacja – pauza · S – PNG · R – nagrywanie WebM (start/stop) · H – ukryj panele · K – zapisz ujęcie · T – przejście stylu rysunek ↔ komiks (oba przy otwartym panelu 🎬)
+## Skróty w przeglądarce (lista też pod „?”)
+Spacja – odtwarzaj/pauza · ←/→ – 2 s (Shift 0,1 s) · Home · S – PNG · R – nagrywanie WebM (start/stop) · H – sam obraz ·
+Esc – zamknij okienka · K – zapisz ujęcie · T – przejście stylu rysunek ↔ komiks (K i T przy otwartym panelu 🎬)

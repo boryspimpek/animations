@@ -46,7 +46,7 @@ const browser = await chromium.launch({
 });
 const logs = [];
 try {
-  const page = await browser.newPage({ viewport: { width: width + (showUi ? 220 : 0), height } });
+  const page = await browser.newPage({ viewport: { width, height } });
   page.on('console', (m) => {
     // "GL Driver Message" to szum programowego renderera (SwiftShader) przy robieniu zrzutów.
     if (['error', 'warning'].includes(m.type()) && !m.text().includes('GL Driver Message'))

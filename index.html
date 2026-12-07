@@ -3,24 +3,68 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Animacje three.js</title>
+    <title>Teledyski</title>
   </head>
-  <body>
-    <aside id="sidebar">
-      <h1>Animacje</h1>
-      <ul id="list"></ul>
-      <div class="help">
-        <div><kbd>Spacja</kbd> pauza</div>
-        <div><kbd>S</kbd> zrzut PNG</div>
-        <div><kbd>R</kbd> nagrywanie WebM</div>
-        <div><kbd>H</kbd> ukryj panele</div>
-        <div><kbd>←</kbd> <kbd>→</kbd> przewiń 2 s (Shift: 10 s)</div>
-        <div><kbd>Home</kbd> na początek</div>
-        <div><kbd>K</kbd> zapisz ujęcie (reżyser)</div>
-      </div>
-    </aside>
+  <body class="home">
+    <!-- strona startowa: miniatury teledysków (main.js) -->
+    <section id="start">
+      <header>
+        <h1>Teledyski</h1>
+        <p>Animacje three.js do piosenek. Wybierz teledysk – możesz go oglądać, przewijać, reżyserować ujęcia i zmieniać ustawienia.</p>
+      </header>
+      <div id="cards"></div>
+    </section>
+
     <main id="stage"></main>
-    <div id="rec-indicator">● REC</div>
+
+    <!-- nakładka teledysku: górny pasek, ustawienia, pomoc, odtwarzacz (src/core/odtwarzacz.js) -->
+    <div id="ui">
+      <header id="topbar" class="bar">
+        <a id="home" href="#" title="strona startowa">←</a>
+        <select id="switch" title="przełącz teledysk"></select>
+        <span id="rec-indicator">● REC</span>
+        <span class="spacer"></span>
+        <button id="btn-rez" title="Reżyseruj – ujęcia kamery">🎬 Reżyseruj</button>
+        <button id="btn-set" title="Ustawienia">⚙ Ustawienia</button>
+        <button id="btn-help" title="Skróty klawiszowe">?</button>
+      </header>
+
+      <div id="settings"></div>
+
+      <div id="help">
+        <h2>Skróty klawiszowe</h2>
+        <div><kbd>Spacja</kbd> odtwarzaj / pauza</div>
+        <div><kbd>←</kbd> <kbd>→</kbd> przewiń 2 s (z <kbd>Shift</kbd> 0,1 s)</div>
+        <div><kbd>Home</kbd> na początek</div>
+        <div><kbd>S</kbd> zrzut PNG · <kbd>R</kbd> nagrywanie WebM (start/stop)</div>
+        <div><kbd>H</kbd> ukryj wszystko poza obrazem</div>
+        <div><kbd>Esc</kbd> zamknij okienka</div>
+        <h3>Przy otwartym 🎬 Reżyseruj</h3>
+        <div><kbd>K</kbd> zapisz bieżący widok jako ujęcie · <kbd>Ctrl</kbd>+<kbd>Z</kbd> cofnij</div>
+        <div class="only-pure"><kbd>T</kbd> przejście stylu rysunek ↔ komiks</div>
+        <div>Kamera: pauza, potem myszka – lewy przycisk obrót, prawy przesuw, kółko przybliżenie</div>
+        <h3 class="only-fix">Panele w ⚙ Ustawieniach (Fix That)</h3>
+        <div class="only-fix"><kbd>M</kbd> ruch diwy (panel choreografii) · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> moc dęciaków</div>
+      </div>
+
+      <button id="bigplay" title="odtwarzaj">▶</button>
+
+      <footer id="player" class="bar">
+        <div id="track">
+          <div id="fill"></div>
+          <div id="marks"></div>
+          <div id="knob"></div>
+          <div id="tip"></div>
+        </div>
+        <div class="row">
+          <button id="play" title="odtwarzaj / pauza (spacja)">▶</button>
+          <button id="mute" title="muzyka">🔊</button>
+          <span id="time">0:00 / 0:00</span>
+          <span id="line"></span>
+        </div>
+      </footer>
+    </div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

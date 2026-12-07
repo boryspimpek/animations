@@ -1,9 +1,11 @@
 import './style.css';
 import { mountAnimation } from './core/stage.js';
 import { screenshot, toggleRecording, isRecording } from './core/capture.js';
+import { createPlayer } from './core/odtwarzacz.js';
 
-// Każdy plik w src/animations/ to jedna animacja – pojawia się automatycznie na liście.
+// Każdy plik w src/animations/ to jeden teledysk – pojawia się automatycznie na stronie startowej i w przełączniku.
 const modules = import.meta.glob('./animations/*.js', { eager: true });
+const BASE = import.meta.env.BASE_URL;
 
 const animations = Object.entries(modules)
   .map(([path, mod]) => {
@@ -12,28 +14,69 @@ const animations = Object.entries(modules)
   })
   .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 
-const container = document.getElementById('stage');
-const list = document.getElementById('list');
+const $ = (id) => document.getElementById(id);
+const container = $('stage');
 
-list.innerHTML = animations
-  .map((a) => `<li><a href="#${a.id}" data-id="${a.id}">${a.title}</a></li>`)
+// ------------------------------------------------------------ strona startowa: miniatury
+$('cards').innerHTML = animations
+  .map(
+    (a) => `<a class="card" href="#${a.id}">
+      <div class="thumb"><img src="${BASE}assets/miniatury/${a.id}.jpg" alt="" loading="lazy"></div>
+      <div class="info"><h2>${a.title.replace(/ · teledysk$/, '')}</h2><div class="opis">${a.mod.meta?.opis ?? ''}</div></div>
+    </a>`,
+  )
   .join('');
+
+// ------------------------------------------------------------ przełącznik teledysków (górny pasek)
+const sw = $('switch');
+sw.innerHTML = animations.map((a) => `<option value="${a.id}">${a.title}</option>`).join('');
+sw.onchange = () => {
+  location.hash = sw.value;
+  sw.blur();
+};
 
 let current = null;
 let currentId = null;
+let player = null;
+
+function unmount() {
+  if (isRecording()) toggleRecording(current.renderer.domElement, currentId);
+  player?.dispose();
+  current?.dispose();
+  player = current = currentId = null;
+  window.__stage = null;
+}
 
 function load() {
-  const id = location.hash.slice(1).split('?')[0] || animations[0]?.id; // '#id?klucz=wartość' – parametry dla animacji
-  const anim = animations.find((a) => a.id === id) ?? animations[0];
-  if (!anim) return;
-  if (isRecording()) toggleRecording(current.renderer.domElement, currentId);
-  current?.dispose();
-  current = mountAnimation(container, anim.mod);
+  const id = location.hash.slice(1).split('?')[0]; // '#id?klucz=wartość' – parametry dla animacji
+  const anim = animations.find((a) => a.id === id);
+  if (!anim) {
+    unmount();
+    document.body.classList.add('home');
+    document.title = 'Teledyski';
+    return;
+  }
+  unmount();
+  document.body.classList.remove('home', 'show-settings', 'show-help');
+  document.body.classList.toggle('song-pure', anim.id.includes('pure'));
+  document.body.classList.toggle('song-fix', anim.id.includes('fixthat'));
+  current = mountAnimation(container, anim.mod, { guiContainer: $('settings') });
   currentId = anim.id;
-  window.__stage = current; // używane przez scripts/snap.mjs
+  addCaptureFolder(current.gui);
+  player = createPlayer(current);
+  sw.value = anim.id;
+  window.__stage = current; // używane przez scripts/snap.mjs i render.mjs
   window.__meta = anim.mod.meta ?? {}; // np. meta.audio dla scripts/render.mjs
-  document.title = `${anim.title} · three.js`;
-  list.querySelectorAll('a').forEach((a) => a.classList.toggle('active', a.dataset.id === anim.id));
+  document.title = `${anim.title}`;
+}
+
+/** ⚙ → „Zrzut i nagranie” (to samo co S i R) */
+function addCaptureFolder(gui) {
+  const canvas = () => current.renderer.domElement;
+  const f = gui.addFolder('Zrzut i nagranie').close();
+  const rec = f.add({ r: () => toggleRecording(canvas(), currentId) }, 'r').name('⏺ nagrywanie WebM – start/stop (R)');
+  f.add({ s: () => screenshot(canvas(), currentId) }, 's').name('📷 zrzut PNG (S)');
+  rec.domElement.title = 'nagrywa obraz kadru do pliku WebM (bez dźwięku)';
 }
 
 window.addEventListener('hashchange', load);
@@ -44,7 +87,7 @@ window.addEventListener('keydown', (e) => {
   const canvas = current?.renderer.domElement;
   if (!canvas) return;
   switch (e.code) {
-    case 'Space': e.preventDefault(); current.togglePause(); break;
+    case 'Space': e.preventDefault(); player.toggle(); break;
     case 'KeyS': screenshot(canvas, currentId); break;
     case 'KeyR': toggleRecording(canvas, currentId); break;
     case 'KeyH': document.body.classList.toggle('hide-ui'); break;

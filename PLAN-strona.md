@@ -13,7 +13,8 @@ Strona i wersja lokalna (`npm run dev`) wyglądają IDENTYCZNIE – jeden układ
    reżyserowana (domyślna, dziś w Fix That domyślna jest `sala`). Przejazd `INTRO` + wejście świateł/ekranu diwy
    zostają (używa ich kamera reżyserowana). Panel reżysera w obu teledyskach otwierany przyciskiem 🎬 (w Pure
    Absurdity przestaje być widoczny na stałe).
-3. Nowy układ strony (niżej).
+3. ✅ (zrobione 2026-12-07) Nowy układ strony (niżej). Muzyka: 🔊 w odtwarzaczu (zamiast „♪ muzyka” w GUI), numeracja
+   płyt tylko z adresu `?num=1`.
 4. Backup ujęć autora + przycisk „propozycja” (niżej).
 5. GitHub: repozytorium (autor zakłada, decyduje publiczne/prywatne; darmowe Pages = publiczne),
    `piosenki/` poza repozytorium, GitHub Action budująca `dist/` i publikująca na Pages,

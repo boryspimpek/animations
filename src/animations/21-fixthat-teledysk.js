@@ -18,6 +18,7 @@ import savedShots from '../teledyski/fix-that/dane/kamera.json';
 
 export const meta = {
   title: 'Fix That · teledysk',
+  opis: 'Diwa AI w jazzowym klubie z lat 20. bez litości roastuje ludzi.',
   order: 21,
   background: 0x060403,
   frame: { width: 1920, height: 1080 },
@@ -142,21 +143,18 @@ export default function setup(ctx) {
     },
     propose: proposeShots,
   });
-  director.visible = false; // otwierany przyciskiem 🎬 Reżyseruj
+  director.visible = false; // otwierany przyciskiem 🎬 Reżyseruj (directing)
   director.update(0);
 
   const audio = createAudioSync({ clock: ctx.clock });
   audio.enabled = params.muzyka;
 
   // ------------------------------------------------------------ GUI
-  const rez = { open: false };
-  gui.add(rez, 'open').name('🎬 Reżyseruj').onChange((v) => (director.visible = v));
   const fD = gui.addFolder('Diwa');
   fD.add(params, 'diwa').name('na scenie').onChange((v) => (anchor.visible = v));
   const moveOpts = { 'choreografia (panel)': 'choreo', 'pokaz (wszystko po kolei)': 'pokaz', ...Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [m.label, k])) };
   fD.add(params, 'ruch', moveOpts).name('ruch');
   fD.add(params, 'choreoPanel').name('panel choreografii (M)').onChange((v) => (choreo.visible = v));
-  fD.add(params, 'muzyka').name('♪ muzyka').onChange((v) => (audio.enabled = v));
   fD.add(params, 'napisy').name('napisy').onChange((v) => !v && titles.update(-1));
   fD.add(params, 'sceny').name('sceny pełnoekranowe');
   const fC = gui.addFolder('Sceny pełnoekranowe');
@@ -230,6 +228,14 @@ export default function setup(ctx) {
   }
 
   return {
+    audio,
+    get directing() {
+      return director.visible;
+    },
+    set directing(v) {
+      director.visible = !!v;
+    },
+    marks: () => director.shots,
     update(t) {
       audio.update(t);
       update(t);

@@ -217,7 +217,7 @@ export function createClip(ctx) {
     krzywaGroove: ARRANGE.grooveKrzywa.kolysanie,
     luz: 0.5,
     groove: 1,
-    muzyka: false,
+    muzyka: url.get('muzyka') !== '0',
     numeracja: url.get('num') === '1',
     // przesunięcie kroków względem beatu [s]: + kroki później, − wcześniej (pozycja bohatera się nie zmienia)
     krokiPrzes: +(url.get('kroki') ?? 0),
@@ -336,6 +336,7 @@ export function createClip(ctx) {
   }
 
   const audio = createAudioSync({ clock: ctx.clock });
+  audio.enabled = params.muzyka;
   const applyStyle = () => {
     kit.apply(params.styl);
     view.applyStyle();
@@ -355,13 +356,9 @@ export function createClip(ctx) {
   let pageFx = null; // { from, to, p } – trwa przewrócenie strony
   const pageFlip = createPageFlip(THREE, ctx.renderer);
 
-  // ---------------------------------------------------------------- GUI
-  // 🎬 Reżyseruj – panel ujęć kamery i panel przejść stylu (domyślnie schowane)
+  // ---------------------------------------------------------------- GUI (⚙ Ustawienia)
+  // 🎬 Reżyseruj (przycisk w odtwarzaczu → directing) – panel ujęć kamery i panel przejść stylu
   const rez = { open: false };
-  gui.add(rez, 'open').name('🎬 Reżyseruj').onChange((v) => {
-    director.visible = v;
-    styleTrack.visible = v;
-  });
   const styleCtl = gui.add(params, 'styl', STYLE_OPTIONS).name('styl').onChange(() => {
     applyStyle();
     colors.rebuild();
@@ -380,17 +377,29 @@ export function createClip(ctx) {
     ctx.renderer.compile(scene, view.cam);
   }
   applyStyle();
-  gui.add(params, 'automat').name('automat luzu i kołysania');
   const reseek = () => ctx.clock.seek(ctx.clock.time);
-  gui.add(params, 'krzywaLuz', 0.5, 6, 0.1).name('automat: krzywa luzu').onChange(reseek);
-  gui.add(params, 'krzywaGroove', 0.5, 6, 0.1).name('automat: krzywa kołysania').onChange(reseek);
-  gui.add(params, 'luz', 0, 1.5, 0.01).name('luz w chodzie').listen();
-  gui.add(params, 'krokiPrzes', -0.2, 0.2, 0.005).name('kroki: przesunięcie [s]').onChange(() => ctx.clock.seek(ctx.clock.time));
-  gui.add(params, 'hydrantGlowa', 0, 2.8, 0.05).name('hydrant: obrót głowy').onChange(() => ctx.clock.seek(ctx.clock.time));
-  gui.add(neon, 'lightAt', ARRANGE.neon.zapal - 1, ARRANGE.neon.zapal + 6, 0.01).name('neon: zapalenie [s]').onChange(() => ctx.clock.seek(ctx.clock.time));
-  gui.add(params, 'groove', 0, 2.5, 0.01).name('kołysanie miasta').listen();
-  gui.add(params, 'muzyka').name('♪ muzyka').onChange((v) => (audio.enabled = v));
-  const catGui = gui.addFolder('Kot na dachach').close();
+  // kwadraciki z paletą (folder „Kolory – styl”, przebudowywany przy zmianie stylu, zawsze tuż pod wyborem stylu);
+  // zmiana od razu przemalowuje scenę, „zapisz kolory” → dane/kolory.json
+  const colors = createColorPanel(gui, {
+    styleKey: () => params.styl,
+    after: () => styleCtl.domElement,
+    onChange: () => {
+      kit.refresh();
+      applyStyle();
+      reseek(); // przelicz klatkę (też na pauzie)
+    },
+  });
+  const moveGui = gui.addFolder('Ruch: bohater i miasto').close();
+  moveGui.add(params, 'automat').name('automat luzu i kołysania');
+  moveGui.add(params, 'krzywaLuz', 0.5, 6, 0.1).name('automat: krzywa luzu').onChange(reseek);
+  moveGui.add(params, 'krzywaGroove', 0.5, 6, 0.1).name('automat: krzywa kołysania').onChange(reseek);
+  moveGui.add(params, 'luz', 0, 1.5, 0.01).name('luz w chodzie').listen();
+  moveGui.add(params, 'groove', 0, 2.5, 0.01).name('kołysanie miasta').listen();
+  moveGui.add(params, 'krokiPrzes', -0.2, 0.2, 0.005).name('kroki: przesunięcie [s]').onChange(reseek);
+  const gagGui = gui.addFolder('Gagi').close();
+  gagGui.add(params, 'hydrantGlowa', 0, 2.8, 0.05).name('hydrant: obrót głowy').onChange(reseek);
+  gagGui.add(neon, 'lightAt', ARRANGE.neon.zapal - 1, ARRANGE.neon.zapal + 6, 0.01).name('neon: zapalenie [s]').onChange(reseek);
+  const catGui = gagGui.addFolder('Kot na dachach').close();
   const replanCat = () => {
     cat.replan();
     reseek();
@@ -402,17 +411,8 @@ export function createClip(ctx) {
     reseek();
   });
   catGui.add(catDance.params, 'kierunek', -Math.PI, 0, 0.01).name('taniec: obrót do kamery').onChange(reseek);
-  gui.add(params, 'numeracja').name('numeracja (płyty, B, L)').onChange((v) => (numbering.group.visible = v));
+  // numeracja płyt / budynków / latarni – tylko z adresu (?num=1), wspólny język miejsc autora z Claude'em
   numbering.group.visible = params.numeracja;
-  // kwadraciki z paletą: zmiana od razu przemalowuje scenę, „zapisz kolory” → dane/kolory.json
-  const colors = createColorPanel(gui, {
-    styleKey: () => params.styl,
-    onChange: () => {
-      kit.refresh();
-      applyStyle();
-      ctx.clock.seek(ctx.clock.time); // przelicz klatkę (też na pauzie)
-    },
-  });
 
   // światłocień budynków w komiksie (cienie pod gzymsami, we wnękach okien, gruby kontur)
   const cel = STYLES.komiks.cel;
@@ -508,6 +508,16 @@ export function createClip(ctx) {
   }
 
   return {
+    audio,
+    get directing() {
+      return rez.open;
+    },
+    set directing(v) {
+      rez.open = !!v;
+      director.visible = rez.open;
+      styleTrack.visible = rez.open;
+    },
+    marks: () => director.shots,
     update(t) {
       const st = t % SONG;
       audio.update(st);

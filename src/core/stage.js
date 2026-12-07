@@ -14,8 +14,16 @@ import GUI from 'lil-gui';
  *   export default function setup(ctx) { ...; return { update(t, dt) {}, dispose() {} } }
  *
  * ctx = { THREE, scene, camera, renderer, controls, gui, container, size, clock }
+ *
+ * Opcjonalnie instancja (to, co zwraca setup) podaje odtwarzaczowi (src/core/odtwarzacz.js):
+ *   audio      – obiekt z `enabled` (createAudioSync) – przycisk 🔊
+ *   directing  – setter/getter: panele reżysera widoczne (przycisk 🎬)
+ *   marks()    – [{ t }] znaczniki na osi czasu (ujęcia kamery)
+ *
+ * opts.guiContainer – element, do którego trafia panel ustawień (lil-gui); bez niego – w prawym górnym rogu.
+ * Animacja z meta.duration (teledysk) startuje zatrzymana w t = 0 (▶ w odtwarzaczu; muzyka rusza po kliknięciu).
  */
-export function mountAnimation(container, mod) {
+export function mountAnimation(container, mod, opts = {}) {
   const meta = mod.meta ?? {};
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -39,11 +47,11 @@ export function mountAnimation(container, mod) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
 
-  const gui = new GUI({ title: meta.title ?? 'Parametry' });
+  const gui = new GUI({ title: 'Ustawienia', container: opts.guiContainer });
 
   const size = { width: 1, height: 1 };
   let time = 0;
-  let paused = !!window.__snapMode; // scripts/snap.mjs startuje zatrzymany w t=0
+  let paused = !!window.__snapMode || !!meta.duration; // snap i teledysk startują zatrzymane w t=0
   // Przewijanie: animacja z meta.duration musi wyglądać tak samo dla danego t niezależnie od historii
   // (stan liczony z t, nie narastająco), bo skok to po prostu update(t, 0).
   const seek = (t) => {
@@ -106,21 +114,6 @@ export function mountAnimation(container, mod) {
 
   const timer = new THREE.Timer();
   timer.connect(document); // zamraża delta, gdy karta jest w tle
-  if (meta.duration) {
-    const timeline = {
-      get czas() {
-        return time;
-      },
-      set czas(v) {
-        seek(v);
-      },
-      skok: '',
-    };
-    const f = gui.addFolder('Oś czasu');
-    f.add(timeline, 'czas', 0, meta.duration, 0.01).name('czas [s]').listen();
-    if (meta.markers) f.add(timeline, 'skok', meta.markers).name('skocz do').onChange((v) => seek(Number(v)));
-  }
-
   renderer.setAnimationLoop((timestamp) => {
     timer.update(timestamp);
     const dt = Math.min(timer.getDelta(), 0.1);
@@ -150,6 +143,15 @@ export function mountAnimation(container, mod) {
     seek,
     getTime: () => time,
     togglePause: () => (paused = !paused),
+    get paused() {
+      return paused;
+    },
+    set paused(v) {
+      paused = !!v;
+    },
+    meta,
+    gui,
+    instance,
     dispose() {
       renderer.setAnimationLoop(null);
       timer.dispose();

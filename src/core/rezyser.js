@@ -361,6 +361,9 @@ export function createDirector(ctx, { saved, saveUrl: SAVE_URL, lsKey: LS_KEY, d
     get shots() {
       return shots;
     },
+    get visible() {
+      return panel.el.style.display !== 'none';
+    },
     set visible(v) {
       panel.visible = v;
     },

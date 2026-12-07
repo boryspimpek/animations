@@ -42,7 +42,8 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0');
  * @param styleKey() – klucz bieżącego stylu
  * @param onChange() – przemalowanie sceny (kit.refresh + apply)
  */
-export function createColorPanel(gui, { styleKey, onChange }) {
+/** after() – element panelu, za którym ma stać folder kolorów (przebudowa dokłada go na koniec, więc go przestawiamy) */
+export function createColorPanel(gui, { styleKey, onChange, after = null }) {
   const store = structuredClone(saved ?? {}); // to, co jest w pliku (wszystkie style)
   let folder = null;
   let saveBtn = null;
@@ -53,6 +54,7 @@ export function createColorPanel(gui, { styleKey, onChange }) {
     const S = STYLES[key];
     folder = gui.addFolder(`Kolory – ${S.label}`);
     folder.close();
+    after?.()?.after(folder.domElement);
     const vals = {};
     for (const [role, label] of ROLES) {
       const v = role === 'edges' ? S.edges?.color : palColor(S.pal[role]);
