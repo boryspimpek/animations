@@ -40,8 +40,8 @@ export default function setup(ctx) {
   const { THREE, scene, camera, controls, gui, renderer } = ctx;
   const url = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const num = (k, d) => (url.has(k) && !isNaN(+url.get(k)) ? +url.get(k) : d);
-  const zapalniczkaGrainDefault = 1.8;
-  const maszynaGrainDefault = 1.8;
+  const zapalniczkaGrainDefault = 0;
+  const maszynaGrainDefault = 0;
   const params = {
     diwa: url.get('diwa') !== '0',
     // domyślnie ruchy z choreografii (panel „Choreografia diwy”, dane/choreografia.json); ?ruch=… – jeden ruch w pętli
@@ -52,13 +52,13 @@ export default function setup(ctx) {
     sceny: url.get('sceny') !== '0',
     detyPanel: url.get('dety') === '1', // panel znaczników mocy dęciaków
     reflektory: 120,
-    plama: 30,
+    plama: 60,
     smugi: 0.04,
     snop: 0.07,
     mgla: 0.035,
     kontur: 1.6,
     ziarno: 0, // ziarno filmu w klubie (⚙ → Obraz); sceny pełnoekranowe mają własne
-    migotanie: 1,
+    migotanie: 3,
     winieta: 1,
     bloom: 0.55,
     ziarnoZapalniczka: num('ziarnoZap', zapalniczkaGrainDefault),
@@ -150,6 +150,9 @@ export default function setup(ctx) {
   fS.add(params, 'smugi', 0, 0.3, 0.005).name('smugi reflektorów').onChange((v) => club.followBeams.forEach((b) => (b.material.uniforms.uOpacity.value = v)));
   fS.add(params, 'snop', 0, 0.3, 0.005).name('snop rzutnika').onChange((v) => (club.beams[club.beams.length - 1].material.uniforms.uOpacity.value = v));
   fS.add(params, 'mgla', 0, 0.1, 0.001).name('mgła (dym w głąb)').onChange((v) => (scene.fog.density = v));
+  fS.add(club.rampa, 'szansa', 0, 1, 0.05).name('rampa – ile żarówek błyska na beat');
+  fS.add(club.rampa, 'blysk', 0, 2, 0.05).name('rampa – siła błysku');
+  fS.add(club.rampa, 'tlo', 0, 1, 0.05).name('rampa – jasność między błyskami');
   const fO = gui.addFolder('Obraz');
   fO.add(params, 'kontur', 0, 4, 0.05).name('kontur [px]').onChange((v) => (pipe.ink.uniforms.uThick.value = v));
   fO.add(params, 'bloom', 0, 2, 0.01).name('poświata').onChange((v) => (pipe.bloom.strength = v));

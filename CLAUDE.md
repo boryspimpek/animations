@@ -174,7 +174,7 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   Naszyjnik zaczepiony u podstawy szyi (`PEARL`: od, drop, kat). Frędzle/perły/pióro i ciężka głowa: bezwładność = poza
   z chwili wcześniej. Scena też płaska (`toonify` w scena.js) i kontur tuszem (przebieg normalne+głębia, `InkShader`, grubość dla 1080p).
 - `klub.js` – `createClub`: THE TOKEN CLUB (pusty, bez gości): sala (dywan Art Deco, boazeria, kinkiety-wachlarze, belki),
-  scena (podest, front podestu `apron` pod napisy, rampa), rama Art Deco z wachlarzem i podświetlanym napisem klubu,
+  scena (podest, front podestu `apron` pod napisy, rampa – żarówki pulsują na beat losowo, po kilka naraz, przy dęciakach więcej; `club.rampa` { szansa, blysk, tlo }, suwaki w ⚙ „Światło i dym”), rama Art Deco z wachlarzem i podświetlanym napisem klubu,
   czerwone kurtyny podwiązane złotymi sznurami z chwostami, lambrekin z frędzlami, ekran rzutnika (`screen`, pod plansze),
   rzutnik na końcu sali ze snopem (na nadprożu zamiast napisu klubu mechaniczny licznik tokenów przez cały klip, `KLUB.licznik`: 9 bębenków, od 0 wykładniczo do 999 999 999 na końcu piosenki; bębenek kręci się najwyżej `limit` cyfr/s (jedności, wyższe rzędy wolniej) – ponad limitem cyfry „w biegu”, żeby każdy rząd było widać), 13 stolików z lampkami i krzesłami, pianola, drzwi speakeasy z okienkiem; reflektory
   prowadzące (`aim(punkt)`), smugi z dymem (shader), mgła, kłęby dymu (sprite). Wymiary i miejsca w `KLUB`.
@@ -202,17 +202,26 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
 - Intro: przejazd kamery jest w ujęciach reżysera (dawna lista `INTRO` usunięta razem z propozycją 07.12); reflektory wchodzą na beat `LIGHTS_ON` (~9,3 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
 - `sceny/*.js` – sceny pełnoekranowe poza klubem: własna scena, kamera i łańcuch obrazu; `{ T, active(t), update(t), render(),
   resize, dispose, film }`, teledysk renderuje aktywną zamiast klubu (przełącznik „sceny pełnoekranowe”, `?sceny=0`).
-  Folder GUI „Sceny pełnoekranowe”: ziarno osobno dla zapalniczki i maszyny (domyślnie 1,8; adres `?ziarnoZap=…&ziarnoMasz=…`).
+  Folder GUI „Sceny pełnoekranowe”: ziarno osobno dla zapalniczki i maszyny (domyślnie 0; adres `?ziarnoZap=…&ziarnoMasz=…`).
   `sceny/zapalniczka.js` (wersy 2–3, ok. 18,6–25,5 s): niemy film cz.-b. (FilmShader `uBW`, przesłona `uIris`, drganie
   `uWeave`, `uKeep` – ręczne podbarwianie: mocne i jasne kolory zostają, np. żółty płomień, czerwone HOT; kolor dobierać
   głęboki, bo OutputPass robi tone mapping całego obrazu i jasne kolory blakną do bieli), ruch na dwójki (12 kl./s), gość z gumowymi rurkami sterowanymi punktami (`makeHose` z diwa-rurki.js;
   dłoń sięga dowolnie daleko; dłonie schematyczne – łapka bez palców, „palec” = łapka się wydłuża), napis na dole jak w kinie niemym (słowa w rytm, cenzura). Oś czasu `T` ze słów.
-  Od sięgania akcja idzie po beatach (nie po słowach), żeby na końcu było ok. 1 s machania poparzoną łapką (`T.wave`,
+  Od sięgania akcja idzie po beatach (nie po słowach); dotyk w sekundach w bloku `AKCJA.dotyk` (dociągany do beatu, domyślnie
+  22,96 – użytkownik przesunął go wcześniej, żeby dłużej machał; wcześniej niż ~22,9 gość nie zdąży kiwnąć nad tabliczką),
+  wyskok i lądowanie zaraz po nim, potem ok. 1,6 s machania poparzoną łapką (`T.wave`,
   łapka w górze obok głowy, nie zasłania HOT; dmuchanie było i zostało odrzucone – słabo czytelne); kadr trzymany do „hot” + 0,75 s.
   Po płomieniu gość zapala cygaro (`T.light`, czerwony żar, dym dopiero od zapalenia). Płomień NIE jest w `noInk` (inaczej kontury rzeczy za nim
   prześwitują i wygląda na przezroczysty). Jasna boazeria, żeby ciemny frak nie zlewał się z tłem; kontra z tyłu przepalała biały obrus – nie dodawać.
   Światła przy małych obiektach: PointLight z `decay 0` i krótkim zasięgiem (przy 1/d² sąsiednie rzeczy przepalają kadr).
-- `sceny/maszyna.js` (wersy 13–16, ok. 57,5–71 s): maszyna do pisania pisze sama, taśma dwukolorowa – prośby
+  Wygląd (08.12): półmrok + reflektor z przodu (SpotLight `key`, okrągła plama na ścianie z dużym cieniem gościa), spokojniejsza
+  ciemniejsza tapeta; pstryknięcia = pomarańczowe iskry + ciepły błysk; po zapaleniu reflektor przygasa do 40%, a kadr prowadzi
+  bursztynowe światło płomienia (`flameLight`, 0xff8a00, decay 0, zasięg 2 m – zostaje w cz.-b., jak bursztyn w maszynie).
+  Kamera: zbliżenie z góry na jasną zapalniczkę na tle czarnego fraka (nad nią marszczące się brwi; od dołu oczy zasłaniały
+  brwi) → odjazd do planu ogólnego przed płomieniem; czasy w sekundach w bloku `KAMERA`, kadry w `CAM`, kamera w tReal.
+  Napis = plansza niemego kina (czarne pole, podwójna ramka, wachlarze, prosta szeryfowa) z własnym `normalMat`
+  (`depthFunc: AlwaysDepth` – przy depthTest: false WebGL nie zapisuje głębi), inaczej kontur stolika przekreślał litery.
+- `sceny/maszyna.js` (wersy 13–16, ok. 55,8–71 s): maszyna do pisania pisze sama, taśma dwukolorowa – prośby
   człowieka czerwone (zostają w kolorze), AI czarne. Treść = lista znaków { t, row, col, ch, red } (słowa w rytm
   śpiewu), stan kartki liczony z `t`. Na kartce TYLKO dialog z tekstu piosenki (użytkownik odrzucił wstawki: blok
   tekstu, XXXX, literówki, tekst na rulonie – za szybko do czytania). Gagi bez czytania: plama po kawie, „shorter” –
@@ -222,6 +231,14 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   i tak wiadomo, że to maszyna); klawisze wciskają się przy każdej literze.
   Wózek i przesuw kartki płynne, w pełnym klatkażu (`smoothCursor`: suma odpowiedzi wykładniczych na skoki kursora,
   liczona z czasu), reszta na dwójki; kamera idzie za wózkiem w 50%.
+  Światło noir: lampa biurowa z lewej (SpotLight z cieniem, smuga = addytywny stożek w noInk, kurz = Points liczone z czasu;
+  cień dźwigni i ramienia lampy wyłączony – padał na tekst; tył klosza zamknięty), hemi słabe. Lampa przygaszona (0,85),
+  z prawej CAŁY CZAS bursztyn (`amber`, `amberWash`) – ekran-głowa diwy poza kadrem; uKeep go zostawia. Użytkownik zrezygnował
+  z pulsowania bursztynu przy odpowiedziach AI – ten ciepły wygląd ma być stały.
+  Kamera (czasy w sekundach w bloku `KAMERA` na początku pliku – użytkownik woli sekundy niż słowa, kadry w `CAM`): pełny plan biurka (telefon-świecznik, filiżanka, stos kartek) od L13 − 2 s stoi do „Write”
+  (`T.hold`; użytkownik: wygląda świetnie, ma być czas się przyjrzeć) → najazd do planu średniego `CAM.mid` (klawisze-duchy
+  i kartka, w 1080p czytelne) do „intense” (`T.push`) → dojazd do zbliżenia `CAM.work` od „What” (L14) do „Now” (L15)
+  (`T.close0/close1`). Smuga słabnie z przybliżeniem. Zbliżenie bez klawiatury – inaczej tekst za mały i czerwień szarzeje. Pionowa kreska na kartce = rysa filmu (FilmShader), nie błąd.
   Kolory maszyny: korpus grafitowy (na czarnym kontur ginął), gałki czarne, wałek ciemnoszary, jaśniejsza ściana; kontur 2,1. Bez dociskacza
   papieru (zasłaniał wiersze). Kartka rysowana przyrostowo
   w `render()` (pełne przerysowanie tylko przy skoku wstecz) i przycięta pod linią pisania (`clippingPlanes`).

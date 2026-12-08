@@ -1,16 +1,18 @@
 // Neon "2 + 2 =" z tabliczką "4" na dwóch nitkach, na dachu budynku z pierwszego rzędu.
 // Każdy znak to ciemna tabliczka ze świecącą rurką (przy moście tabliczki odlatują i stają się deskami).
 // L2 "Two": zapala się z migotaniem. "five": tabliczka szarpie się, jakby chciała się obrócić.
-// L6 "thread" (samolocik przecina prawą nitkę): tabliczka opada na lewym zawiasie i kołysze się.
-// L7 "Half": wraca do poziomu, obraca się i pokazuje "5"; neon odtąd mruga nierówno.
+// 35 s, po L6 (samolocik przecina prawą nitkę): tabliczka opada na lewym zawiasie i kołysze się.
+// L7, ok. 0,85 s później: wraca do poziomu, obraca się i pokazuje "5"; neon odtąd mruga nierówno.
 import { wordTime } from '../muzyka.js';
 import { makeNeonTexture } from '../styl.js';
 
 const T_TWO = wordTime(2, 'Two').start;
 const T_FIVE = wordTime(2, 'five').start;
 const T_RIGHT = wordTime(2, 'right').end;
-export const T_THREAD = wordTime(6, 'thread').start;
-export const T_HALF = wordTime(7, 'Half').start;
+// samolocik przecina nitkę dopiero po napisach na sznurku (L6), żeby oba gagi nie walczyły o uwagę;
+// obrót na "5" zachowuje dawny odstęp od przecięcia ("thread" → "Half"), żeby tabliczka zdążyła opaść i się pokołysać
+export const T_THREAD = 37.0;
+export const T_HALF = T_THREAD + (wordTime(7, 'Half').start - wordTime(6, 'thread').start);
 
 export const NEON = {
   label: 'Neon „2 + 2 = 4”',

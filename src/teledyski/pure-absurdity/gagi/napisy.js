@@ -13,6 +13,7 @@ import { LINES, BEATS, wordTime } from '../muzyka.js';
 import { GROUND } from '../miasto.js';
 import { FONTS, clamp01, smooth, easeOutBack, lyric, hash01, wordTexture, createWordRow, createLetterRow, createBarWord } from '../napisy.js';
 import { PAGE, drawManualPage, drawStamp } from '../strona-instrukcji.js';
+import { T_THREAD as T_CUT } from './neon.js';
 
 export const TYPO = {
   napisLogic: { label: 'Napis L0: LOGIC przewraca się (chodnik)' },
@@ -261,8 +262,8 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
           h.w.copy(h.local).applyMatrix4(h.bd.g.matrixWorld);
           arms[i].position.copy(h.w);
         });
-        // zwis: na "thread" (samolot tnie nitkę neonu) sznurek siada niżej i podskakuje
-        const tt = st - T_THREAD;
+        // zwis: gdy samolot tnie nitkę neonu (T_CUT), sznurek siada niżej i podskakuje
+        const tt = st - T_CUT;
         const sag = 0.42 + 0.03 * G * b.pulse + (tt > 0 ? 0.45 * (1 - Math.exp(-tt * 7)) + 0.12 * Math.exp(-tt * 3) * Math.sin(tt * 16) : 0);
         for (let i = 0; i < NSEG; i++) {
           pt(i / NSEG, sag, P0);

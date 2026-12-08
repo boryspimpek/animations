@@ -30,14 +30,29 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   T.light = T.flame + 0.35; // płomień dotyka cygara – żarzy się
   T.putDown = T.flame + 0.7;
   T.sign = W(li + 1, 'yet');
-  T.read = W(li + 1, 'explaining');
-  // akcja przyspieszona (na beatach, nie na słowach) – na końcu zostaje czas na dmuchanie
-  T.reach = BEATS.find((b) => b > T.read + 0.3);
-  T.touch = BEATS.find((b) => b > T.reach + 0.3);
+  // ================= AKCJA – czasy w sekundach, jak w odtwarzaczu =================
+  // Dla porównania: tabliczka HOT wyskakuje 21,97 · beaty: 22,18 / 22,57 / 22,96 / 23,38 / 23,80 / 24,24 · „hot” 24,94
+  const AKCJA = {
+    dotyk: 22.96, // palec w płomieniu (dociągane do najbliższego beatu); wcześniej niż ~22,9 nie zdąży kiwnąć nad tabliczką
+  };
+  // od dotyku akcja idzie po beatach: sięga beat wcześniej, wyskok i lądowanie zaraz po dotyku, potem macha do końca sceny
+  const nearestBeat = (x) => BEATS.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
+  T.touch = nearestBeat(AKCJA.dotyk);
+  T.reach = BEATS.filter((b) => b < T.touch - 0.3).pop();
+  T.read = Math.max(T.sign + 0.2, Math.min(W(li + 1, 'explaining'), T.reach - 0.35)); // kiwa głową nad tabliczką, zanim sięgnie
   T.land = BEATS.find((b) => b > T.touch + 0.75);
   T.launch = T.land - 0.5;
   T.end = W(li + 1, 'hot') + 0.75; // kadr trzymany chwilę po końcu wersu
-  T.wave = T.land + 0.25; // łapka w górze – macha nią, żeby ostygła
+  T.wave = T.land + 0.25; // łapka w górze – macha nią, żeby ostygła (do końca sceny)
+  if (T.reach < T.sign + 0.45) console.warn('zapalniczka – AKCJA.dotyk za wcześnie: nie zdąży przeczytać tabliczki', T);
+  // ================= KAMERA – czasy w sekundach, jak w odtwarzaczu (muszą iść po kolei) =================
+  // Dla porównania: scena od 18,65 s · pstryknięcia 19,34 / 19,76 / 20,13 / 20,57 · płomień 20,97 ·
+  // tabliczka HOT 21,97 · dotyk (AKCJA) 22,96 · „hot” 24,94 · koniec sceny ok. 25,7
+  const KAMERA = {
+    odjazdStart: 19.85, // do tej chwili zbliżenie na zapalniczkę (pierwsze pstryknięcia), potem odjazd
+    odjazdKoniec: 20.95, // kamera w planie ogólnym – tuż przed płomieniem
+  };
+  if (!(T.start < KAMERA.odjazdStart && KAMERA.odjazdStart < KAMERA.odjazdKoniec)) console.warn('zapalniczka – KAMERA: czasy nie idą po kolei', KAMERA);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x101010);
@@ -88,13 +103,14 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     new THREE.PlaneGeometry(5, 3),
     M(0xffffff, {
       map: tex(512, 512, (g, w, h) => {
-        g.fillStyle = '#9a958e';
+        // spokojna tapeta: ciemniejsza, pasy i kropki o małym kontraście – tło dla plamy światła i cienia
+        g.fillStyle = '#7c7871';
         g.fillRect(0, 0, w, h);
         for (let x = 0; x < w; x += 64) {
-          g.fillStyle = '#86817a';
+          g.fillStyle = '#747069';
           g.fillRect(x, 0, 22, h);
         }
-        g.fillStyle = '#b3aea6';
+        g.fillStyle = '#858179';
         for (let y = 32; y < h; y += 64)
           for (let x = 43; x < w; x += 64) {
             g.beginPath();
@@ -184,7 +200,7 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   // ------------------------------------------------------------ zapalniczka (płomień, iskry)
   const lighter = new THREE.Group();
   set.add(lighter);
-  mesh(new RoundedBoxGeometry(0.036, 0.05, 0.02, 2, 0.005), mat.metal, lighter).position.y = 0.025;
+  mesh(new RoundedBoxGeometry(0.036, 0.05, 0.02, 2, 0.005), mat.metal, lighter).position.y = 0.025; // jasna – w zbliżeniu z góry tło to czarny frak
   const lid = new THREE.Group();
   lid.position.set(0.018, 0.05, 0);
   lighter.add(lid);
@@ -208,13 +224,16 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   fIn.scale.setScalar(0.026);
   fIn.position.set(0, -0.002, 0.012);
   flame.add(fIn);
-  // bez spadku 1/d² (decay 0) i z krótkim zasięgiem – przy 1/d² rzeczy tuż obok płomienia (palec, cygaro) przepalały kadr
-  const flameLight = new THREE.PointLight(0xffeccc, 0, 0.75, 0);
+  // płomień = główne światło po zapaleniu: ciepły bursztyn (zostaje w cz.-b.) na twarzy od dołu, obrusie i ścianie.
+  // Bez spadku 1/d² (decay 0) – przy 1/d² rzeczy tuż obok płomienia (palec, cygaro) przepalały kadr
+  const FLAME_COLOR = 0xff8a00;
+  const flameLight = new THREE.PointLight(FLAME_COLOR, 0, 2.0, 0);
   flameLight.position.y = 0.1;
   lighter.add(flameLight);
   const sparks = [];
-  for (let i = 0; i < 7; i++) {
-    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2) }));
+  for (let i = 0; i < 10; i++) {
+    // pomarańczowo-żółte (nasycone – zostają w cz.-b.) i jasne ponad próg poświaty
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.1, 0.05) }));
     sp.visible = false;
     lighter.add(sp);
     noInk.push(sp);
@@ -393,21 +412,25 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     return sp;
   });
 
-  // ------------------------------------------------------------ światło (ostre, z cieniem na ścianie – jak w niemym kinie)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x303030, 0.9));
-  const key = new THREE.DirectionalLight(0xffffff, 2.4);
-  key.position.set(-1.3, 2.4, 2.2);
-  key.target.position.set(0, 0.5, 0);
+  // ------------------------------------------------------------ światło: półmrok + reflektor jak w teatrzyku
+  // okrągła plama na ścianie za gościem (z jego dużym cieniem), reszta kawiarni w mroku; po zapaleniu reflektor
+  // przygasa i kadr prowadzi płomień (flameLight)
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x303030, 0.22));
+  const SPOT = 2.6;
+  const key = new THREE.SpotLight(0xfff6ea, SPOT, 0, 0.24, 0.45, 0);
+  key.position.set(-0.8, 1.6, 2.6);
+  key.target.position.set(0.05, 0.72, -0.7);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 2, bottom: -0.5, near: 0.5, far: 8 });
+  key.shadow.camera.near = 0.5;
+  key.shadow.camera.far = 8;
   key.shadow.bias = -0.0005;
   scene.add(key, key.target);
 
   // ------------------------------------------------------------ napis na dole (kino nieme)
   const subC = document.createElement('canvas');
   subC.width = 1920;
-  subC.height = 220;
+  subC.height = 150;
   const subG = subC.getContext('2d');
   const subTex = new THREE.CanvasTexture(subC);
   subTex.colorSpace = THREE.SRGBColorSpace;
@@ -415,7 +438,56 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   const sub = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: subTex, transparent: true, depthTest: false, depthWrite: false }));
   sub.renderOrder = 999;
   camera.add(sub);
-  noInk.push(sub);
+  // w przebiegu konturu pole napisu zasłania to, co za nim (inaczej kontur stolika przekreślał litery); poza polem – nic
+  const subNormal = new THREE.ShaderMaterial({
+    uniforms: { map: { value: subTex } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { if (texture2D(map, vUv).a < 0.5) discard; gl_FragColor = vec4(0.5, 0.5, 1.0, 1.0); }',
+    depthFunc: THREE.AlwaysDepth, // test głębi włączony, ale zawsze przechodzi – przy depthTest: false WebGL nie zapisuje głębi
+  });
+  disposables.push(subNormal);
+  sub.userData.normalMat = subNormal;
+  // napis jak plansza niemego kina (ten sam język co karty w klubie): czarne pole, podwójna ramka, wachlarze w rogach,
+  // prosta szeryfowa czcionka; słowa pojawiają się, gdy padają. Pole ma stałą szerokość (najdłuższy z dwóch wersów).
+  const SUB_PX = 50;
+  const subWords = (L) => L.words.map((x) => cenzura(x.word)).join(' ');
+  subG.font = `${SUB_PX}px ${SERIF}`;
+  const SUB_W = Math.min(subC.width - 40, Math.max(subG.measureText(subWords(L2)).width, subG.measureText(subWords(L3)).width) + 130);
+  function drawBand(g, w, h) {
+    const x0 = (w - SUB_W) / 2;
+    const y0 = 10;
+    const bw = SUB_W;
+    const bh = h - 20;
+    g.fillStyle = 'rgba(11,9,7,0.94)';
+    g.fillRect(x0, y0, bw, bh);
+    g.strokeStyle = '#efe6d2';
+    const m = 10;
+    g.lineWidth = 3;
+    g.strokeRect(x0 + m, y0 + m, bw - 2 * m, bh - 2 * m);
+    g.lineWidth = 1.5;
+    g.strokeRect(x0 + m * 1.6, y0 + m * 1.6, bw - 3.2 * m, bh - 3.2 * m);
+    // wachlarze w rogach (Art Deco)
+    const R = 26;
+    for (const [cx, cy, a0] of [
+      [x0 + m, y0 + m, 0],
+      [x0 + bw - m, y0 + m, Math.PI / 2],
+      [x0 + bw - m, y0 + bh - m, Math.PI],
+      [x0 + m, y0 + bh - m, (3 * Math.PI) / 2],
+    ]) {
+      for (let k = 1; k <= 3; k++) {
+        g.beginPath();
+        g.arc(cx, cy, (R * k) / 3, a0, a0 + Math.PI / 2);
+        g.stroke();
+      }
+      for (let k = 1; k < 4; k++) {
+        const a = a0 + (k / 4) * (Math.PI / 2);
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+        g.stroke();
+      }
+    }
+  }
   function drawSub(t) {
     const g = subG;
     const w = subC.width;
@@ -423,23 +495,17 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     g.clearRect(0, 0, w, h);
     const line = t < L3.start - 0.15 ? L2 : L3;
     const words = line.words.map((x) => ({ text: cenzura(x.word), k: clamp01((t - x.start + 0.05) / 0.12) }));
-    const px = 66;
-    g.font = `italic ${px}px ${SERIF}`;
+    drawBand(g, w, h);
+    g.font = `${SUB_PX}px ${SERIF}`;
     g.textBaseline = 'middle';
     const total = g.measureText(words.map((x) => x.text).join(' ')).width;
     let x = (w - total) / 2;
-    // pasek pod napisem
-    g.fillStyle = 'rgba(0,0,0,0.55)';
-    g.fillRect((w - total) / 2 - 40, h / 2 - px * 0.75, total + 80, px * 1.5);
     for (const wd of words) {
       const ww = g.measureText(wd.text + ' ').width;
       if (wd.k > 0) {
         g.globalAlpha = wd.k;
-        g.lineWidth = 7;
-        g.strokeStyle = '#000';
-        g.strokeText(wd.text, x, h / 2);
-        g.fillStyle = '#f4f1ea';
-        g.fillText(wd.text, x, h / 2);
+        g.fillStyle = '#f3ead6';
+        g.fillText(wd.text, x, h / 2 + 3 + (1 - wd.k) * 8);
       }
       x += ww;
     }
@@ -451,7 +517,7 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     const fh = 2 * d * Math.tan((camera.fov * Math.PI) / 360);
     const fw = fh * camera.aspect;
     sub.scale.set(fw, (fw * subC.height) / subC.width, 1);
-    sub.position.set(0, -fh / 2 + sub.scale.y / 2 + fh * 0.06, -d);
+    sub.position.set(0, -fh / 2 + sub.scale.y / 2 + fh * 0.02, -d);
   };
 
   // ------------------------------------------------------------ poza w chwili t
@@ -675,18 +741,27 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   pipe.film.uniforms.uBW.value = 1;
   pipe.film.uniforms.uKeep.value = 1;
   pipe.film.uniforms.uWeave.value = 1;
-  pipe.film.uniforms.uGrain.value = 1.8;
+  pipe.film.uniforms.uGrain.value = 0; // nadpisuje suwak „ziarno” w ⚙ → Sceny pełnoekranowe
   pipe.film.uniforms.uFlicker.value = 1.6;
   pipe.film.uniforms.uVig.value = 0.8;
   pipe.ink.uniforms.uThick.value = 1.8;
 
-  const CAM = { pos: v3(0.18, 0.86, 2.05), look: v3(0.04, 0.68, 0.2), fov: 33 };
+  const CAM = {
+    close: { pos: v3(0.15, 0.84, 0.95), look: v3(0.08, 0.72, 0.33) }, // lekko z góry – od dołu oczy zasłaniały brwi // otwarcie: ciemna zapalniczka na tle białej twarzy z coraz bardziej zmarszczonymi brwiami
+    pos: v3(0.18, 0.86, 2.05), // plan ogólny – kawiarnia
+    look: v3(0.04, 0.68, 0.2),
+    fov: 33,
+  };
   function update(tReal) {
     const t = Math.floor(tReal * 12) / 12; // ruch „na dwójki”
-    // kamera: lekki najazd, przy wystrzale podskok kadru
-    camera.position.copy(CAM.pos).lerp(v3(0.12, 0.84, 1.75), sstep(T.start, T.touch, t));
+    // kamera (w prawdziwym czasie – przejazdy na dwójki szły schodkami): zbliżenie na zapalniczkę → odjazd do planu
+    // ogólnego (płomień wyskakuje już w nim) → lekki najazd do dotyku; przy wystrzale podskok kadru
+    const ease2 = (k) => k * k * (3 - 2 * k);
+    const out = ease2(sstep(KAMERA.odjazdStart, KAMERA.odjazdKoniec, tReal));
+    const wide = CAM.pos.clone().lerp(v3(0.12, 0.84, 1.75), sstep(KAMERA.odjazdKoniec, T.touch, tReal));
+    camera.position.copy(CAM.close.pos).lerp(wide, out);
     const lookY = CAM.look.y + (t > T.launch && t < T.land ? 0.15 * Math.sin(((t - T.launch) / (T.land - T.launch)) * Math.PI) : 0);
-    camera.lookAt(CAM.look.x, lookY, CAM.look.z);
+    camera.lookAt(_m.copy(CAM.close.look).lerp(_b.set(CAM.look.x, lookY, CAM.look.z), out));
     camera.fov = CAM.fov;
     camera.updateProjectionMatrix();
     const P = pose(t);
@@ -725,7 +800,12 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     flame.visible = fl > 0.01;
     flame.scale.set(fl * (1 + 0.08 * Math.sin(tReal * 23)), fl * (1.1 + 0.15 * Math.sin(tReal * 17)), fl);
     flame.rotation.z = 0.15 * Math.sin(tReal * 7) + (t >= T.touch && t < T.launch ? 0.4 : 0);
-    flameLight.intensity = fl * 0.6;
+    // światło: błysk przy każdym pstryknięciu, potem płomień przejmuje kadr, reflektor przygasa
+    let flash = 0;
+    if (t < T.flame) for (const f of T.flicks) if (tReal >= f) flash = Math.max(flash, Math.exp(-(tReal - f) * 16));
+    const flameK = sstep(T.flame, T.flame + 0.25, tReal);
+    flameLight.intensity = 1.6 * fl * (1 + 0.06 * Math.sin(tReal * 23)) + 1.4 * flash;
+    key.intensity = SPOT * (1 - 0.6 * flameK);
     // tabliczka: wyskakuje ze stolika, chwieje się przy „explaining”
     const sg = t >= T.sign ? spring(t - T.sign, 20, 6) : 0;
     sign.visible = sg > 0.01;

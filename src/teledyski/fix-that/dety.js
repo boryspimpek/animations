@@ -423,5 +423,6 @@ export function createBrass(THREE, { data, grad, beatPos = (t) => t / 0.4, beats
     normalMat.dispose();
   }
 
-  return { group, noInk, update, dispose, setMarks, params: P };
+  // level(t) – moc sekcji 0..2 (płynnie, jak w samym graniu), np. dla żarówek wachlarza nad sceną
+  return { group, noInk, update, dispose, setMarks, params: P, level: gate };
 }

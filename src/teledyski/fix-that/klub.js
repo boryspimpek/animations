@@ -215,6 +215,9 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
   const M = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...o });
   let sign = null; // tekstura licznika tokenów nad sceną (bębenki)
   let signShown = '';
+  let crank = null; // korbka kasy przy liczniku
+  const fanBulbs = []; // materiały żarówek na łuku wachlarza
+  const beatAt = beatPos ?? ((t) => t / 0.4);
   const mat = {
     gold: M(C.gold),
     goldDark: M(C.goldDark),
@@ -290,16 +293,22 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
   // stopnie z boku sceny
   for (let i = 0; i < 3; i++) box(0.5, (SH / 3) * (i + 1), 0.28, mat.wood, K.stageW / 2 + 0.25, (SH / 6) * (i + 1), -0.4 - (2 - i) * 0.28, stage);
 
-  // rampa: osłonki i żarówki na krawędzi sceny
-  const footShell = new THREE.CylinderGeometry(0.05, 0.065, 0.07, 16, 1, true, 0, Math.PI);
+  // rampa: osłonki i żarówki na krawędzi sceny; każda żarówka ma swój materiał – pulsują na beat, losowo (update)
+  // półwalec od strony widowni (+z): wycinek -90°..90° (dawniej 0..180° – osłonka stała bokiem); niska, żarówki wystają nad nią
+  const footShell = new THREE.CylinderGeometry(0.05, 0.065, 0.05, 16, 1, true, -Math.PI / 2, Math.PI);
+  const footBulbGeo = new THREE.SphereGeometry(0.024, 10, 8);
+  const footBulbs = [];
   for (let i = -7; i <= 7; i++) {
     const x = i * 0.36;
     const sh = mesh(footShell, mat.goldDark, stage, { cast: false });
-    sh.rotation.set(0, Math.PI, 0);
-    sh.position.set(x, SH + 0.035, -0.06);
-    const b = mesh(new THREE.SphereGeometry(0.024, 10, 8), mat.bulb, stage, { cast: false });
-    b.position.set(x, SH + 0.03, -0.09);
+    sh.position.set(x, SH + 0.025, -0.06);
+    const m = mat.bulb.clone();
+    footBulbs.push(m);
+    const b = mesh(footBulbGeo, m, stage, { cast: false });
+    b.position.set(x, SH + 0.04, -0.075);
   }
+  // pulsowanie rampy: na każdym beacie rozbłyskuje losowa grupka (szansa), przy dęciakach więcej; gaśnie przez ok. beat
+  const rampa = { szansa: 0.3, blysk: 1, tlo: 0.6 };
 
   // tylna ściana sceny (czarna) i kulisy
   {
@@ -359,6 +368,7 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
   box(OW + 1.2, 0.36, 0.26, mat.goldDark, 0, topY + 0.26, FZ + 0.05);
   box(OW + 1.2, 0.05, 0.28, mat.gold, 0, topY + 0.1, FZ + 0.06);
   box(OW + 1.2, 0.05, 0.28, mat.gold, 0, topY + 0.42, FZ + 0.06);
+  const FAN_SY = 0.58; // spłaszczenie wachlarza (i łuku żarówek) w pionie
   {
     const rays = 15;
     const R = 0.72;
@@ -373,6 +383,7 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
       const g = new THREE.ExtrudeGeometry(sh, { depth: i % 2 ? 0.03 : 0.05, bevelEnabled: false });
       const m = mesh(g, i % 2 ? mat.goldDark : mat.gold);
       m.position.set(0, topY + 0.44, FZ + 0.04);
+      m.scale.y = FAN_SY; // spłaszczony półowal – pełny półkole wchodziło w sufit sali
     }
     const hub = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 24, 1, false, 0, Math.PI), mat.gold);
     hub.rotation.set(Math.PI / 2, 0, -Math.PI / 2);
@@ -385,6 +396,71 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
     });
     const plate = mesh(new THREE.PlaneGeometry(2.4, 0.22), new THREE.MeshBasicMaterial({ map: sign, color: new THREE.Color(1, 1, 1).multiplyScalar(1.25) }), group, { cast: false });
     plate.position.set(0, topY + 0.26, FZ + 0.185);
+
+    // obudowa kasy rejestrującej wokół licznika: mosiężna ramka wystająca z nadproża, zaokrąglone boki, nity,
+    // z prawej korbka (kręci się w rytm – patrz update)
+    const CY = topY + 0.26;
+    const CW = 2.5;
+    const CH = 0.325;
+    const BAR = 0.05;
+    const CZ0 = FZ + 0.18; // przód nadproża
+    const CD = 0.09;
+    box(CW, BAR, CD, mat.gold, 0, CY + CH / 2 - BAR / 2, CZ0 + CD / 2);
+    box(CW, BAR, CD, mat.gold, 0, CY - CH / 2 + BAR / 2, CZ0 + CD / 2);
+    for (const s of [-1, 1]) box(BAR, CH, CD, mat.gold, s * (CW / 2 - BAR / 2), CY, CZ0 + CD / 2);
+    // wewnętrzna ciemna listwa – głębia okienka
+    box(CW - 2 * BAR, 0.012, 0.02, mat.goldDark, 0, CY + CH / 2 - BAR - 0.006, CZ0 + CD - 0.01);
+    box(CW - 2 * BAR, 0.012, 0.02, mat.goldDark, 0, CY - CH / 2 + BAR + 0.006, CZ0 + CD - 0.01);
+    for (const s of [-1, 1]) {
+      const cap = mesh(new THREE.CylinderGeometry(CH / 2, CH / 2, CD, 24, 1, false, s > 0 ? 0 : Math.PI, Math.PI), mat.goldDark);
+      cap.rotation.x = Math.PI / 2;
+      cap.position.set(s * (CW / 2), CY, CZ0 + CD / 2);
+      // rozeta na zaokrągleniu
+      const ros = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 20), mat.gold, group, { cast: false });
+      ros.rotation.x = Math.PI / 2;
+      ros.position.set(s * (CW / 2 + CH * 0.2), CY, CZ0 + CD + 0.01);
+    }
+    const rivetGeo = new THREE.SphereGeometry(0.011, 8, 6);
+    for (let x = -CW / 2 + 0.12; x <= CW / 2 - 0.1; x += 0.2) {
+      for (const y of [CY + CH / 2 - BAR / 2, CY - CH / 2 + BAR / 2]) {
+        const r = mesh(rivetGeo, mat.goldDark, group, { cast: false });
+        r.position.set(x, y, CZ0 + CD + 0.004);
+      }
+    }
+    // korbka kasy po prawej: oś, ramię, gałka (obrót wokół osi x)
+    crank = new THREE.Group();
+    crank.position.set(CW / 2 + CH / 2, CY, CZ0 + CD / 2);
+    group.add(crank);
+    const axle = mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.09, 12), mat.goldDark, crank);
+    axle.rotation.z = Math.PI / 2;
+    axle.position.x = 0.045;
+    box(0.022, 0.17, 0.032, mat.gold, 0.09, -0.07, 0, crank);
+    const knob = mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.08, 12), mat.black, crank);
+    knob.rotation.z = Math.PI / 2;
+    knob.position.set(0.13, -0.15, 0);
+  }
+
+  // żarówki na łuku wachlarza: biegną w kółko jak w neonie, przy dęciakach szybciej, przy „bardzo” błyskają na beat
+  {
+    const FC = new THREE.Vector3(0, topY + 0.44, FZ + 0.04);
+    const RB = 0.8;
+    const rim = mesh(new THREE.TorusGeometry(RB, 0.02, 8, 48, Math.PI), mat.gold, group, { cast: false });
+    rim.position.copy(FC).add(new THREE.Vector3(0, 0, 0.03));
+    rim.scale.y = FAN_SY;
+    const bulbGeo = new THREE.SphereGeometry(0.03, 12, 8);
+    const socketGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.03, 12);
+    const n = 17;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (1 - (i + 0.5) / n); // od lewej do prawej
+      const p = new THREE.Vector3(Math.cos(a) * RB, Math.sin(a) * RB * FAN_SY, 0).add(FC);
+      const so = mesh(socketGeo, mat.goldDark, group, { cast: false });
+      so.rotation.x = Math.PI / 2;
+      so.position.copy(p).add(new THREE.Vector3(0, 0, 0.045));
+      const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(C.warm) });
+      const b = mesh(bulbGeo, m, group, { cast: false });
+      b.position.copy(p).add(new THREE.Vector3(0, 0, 0.075));
+      fanBulbs.push(m);
+    }
   }
 
   // ------------------------------------------------------------ kurtyny: rozsunięte i podwiązane, lambrekin z frędzlami
@@ -485,7 +561,27 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
   const chairGeo = {
     seat: new THREE.CylinderGeometry(0.15, 0.15, 0.035, 20),
     leg: new THREE.CylinderGeometry(0.012, 0.012, 0.28, 6),
-    back: new THREE.TorusGeometry(0.15, 0.016, 6, 20, Math.PI),
+    // oparcie gięte (jak krzesła z lat 20.): słupki wychodzą z tylnej krawędzi siedziska (x ±0,1 – tu okrągłe siedzisko
+    // jest jeszcze dość szerokie), łuk u góry, lekko odchylone do tyłu; dawny półokrąg był szerszy i wisiał obok siedziska
+    back: new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(
+        [
+          [-0.1, 0.29, -0.105],
+          [-0.106, 0.4, -0.125],
+          [-0.09, 0.49, -0.14],
+          [0, 0.54, -0.15],
+          [0.09, 0.49, -0.14],
+          [0.106, 0.4, -0.125],
+          [0.1, 0.29, -0.105],
+        ].map((p) => new THREE.Vector3(...p)),
+        false,
+        'centripetal',
+      ),
+      48,
+      0.015,
+      6,
+      false,
+    ),
   };
   const lampShades = [];
   K.tables.forEach(([x, z], i) => {
@@ -551,9 +647,7 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
         [-0.1, -0.1],
       ])
         mesh(chairGeo.leg, mat.goldDark, ch).position.set(lx, 0.14, lz);
-      const bk = mesh(chairGeo.back, mat.wood, ch);
-      bk.position.set(0, 0.32, -0.13);
-      bk.scale.set(1, 1.4, 1);
+      mesh(chairGeo.back, mat.wood, ch);
     }
   });
 
@@ -868,6 +962,21 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
         x += sep;
       }
     }
+    // okienko kasy: cień ramki u góry i ukośny odblask szybki
+    const top = g.createLinearGradient(0, 0, 0, h * 0.3);
+    top.addColorStop(0, 'rgba(0,0,0,0.55)');
+    top.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = top;
+    g.fillRect(0, 0, w, h * 0.3);
+    g.fillStyle = 'rgba(255,240,210,0.08)';
+    for (const [x0, bw] of [[0.3, 0.06], [0.39, 0.02], [0.72, 0.04]]) {
+      g.beginPath();
+      g.moveTo(w * x0, 0);
+      g.lineTo(w * (x0 + bw), 0);
+      g.lineTo(w * (x0 + bw) - h * 0.6, h);
+      g.lineTo(w * x0 - h * 0.6, h);
+      g.fill();
+    }
   }
 
   /** licznik nad sceną: rysowany co klatkę, po dojściu do `max` już stoi (bez przerysowywania) */
@@ -882,6 +991,38 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
 
   function update(t) {
     updateSign(t);
+    {
+      const b = beatAt(t);
+      const lvl = dety.level?.(t) ?? 0;
+      // korbka: pół obrotu co 2 beaty – szarpnięcie i stop, jak przy nabijaniu sprzedaży
+      const q = b / 2;
+      const f = q - Math.floor(q);
+      const e = Math.min(1, f / 0.35);
+      crank.rotation.x = -Math.PI * (Math.floor(q) + e * e * (3 - 2 * e));
+      // żarówki: co trzecia świeci, wzór przesuwa się co pół beatu (przy dęciakach co ćwierć)
+      const step = Math.floor(b * (lvl > 0.5 ? 4 : 2));
+      const flash = lvl > 1.5 && b - Math.floor(b) < 0.15; // „bardzo mocno”: wszystkie błyskają na beat
+      fanBulbs.forEach((m, i) => {
+        const on = flash || (((i - step) % 3) + 3) % 3 === 0;
+        m.color.set(C.warm).multiplyScalar(on ? 4 : 0.35);
+      });
+    }
+    {
+      // rampa: żarówka i na beacie m błyska, jeśli hash(m, i) < szansa (liczone z czasu – przewijanie i nagrywanie działają)
+      const b = beatAt(t);
+      const n = Math.floor(b);
+      const lvl = dety.level?.(t) ?? 0;
+      const chance = Math.min(0.9, rampa.szansa * (1 + 0.6 * lvl));
+      const hash = (m, i) => {
+        const x = Math.sin(m * 12.9898 + i * 78.233) * 43758.5453;
+        return x - Math.floor(x);
+      };
+      footBulbs.forEach((m, i) => {
+        let k = 0;
+        for (let d = 0; d < 3; d++) if (hash(n - d, i) < chance) k = Math.max(k, Math.exp(-(b - (n - d)) * 2.6));
+        m.color.set(C.warm).multiplyScalar(4 * (rampa.tlo + (1.5 - rampa.tlo) * k * rampa.blysk)); // tło ↔ szczyt błysku (×1,5 dawnej jasności)
+      });
+    }
     reels.forEach((rr, i) => (rr.rotation.x = -t * (i ? 2.1 : 3.0)));
     pianola.update(t);
     dety.update(t);
@@ -915,5 +1056,5 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
     scene.fog = null;
   }
 
-  return { group, noInk, follow, wash, beams, followBeams, pianola, dety, update, aim, dispose };
+  return { group, noInk, follow, wash, beams, followBeams, pianola, dety, rampa, update, aim, dispose };
 }

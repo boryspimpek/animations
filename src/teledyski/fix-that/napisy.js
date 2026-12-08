@@ -109,8 +109,23 @@ function drawCardText(g, w, h, words, { italic = true, color = '#f3ead6', size =
 }
 
 /** pieczątka: obrócona, czerwony tusz, podwójna ramka, przetarcia; k = 0..1 – wbijanie (z dużej skali) */
-function drawStamp(g, w, h, text, { x = 0.5, y = 0.5, rot = -0.12, size = 0.2, color = INK, k = 1, seed = 1 } = {}) {
-  if (k <= 0) return;
+// pieczątka rysuje się na osobnym płótnie: przetarcia (destination-out) mają wycinać tylko tusz,
+// a nie robić dziur w tym, co już jest pod spodem (inaczej przez planszę prześwituje klub)
+let stampLayer = null;
+function drawStamp(g, w, h, text, opts = {}) {
+  if ((opts.k ?? 1) <= 0) return;
+  stampLayer ??= document.createElement('canvas');
+  if (stampLayer.width !== w || stampLayer.height !== h) {
+    stampLayer.width = w;
+    stampLayer.height = h;
+  }
+  const L = stampLayer.getContext('2d');
+  L.clearRect(0, 0, w, h);
+  drawStampInk(L, w, h, text, opts);
+  g.drawImage(stampLayer, 0, 0);
+}
+
+function drawStampInk(g, w, h, text, { x = 0.5, y = 0.5, rot = -0.12, size = 0.2, color = INK, k = 1, seed = 1 } = {}) {
   const sc = 1 + 1.8 * Math.pow(1 - easeOut(k * 1.6), 2);
   const shake = k < 0.9 ? Math.sin(k * 60) * (1 - k) * h * 0.01 : 0;
   const px = h * size;

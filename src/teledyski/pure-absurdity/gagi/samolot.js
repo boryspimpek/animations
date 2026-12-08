@@ -1,8 +1,8 @@
 // Gag L5–L7: papierowy samolocik i "4 → 5".
 // L5 "Stuff": samolocik wlatuje z prawej z pętlą, ciągnie za sobą przerywany tor.
 // L5 "speak": trafia bohatera w głowę ("BONK!"), bohater tylko kiwa głową i idzie dalej.
-// Samolot odbija się w górę, okrąża neon i na L6 "thread" przecina prawą nitkę tabliczki (iskra), potem odlatuje.
-// Tabliczka opada i na L7 "Half" obraca się na "5" – to robi neon.js; bohater ogląda się wtedy za siebie.
+// Samolot odbija się w górę, okrąża neon i w 35 s (po napisach na sznurku L6) przecina prawą nitkę tabliczki (iskra), potem odlatuje.
+// Tabliczka opada i na L7 (T_HALF) obraca się na "5" – to robi neon.js; bohater ogląda się wtedy za siebie.
 import { wordTime } from '../muzyka.js';
 import { kf } from '../postac.js';
 import { createComicBurst, createDizzyStars } from '../komiks.js';

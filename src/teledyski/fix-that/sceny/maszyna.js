@@ -4,6 +4,9 @@
 // Gagi bez czytania: „more human” = plama po kawie, „shorter” = górna część kartki odpada, „long” = pusty rulon;
 // wers 16 pisze się już zwyczajnie (użytkownik odrzucił przewijanie, nożyczki i rozdarcie – za szybko, chaos).
 // Ruch na dwójki (12 kl./s).
+// Noir: przygaszona lampa z lewej (ostry cień, smuga z kurzem), reszta w mroku; z prawej cały czas
+// świeci bursztyn (ekran-głowa diwy poza kadrem). Otwarcie: całe biurko (telefon, filiżanka, stos kartek), klawisze
+// wciskają się same; kamera: pełny plan → plan średni → zbliżenie (czasy w T: hold, push, close0, close1).
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toonGradient } from '../diwa-rurki.js';
 import { createPipeline } from '../obraz.js';
@@ -33,10 +36,29 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
   const L14 = LINES[14];
   const L15 = LINES[15];
   const L16 = LINES[16];
-  const T = {
-    start: L13.start - 0.35,
-    end: LINES[17].start,
+  // ================= KAMERA – czasy w sekundach, jak w odtwarzaczu (muszą iść po kolei) =================
+  // Dla porównania: „Write” (początek wersu 13) = 57,8 s · „intense” kończy się 60,8 s · „What” = 62,3 s ·
+  // „Now make it shorter” (wers 15) = 64,0 s · „Sure.” (odpada kartka) = 65,4 s · koniec sceny = 70,9 s
+  const KAMERA = {
+    pojawienie: 56.5, // scena się zaczyna – szeroki kadr całego biurka
+    najazd1Start: 60.5, // szeroki kadr stoi do tej chwili, potem kamera rusza do planu średniego
+    najazd1Koniec: 61.5, // kamera staje w planie średnim (klawiatura + kartka)
+    najazd2Start: 63.9, // kamera rusza do zbliżenia
+    najazd2Koniec: 64.9, // kamera stoi blisko (do końca sceny)
   };
+  const T = {
+    start: KAMERA.pojawienie,
+    end: LINES[17].start,
+    hold: KAMERA.najazd1Start,
+    push: KAMERA.najazd1Koniec,
+    close0: KAMERA.najazd2Start,
+    close1: KAMERA.najazd2Koniec,
+  };
+  {
+    const k = Object.entries(KAMERA);
+    for (let i = 1; i < k.length; i++)
+      if (k[i][1] < k[i - 1][1]) console.warn(`maszyna – KAMERA: ${k[i][0]} (${k[i][1]}) jest przed ${k[i - 1][0]} (${k[i - 1][1]})`);
+  }
   const glyphs = []; // { t, row, col, ch, red }
   let seed = 1;
   const R0 = 3; // pusta kartka nad tekstem
@@ -129,7 +151,7 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
 
   // biurko i tło
   const desk = mesh(
-    new THREE.PlaneGeometry(2, 1.2).rotateX(-Math.PI / 2),
+    new THREE.PlaneGeometry(2.4, 1.4).rotateX(-Math.PI / 2),
     M(0xffffff, {
       map: canvasTex(512, 512, (g, w, h) => {
         for (let i = 0; i < 8; i++) {
@@ -144,8 +166,25 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
     false,
   );
   desk.position.set(0, 0, 0.1);
-  const wallBack = mesh(new THREE.PlaneGeometry(3, 1.5), M(0x6e6860), scene, false); // jaśniejsza – sylwetka maszyny na tle
-  wallBack.position.set(0, 0.6, -0.6);
+  // ściana: jasna tapeta w pasy (lata 20.) – na niej duży cień maszyny od lampy
+  const wallBack = mesh(
+    new THREE.PlaneGeometry(3, 1.6),
+    M(0xffffff, {
+      map: canvasTex(512, 256, (g, w, h) => {
+        g.fillStyle = '#9a9488';
+        g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 16; i++) {
+          g.fillStyle = i % 2 ? 'rgba(60,50,40,0.10)' : 'rgba(255,250,240,0.06)';
+          g.fillRect((i * w) / 16, 0, w / 32, h);
+        }
+      }),
+    }),
+    scene,
+    false,
+  );
+  wallBack.material.map.wrapS = THREE.RepeatWrapping;
+  wallBack.material.map.repeat.set(3, 1);
+  wallBack.position.set(0, 0.7, -0.6);
 
   // ------------------------------------------------------------ maszyna (kreskówkowo krępa)
   const tw = new THREE.Group();
@@ -262,6 +301,7 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
   carriage.add(lever);
   const lv = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.07).rotateX(Math.PI / 2).translate(0, 0, 0.035), mat.chrome, lever);
   lv.rotation.x = -0.6;
+  lv.castShadow = false; // lampa z lewej – cień dźwigni padał na pierwsze wiersze
   // (dociskacz papieru celowo pominięty – przy tej odległości zawsze zasłaniał któryś wiersz dialogu)
 
   // papier: jedna tekstura, kawałki (cała kartka / górna i dolna część); poniżej linii uderzenia przycięte
@@ -321,15 +361,207 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
   const upper = piece(0, cutPx);
   const lower = piece(cutPx, PX.h);
   // ------------------------------------------------------------ światło
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a2a, 0.9));
-  const key = new THREE.DirectionalLight(0xffffff, 2.3);
-  key.position.set(-0.5, 0.9, 0.6);
-  key.target.position.set(0, 0.1, 0);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -0.4, right: 0.4, top: 0.4, bottom: -0.2, near: 0.1, far: 3 });
-  key.shadow.bias = -0.0004;
-  scene.add(key, key.target);
+  // noir: jedna lampa biurowa z lewej, z przodu – ostre światło na kartce, duży cień maszyny na ścianie, reszta w mroku
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x2a2a2a, 0.32);
+  scene.add(hemi);
+  const LAMP = {
+    base: new THREE.Vector3(-0.36, 0, -0.04),
+    head: new THREE.Vector3(-0.3, 0.27, 0.13),
+    aim: new THREE.Vector3(0.02, 0.11, -0.12),
+  };
+  const lampG = new THREE.Group();
+  scene.add(lampG);
+  mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.016, 28), mat.knob, lampG).position.copy(LAMP.base).setY(0.008);
+  const rod = (a, b, r = 0.006) => {
+    const d = b.clone().sub(a);
+    const m = mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), mat.chrome, lampG);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return m;
+  };
+  const elbow = new THREE.Vector3(-0.38, 0.3, -0.02);
+  rod(LAMP.base.clone().setY(0.016), elbow);
+  rod(elbow, LAMP.head);
+  mesh(new THREE.SphereGeometry(0.01, 12, 8), mat.chrome, lampG).position.copy(elbow);
+  // klosz: otwarty stożek skierowany na maszynę, w środku żarówka (świeci – bez konturu)
+  const lampDir = LAMP.aim.clone().sub(LAMP.head).normalize();
+  const shade = new THREE.Group();
+  shade.position.copy(LAMP.head);
+  shade.lookAt(LAMP.aim);
+  lampG.add(shade);
+  // szeroki wylot (+z) skierowany na maszynę; z zewnątrz ciemny, w środku jasny – lampa wyraźnie świeci
+  const shadeGeo = new THREE.CylinderGeometry(0.022, 0.065, 0.075, 28, 1, true).rotateX(-Math.PI / 2);
+  mesh(shadeGeo, M(0x2c2c2e, { side: THREE.FrontSide }), shade);
+  const inner = mesh(shadeGeo.clone().scale(0.97, 0.97, 0.99), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.45, 1.2), side: THREE.BackSide }), shade, false);
+  noInk.push(inner);
+  const bulb = mesh(new THREE.SphereGeometry(0.019, 16, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3.8, 3.3) }), shade, false);
+  bulb.position.z = 0.006;
+  noInk.push(bulb);
+  // tył klosza zamknięty (inaczej przez wąski otwór widać żarówkę i lampa „świeci do tyłu”) + oprawka
+  const back = mesh(new THREE.CircleGeometry(0.023, 28), M(0x2c2c2e, { side: THREE.DoubleSide }), shade);
+  back.position.z = -0.0375;
+  const socket = mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.02, 16).rotateX(Math.PI / 2), mat.chrome, shade);
+  socket.position.z = -0.045;
+  const lamp = new THREE.SpotLight(0xfff2dc, 0.85, 0, 0.62, 0.55, 0); // przygaszona – kadr prowadzi bursztyn
+  lamp.position.copy(LAMP.head).addScaledVector(lampDir, 0.03);
+  lamp.target.position.copy(LAMP.aim);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(2048, 2048);
+  lamp.shadow.camera.near = 0.05;
+  lamp.shadow.camera.far = 2.5;
+  lamp.shadow.bias = -0.0003;
+  lamp.shadow.normalBias = 0.002;
+  scene.add(lamp, lamp.target);
+  lampG.traverse((o) => (o.castShadow = false)); // ramię lampy tuż przy źródle – jego cień kreślił pionową kreskę przez kartkę
+  // smuga światła z klosza (addytywny stożek) i kurz, który powoli w niej dryfuje
+  const BEAM_L = 0.75;
+  const BEAM_R = BEAM_L * Math.tan(0.5);
+  const beamMat = new THREE.ShaderMaterial({
+    uniforms: { uK: { value: 0.06 } },
+    vertexShader: /* glsl */ `
+      varying float vAlong; varying vec3 vN; varying vec3 vV;
+      void main() {
+        vAlong = position.z / ${BEAM_L.toFixed(3)};
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vN = normalize(normalMatrix * normal);
+        vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; varying float vAlong; varying vec3 vN; varying vec3 vV;
+      void main() {
+        float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); // miękkie brzegi smugi
+        float fade = smoothstep(0.0, 0.08, vAlong) * pow(1.0 - clamp(vAlong, 0.0, 1.0), 1.4);
+        gl_FragColor = vec4(vec3(1.0, 0.96, 0.88) * uK * edge * fade, 1.0);
+      }`,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const beam = new THREE.Mesh(
+    new THREE.ConeGeometry(BEAM_R, BEAM_L, 40, 1, true).translate(0, -BEAM_L / 2, 0).rotateX(-Math.PI / 2),
+    beamMat,
+  );
+  beam.position.copy(LAMP.head).addScaledVector(lampDir, 0.02);
+  beam.lookAt(LAMP.aim);
+  scene.add(beam);
+  noInk.push(beam);
+  const DUST = 260;
+  const dustSeed = new Float32Array(DUST * 4);
+  {
+    let s = 7;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < DUST * 4; i++) dustSeed[i] = r();
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DUST * 3), 3));
+  dustGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(DUST * 3), 3));
+  const dotTex = canvasTex(32, 32, (g, w) => {
+    const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, w);
+  });
+  const dust = new THREE.Points(
+    dustGeo,
+    new THREE.PointsMaterial({ size: 0.0035, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  dust.position.copy(beam.position);
+  dust.quaternion.copy(beam.quaternion);
+  dust.frustumCulled = false;
+  scene.add(dust);
+  noInk.push(dust);
+  const updateDust = (tt) => {
+    const p = dustGeo.attributes.position.array;
+    const c = dustGeo.attributes.color.array;
+    for (let i = 0; i < DUST; i++) {
+      const [a, b, d, e] = [dustSeed[i * 4], dustSeed[i * 4 + 1], dustSeed[i * 4 + 2], dustSeed[i * 4 + 3]];
+      // wolny dryf: każde ziarenko krąży po swojej pętli (liczone z czasu – przewijanie działa)
+      const along = 0.08 + 0.82 * ((a + tt * (0.004 + 0.006 * e)) % 1);
+      const z = along * BEAM_L;
+      const rr = Math.sqrt(b) * 0.9 * z * Math.tan(0.5);
+      const ang = d * 6.283 + tt * 0.15 * (e - 0.5);
+      p[i * 3] = Math.cos(ang) * rr + Math.sin(tt * 0.5 + d * 20) * 0.004;
+      p[i * 3 + 1] = Math.sin(ang) * rr + Math.sin(tt * 0.37 + e * 20) * 0.004;
+      p[i * 3 + 2] = z;
+      const twk = 0.35 + 0.65 * Math.max(0, Math.sin(tt * (0.8 + e) + a * 30)); // migotanie, gdy obraca się w świetle
+      const k = twk * (1 - Math.sqrt(b) * 0.7) * (1 - along) * 1.3;
+      c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k;
+    }
+    dustGeo.attributes.position.needsUpdate = true;
+    dustGeo.attributes.color.needsUpdate = true;
+  };
+
+  // bursztynowa poświata z prawej (ekran-głowa diwy poza kadrem) – świeci cały czas (użytkownik: wygląda świetnie)
+  const AMBER = 0xff8a00;
+  const amber = new THREE.SpotLight(AMBER, 6, 0, 0.5, 0.6, 0);
+  amber.position.set(0.5, 0.2, 0.08);
+  amber.target.position.set(0.04, 0.13, -0.02);
+  scene.add(amber, amber.target);
+  const amberWash = new THREE.SpotLight(AMBER, 3.5, 0, 0.28, 1, 0); // plama na ścianie – widać skąd świeci
+  amberWash.position.set(0.7, 0.3, 0.2);
+  amberWash.target.position.set(0.2, 0.42, -0.6);
+  scene.add(amberWash, amberWash.target);
+
+  // ------------------------------------------------------------ rekwizyty na biurku (widać je w otwarciu)
+  // telefon-świecznik
+  {
+    const ph = new THREE.Group();
+    ph.position.set(0.36, 0, -0.2);
+    ph.rotation.y = -0.4;
+    scene.add(ph);
+    mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.02, 24), mat.knob, ph).position.y = 0.01;
+    mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.2, 12), mat.knob, ph).position.y = 0.12;
+    const mouth = mesh(new THREE.CylinderGeometry(0.028, 0.012, 0.035, 20, 1, true).rotateX(Math.PI / 2 - 0.3), M(0x1a1a1a, { side: THREE.DoubleSide }), ph);
+    mouth.position.set(0, 0.215, 0.022);
+    mesh(new THREE.SphereGeometry(0.016, 14, 10), mat.knob, ph).position.y = 0.215;
+    // słuchawka na widełkach z boku
+    const hook = mesh(new THREE.BoxGeometry(0.03, 0.004, 0.006), mat.chrome, ph);
+    hook.position.set(0.022, 0.18, 0);
+    const rec = mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 12), mat.knob, ph);
+    rec.position.set(0.04, 0.15, 0);
+    const cup = mesh(new THREE.CylinderGeometry(0.018, 0.01, 0.03, 16), mat.knob, ph);
+    cup.position.set(0.04, 0.2, 0);
+  }
+  // filiżanka kawy na spodku (to od niej plama na „human”)
+  {
+    const cg = new THREE.Group();
+    cg.position.set(0.3, 0, 0.16);
+    scene.add(cg);
+    mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.008, 32), mat.trim, cg).position.y = 0.004;
+    mesh(new THREE.CylinderGeometry(0.036, 0.026, 0.05, 28, 1, true), M(0xe8e6e0, { side: THREE.DoubleSide }), cg).position.y = 0.033;
+    mesh(new THREE.CircleGeometry(0.026, 24).rotateX(-Math.PI / 2), M(0x241810), cg).position.y = 0.012;
+    const coffee = mesh(new THREE.CircleGeometry(0.034, 28).rotateX(-Math.PI / 2), M(0x3a2414), cg, false);
+    coffee.position.y = 0.05;
+    const handle = mesh(new THREE.TorusGeometry(0.013, 0.004, 8, 16, Math.PI * 1.3), M(0xe8e6e0), cg);
+    handle.position.set(0.038, 0.035, 0);
+    handle.rotation.z = -Math.PI * 0.65;
+  }
+  // stos kartek (ze śladami tekstu) i ołówek
+  {
+    const sg = new THREE.Group();
+    sg.position.set(-0.3, 0, 0.2);
+    sg.rotation.y = 0.25;
+    scene.add(sg);
+    const stackTex = canvasTex(256, 360, (g, w, h) => {
+      g.fillStyle = '#f0ebdf';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(30,30,30,0.55)';
+      let s = 3;
+      const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      for (let y = 30; y < h - 30; y += 16) g.fillRect(22, y, 40 + r() * (w - 84), 5);
+    });
+    for (let i = 0; i < 5; i++) {
+      const sh = mesh(new THREE.BoxGeometry(0.15, 0.003, 0.21), i === 4 ? M(0xffffff, { map: stackTex }) : M(0xe8e2d4), sg);
+      sh.position.set((i % 2) * 0.004, 0.0015 + i * 0.003, (i % 3) * -0.003);
+      sh.rotation.y = (i - 2) * 0.03;
+    }
+    const pencil = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.14, 6).rotateZ(Math.PI / 2), M(0x2a2a2a), sg);
+    pencil.position.set(0.02, 0.02, 0.04);
+    pencil.rotation.y = 0.6;
+  }
 
   // ------------------------------------------------------------ rysowanie kartki (w render, przyrostowo)
   const drawn = { b: -1, ring: false };
@@ -389,7 +621,7 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
   const pipe = createPipeline(THREE, { renderer, scene, camera, noInk, bloom: { strength: 0.4, radius: 0.4, threshold: 1.3 } });
   pipe.film.uniforms.uBW.value = 1;
   pipe.film.uniforms.uKeep.value = 1;
-  pipe.film.uniforms.uGrain.value = 1.8;
+  pipe.film.uniforms.uGrain.value = 0; // nadpisuje suwak „ziarno” w ⚙ → Sceny pełnoekranowe
   pipe.film.uniforms.uVig.value = 0.8;
   pipe.ink.uniforms.uThick.value = 2.1; // grubszy kontur – maszyna nie zlewa się z tłem
   const lastBefore = (list, t) => {
@@ -405,6 +637,11 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
 
   /** położenie kursora po znaku i (kolumna, wiersz); i = -1 – przed pierwszym */
   const posAfter = (i) => (i < 0 ? [0, 2 + R0] : [base[i].col + 1, base[i].row]);
+  const CAM = {
+    wide: { pos: new THREE.Vector3(0.02, 0.6, 1.08), look: new THREE.Vector3(-0.06, 0.13, -0.02) },
+    mid: { y: 0.43, z: 0.45, ly: 0.112, lz: 0.01 }, // plan średni (wersy 13–14): klawiatura i kartka naraz
+    work: { y: 0.35, z: 0.27, ly: 0.16, lz: -0.035 }, // zbliżenie do czytania: linia pisania duża
+  };
   const TAU_COL = 0.3; // s – wygładzenie ruchu wózka (też powrót karetki)
   const TAU_ROW = 0.3; // s – wygładzenie przesuwu kartki w górę
   /** wygładzony kursor w chwili tt: każdy skok to odpowiedź wykładnicza – ciągłe i liczone z czasu (przewijanie działa) */
@@ -457,7 +694,7 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
       }
       ribbon.position.y = STRIKE.y - 0.011 + (last && now - last.t < 0.06 ? 0.006 : 0); // podnosi się przy uderzeniu
     }
-    keys.forEach((k, i) => (k.g.position.y = k.y - 0.006 * strikeK[i]));
+    keys.forEach((k, i) => (k.g.position.y = k.y - 0.008 * strikeK[i]));
 
     // kawałki papieru: górna część (nad „Sure.”) odpada do tyłu – obrót wokół dolnej krawędzi i w dół
     const cutK = t >= T.cut ? 1 : 0;
@@ -473,10 +710,28 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
     // kamera częściowo za kartką (środek tekstu), żeby wiersze nie uciekały z kadru
     // kamera idzie za wózkiem słabiej (i za wygładzonym) – kadr nie drga przy każdej literze
     const camX = 0.5 * (carriage.position.x + (colX(COLS / 2) * S - PAPER_W / 2));
-    camera.position.set(camX + 0.015, 0.35 + longK * 0.08, 0.27 - 0.025 * sstep(T.start, T.cut, tReal) + longK * 0.05);
-    camera.lookAt(camX, 0.16 + longK * 0.07, -0.035);
+    const drift = sstep(T.close1, T.cut, tReal); // bardzo powolny najazd w trakcie
+    const work = {
+      pos: new THREE.Vector3(camX + 0.015, CAM.work.y + longK * 0.08, CAM.work.z - 0.025 * drift + longK * 0.05),
+      look: new THREE.Vector3(camX, CAM.work.ly + longK * 0.07, CAM.work.lz),
+    };
+    const mid = {
+      pos: new THREE.Vector3(camX + 0.015, CAM.mid.y, CAM.mid.z),
+      look: new THREE.Vector3(camX, CAM.mid.ly, CAM.mid.lz),
+    };
+    // otwarcie: całe biurko w mroku (stoi do „Write”) → najazd do planu średniego (do „intense”) → stoi do „What”
+    // → dojazd do zbliżenia, gotowy na „Now make it shorter”
+    const ease2 = (k) => k * k * (3 - 2 * k); // podwójne wygładzenie – start i lądowanie bardzo miękkie
+    const e1 = ease2(sstep(T.hold, T.push, tReal));
+    const e2 = ease2(sstep(T.close0, T.close1, tReal));
+    camera.position.copy(CAM.wide.pos).lerp(mid.pos, e1).lerp(work.pos, e2);
+    camera.lookAt(CAM.wide.look.clone().lerp(mid.look, e1).lerp(work.look, e2));
     camera.fov = 32;
     camera.updateProjectionMatrix();
+    // kurz w smudze
+    updateDust(tReal);
+    beamMat.uniforms.uK.value = 0.06 * (1 - 0.6 * e1) * (1 - e2); // bliżej smuga słabnie – nie zasnuwa tekstu
+    beam.visible = e2 < 0.98;
     // stary film; przesłona na początku i końcu
     pipe.film.uniforms.uWeave.value = 1;
     pipe.film.uniforms.uFlicker.value = 1.4;
