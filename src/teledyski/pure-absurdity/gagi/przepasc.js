@@ -8,7 +8,7 @@ import { GROUND } from '../miasto.js';
 
 const G = 9.8;
 
-export const CHASM = { label: 'Przepaść' }; // okno: gag.window
+export const CHASM = { label: 'Przepaść' };
 
 export function createChasm(THREE, kit, { gap, pieces, t0 }) {
   const { x0, x1 } = gap;
@@ -250,7 +250,6 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
 
   return {
     groups: [inside],
-    window: [t0 - 3, t0 + 6],
     focus: new THREE.Vector3((x0 + x1) / 2, -1.5, 2),
     /** czy chodnik w punkcie x już odpadł */
     isOpen: (st, x) => st >= t0 + waveDelay(x) && x > x0 && x < x1,

@@ -8,7 +8,7 @@
 import { beat } from './muzyka.js';
 import { palColor } from './styl.js';
 
-export const WINDOW_LIFE = { label: 'Okna: miganie i ktoś za firanką' }; // okno: gag.window
+export const WINDOW_LIFE = { label: 'Okna: miganie i ktoś za firanką' };
 
 const hash = (a, b) => {
   const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -232,11 +232,8 @@ export function createWindowLife(THREE, kit, { buildings, heroX, A }) {
     p.tex.needsUpdate = true;
   }
 
-  const peekT0 = peeks.length ? Math.min(...peeks.map((p) => p.T)) : 0;
-  const peekT1 = peeks.length ? Math.max(...peeks.map((p) => p.T)) + DUR : 0;
   return {
     groups: [],
-    window: [Math.max(0, peekT0 - 1), peekT1 + 1],
     focus: peeks[0] ? peeks[0].bd.g.position.clone().add(new THREE.Vector3(peeks[0].win.x, peeks[0].win.y, 2)) : new THREE.Vector3(),
     /** okna z zaglądaniem (do podglądu w warsztacie) */
     peeks,

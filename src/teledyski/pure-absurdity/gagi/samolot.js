@@ -5,23 +5,26 @@
 // Tabliczka opada i na L7 (T_HALF) obraca się na "5" – to robi neon.js; bohater ogląda się wtedy za siebie.
 import { kf } from '../postac.js';
 import { createComicBurst, createDizzyStars } from '../komiks.js';
-import { T_THREAD, T_HALF } from './neon.js';
+import { momentValues } from '../../../core/sceny.js';
 
-const T_IN = 28.79; // „Stuff” (L5)
-const T_HIT = 31.536; // „speak”
-const T_GONE = T_THREAD + 1.4;
+// momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy); przecięcie nitki i „5” – momenty neonu (neon.times)
+export const MOMENTY = {
+  wlot: { t: 28.79, label: 'samolocik wlatuje' }, // „Stuff” (L5)
+  trafia: { t: 31.536, label: 'samolocik: BONK' }, // „speak”
+};
 
 export const PLANE = {
   label: 'Samolocik i „4 → 5”',
-  window: [T_IN - 1.0, T_HALF + 3.0],
 };
-
-const LOOK = [[T_HALF - 0.1, 0], [T_HALF + 0.4, 0.55], [T_HALF + 2.2, 0.55], [T_HALF + 2.7, 0]];
-const TURN = [[T_HALF - 0.1, 0], [T_HALF + 0.4, -1.2], [T_HALF + 2.2, -1.2], [T_HALF + 2.7, 0]];
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-export function createPlane(THREE, kit, { heroX, neon }) {
+export function createPlane(THREE, kit, { heroX, neon, momenty = {} }) {
+  const { wlot: T_IN, trafia: T_HIT } = momentValues(MOMENTY, momenty);
+  const { nitka: T_THREAD, piatka: T_HALF } = neon.times;
+  const T_GONE = T_THREAD + 1.4;
+  const LOOK = [[T_HALF - 0.1, 0], [T_HALF + 0.4, 0.55], [T_HALF + 2.2, 0.55], [T_HALF + 2.7, 0]];
+  const TURN = [[T_HALF - 0.1, 0], [T_HALF + 0.4, -1.2], [T_HALF + 2.2, -1.2], [T_HALF + 2.7, 0]];
   const geos = [];
   const geo = (g) => (geos.push(g), g);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);

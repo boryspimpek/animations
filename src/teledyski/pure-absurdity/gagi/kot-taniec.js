@@ -7,9 +7,14 @@
 import { beat, beatPos, beatTime } from '../muzyka.js';
 import { createCatRig, smooth } from './kot.js';
 
-const T_UP = 55.46; // „Pure” (L13)
-const T_HEAVY = 57.741; // „heavy”
-const T_BEAT = 58.16; // „beat”
+import { momentValues } from '../../../core/sceny.js';
+
+// momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
+export const MOMENTY = {
+  taniec: { t: 55.46, label: 'kot tańczy' }, // „Pure” (L13) – staje na tylnych łapach
+  obrot: { t: 57.741, label: 'kot: obrót' }, // „heavy”
+  tada: { t: 58.16, label: 'kot: ta-da' }, // „beat”
+};
 
 export const CAT_DANCE = { label: 'Kot tańczy i wskakuje do drzwi' };
 
@@ -17,7 +22,8 @@ export const CAT_DANCE = { label: 'Kot tańczy i wskakuje do drzwi' };
  * x, z – gdzie tańczy, pojawia – od kiedy tam jest [s], kierunek – obrót przodem do kamery [rad],
  * skala – wielkość kota; door – gag drzwi (x, ZD), stop – chwila [s], w której bohater staje przed drzwiami
  */
-export function createCatDance(THREE, kit, { x, z = 0.75, pojawia = 45, kierunek = -2.3, skala = 1.3, door, stop }) {
+export function createCatDance(THREE, kit, { x, z = 0.75, pojawia = 45, kierunek = -2.3, skala = 1.3, door, stop, momenty = {} }) {
+  const { taniec: T_UP, obrot: T_HEAVY, tada: T_BEAT } = momentValues(MOMENTY, momenty);
   const rig = createCatRig(THREE, kit);
   const { root, cat, pose } = rig;
   const params = { pojawia, kierunek, skala };
@@ -51,7 +57,6 @@ export function createCatDance(THREE, kit, { x, z = 0.75, pojawia = 45, kierunek
     focus,
     clip,
     params,
-    window: [T_UP - 3, beatTime(bpStop + 1)],
     update(st) {
       const bp = beatPos(st);
       const show = st >= params.pojawia && bp < BP_LEAP + LEAP;

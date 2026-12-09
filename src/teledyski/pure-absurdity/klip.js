@@ -6,68 +6,80 @@ import { createView } from './kamera.js';
 import { createHero, kf, ballFlight, paperBallGeometry } from './postac.js';
 import { createCity } from './miasto.js';
 import { createNumbering, slabX, lampX } from './numeracja.js';
-import { SIGNPOST, createSignpost } from './gagi/drogowskaz.js';
-import { NEON, NEON_HOST_H, createNeon, neonHostX } from './gagi/neon.js';
-import { MOON, createMoon } from './gagi/ksiezyc.js';
-import { PLANE, createPlane } from './gagi/samolot.js';
-import { SHADOW_DANCE, createHeroShadow, createShadowDance } from './gagi/cien.js';
-import { CHASM, createChasm } from './gagi/przepasc.js';
-import { BRIDGE, createBridge } from './gagi/most.js';
-import { DOOR, createDoor } from './gagi/drzwi.js';
-import { TITLE, createTitle } from './gagi/tytul.js';
-import { TYPO, createTypography } from './gagi/napisy.js';
-import { CAT, createCat } from './gagi/kot.js';
-import { CAT_DANCE, createCatDance } from './gagi/kot-taniec.js';
+import { createSignpost, MOMENTY as M_DROGOWSKAZ } from './gagi/drogowskaz.js';
+import { NEON_HOST_H, createNeon, neonHostX, MOMENTY as M_NEON } from './gagi/neon.js';
+import { createMoon } from './gagi/ksiezyc.js';
+import { createPlane, MOMENTY as M_SAMOLOT } from './gagi/samolot.js';
+import { createHeroShadow, createShadowDance } from './gagi/cien.js';
+import { createChasm } from './gagi/przepasc.js';
+import { createBridge } from './gagi/most.js';
+import { createDoor } from './gagi/drzwi.js';
+import { createTitle } from './gagi/tytul.js';
+import { createTypography, MOMENTY as M_NAPISY } from './gagi/napisy.js';
+import { createCat } from './gagi/kot.js';
+import { createCatDance, MOMENTY as M_KOT_TANIEC } from './gagi/kot-taniec.js';
 import { createDirector } from '../../core/rezyser.js';
 import { createTimeline } from '../../core/os.js';
-import { createScenes, defineScene } from '../../core/sceny.js';
+import { createScenes, defineScene, momentsOf } from '../../core/sceny.js';
 import os from './dane/os.json';
 import osOryginal from './dane/oryginal/os.json';
 import { createPageFlip } from './przejscie-fx.js';
 import { FX, FX_DUR, flickerOn } from '../../core/przejscia.js';
 import { createColorPanel } from './kolory.js';
 import { createDimensions } from './wymiary.js';
-import { HYDRANT, createHydrant } from './hydrant.js';
-import { DISCO, createWindowDisco } from './disko.js';
-import { WINDOW_LIFE, createWindowLife } from './okna.js';
-import { SHEET, createSheet } from './gagi/arkusz.js';
+import { createHydrant } from './hydrant.js';
+import { createWindowDisco } from './disko.js';
+import { createWindowLife } from './okna.js';
+import { createSheet } from './gagi/arkusz.js';
 
 export const STEP = 0.78; // długość kroku
 
-// ---------------------------------------------------------------- oś czasu bohatera (sekundy od początku utworu)
-// Intro: stoi i czyta. "Logic": przestaje czytać, rusza na T_WALK. "threw": rzuca instrukcję przez ramię.
-const T_LOGIC = 12.2; // „Logic” (L0) – podnosi wzrok znad kartki
-// start marszu: stopa ląduje 1 beat później, potem co 2 beaty (12,6715 s = beat 30 → lądowania na beatach
-// nieparzystych, mocnych: kick na "day of" = beat 31, ręczne znaczniki co 4 beaty: 31, 35, …)
-const T_WALK = 12.6715;
-const BP_START = beatPos(T_WALK);
-const T_THROW = 14.11; // tuż przed „threw” (L0)
+// ---------------------------------------------------------------- oś czasu bohatera (momenty: sekundy od początku utworu)
+// Intro: stoi i czyta. "Logic": przestaje czytać, rusza. "threw": rzuca instrukcję przez ramię.
+const M_BOHATER = {
+  logic: { t: 12.2, label: 'bohater: Logic' }, // „Logic” (L0) – podnosi wzrok znad kartki (wstaje też napis LOGIC)
+  // start marszu: stopa ląduje 1 beat później, potem co 2 beaty (12,6715 s = beat 30 → lądowania na beatach
+  // nieparzystych, mocnych: kick na "day of" = beat 31, ręczne znaczniki co 4 beaty: 31, 35, …)
+  rusza: { t: 12.6715, label: 'bohater rusza' },
+  rzut: { t: 14.11, label: 'bohater rzuca instrukcję' }, // tuż przed „threw” (L0)
+  neon: { t: 19.192, label: 'bohater patrzy na neon' }, // „Two” (L2)
+  neonKoniec: { t: 22.418, label: 'bohater: koniec neonu' }, // koniec „right”
+};
 const THROW_LEN = 0.7;
-const T_RELEASE = T_THROW + THROW_LEN * 0.5;
-const { detach: T_DETACH, land: T_LAND, spin: T_SPIN } = SIGNPOST.times;
-// lot wyrzuconej instrukcji: łuk przez ramię (z ręki na wys. y0, wznosi się o h) i lądowanie na chodniku
-// dokładnie wtedy, gdy ruszają strzałki drogowskazu (FLY_LAND po wyrzucie)
-const FLY_LAND = T_SPIN - T_RELEASE;
-const FLY = (() => {
-  const y0 = 2.05;
-  const yL = 0.02; // leży na płycie chodnika
-  const h = 0.3;
-  const s = (Math.sqrt(h) + Math.sqrt(h + y0 - yL)) / FLY_LAND; // y0 + vy·T − a·T² = yL, wierzchołek łuku h nad y0
-  return { y0, yL, a: s * s, vy: 2 * s * Math.sqrt(h), vx: -1.4, vz: 0.4 };
-})();
-const T_TWO = 19.192; // „Two” (L2)
-const T_RIGHT = 22.418; // koniec „right”
 
-/** Liczba kroków i pozycja bohatera w chwili t (czas piosenki). */
-export const heroSteps = (t) => Math.max(0, (beatPos(t) - BP_START) / 2);
-export const heroX = (t) => heroSteps(t) * STEP;
-
-// gdzie patrzy bohater: -1 w dół … 1 w górę (reakcje na gagi)
-const LOOK = [
-  [T_LOGIC, 0], [T_LOGIC + 0.4, 0.35], [T_LOGIC + 1.6, 0],
-  [T_DETACH + 0.15, 0], [T_DETACH + 0.5, 0.7], [T_LAND - 0.3, 0.2], [T_LAND + 0.05, -0.45], // strzałka nad głową, potem w dół
-  [T_TWO + 0.05, -0.35], [T_TWO + 0.4, 0.75], [T_RIGHT, 0.75], [T_RIGHT + 0.5, 0], // neon
-];
+/** oś czasu bohatera z momentów (M – { klucz: sekundy } z osi czasu) */
+function heroTimeline(M) {
+  const T_LOGIC = M['bohater.logic'];
+  const T_WALK = M['bohater.rusza'];
+  const BP_START = beatPos(T_WALK);
+  const T_THROW = M['bohater.rzut'];
+  const T_RELEASE = T_THROW + THROW_LEN * 0.5;
+  const T_SPIN = M['drogowskaz.obrot'];
+  const T_DETACH = M['drogowskaz.odrywa'];
+  const T_LAND = M['drogowskaz.wbija'];
+  // lot wyrzuconej instrukcji: łuk przez ramię (z ręki na wys. y0, wznosi się o h) i lądowanie na chodniku
+  // dokładnie wtedy, gdy ruszają strzałki drogowskazu (FLY_LAND po wyrzucie)
+  const FLY_LAND = T_SPIN - T_RELEASE;
+  const FLY = (() => {
+    const y0 = 2.05;
+    const yL = 0.02; // leży na płycie chodnika
+    const h = 0.3;
+    const s = (Math.sqrt(h) + Math.sqrt(h + y0 - yL)) / FLY_LAND; // y0 + vy·T − a·T² = yL, wierzchołek łuku h nad y0
+    return { y0, yL, a: s * s, vy: 2 * s * Math.sqrt(h), vx: -1.4, vz: 0.4 };
+  })();
+  const T_TWO = M['bohater.neon'];
+  const T_RIGHT = M['bohater.neonKoniec'];
+  /** Liczba kroków i pozycja bohatera w chwili t (czas piosenki). */
+  const heroSteps = (t) => Math.max(0, (beatPos(t) - BP_START) / 2);
+  const heroX = (t) => heroSteps(t) * STEP;
+  // gdzie patrzy bohater: -1 w dół … 1 w górę (reakcje na gagi)
+  const LOOK = [
+    [T_LOGIC, 0], [T_LOGIC + 0.4, 0.35], [T_LOGIC + 1.6, 0],
+    [T_DETACH + 0.15, 0], [T_DETACH + 0.5, 0.7], [T_LAND - 0.3, 0.2], [T_LAND + 0.05, -0.45], // strzałka nad głową, potem w dół
+    [T_TWO + 0.05, -0.35], [T_TWO + 0.4, 0.75], [T_RIGHT, 0.75], [T_RIGHT + 0.5, 0], // neon
+  ];
+  return { T_LOGIC, T_WALK, T_THROW, T_RELEASE, FLY_LAND, FLY, heroSteps, heroX, LOOK };
+}
 // ---------------------------------------------------------------- UKŁAD GAGÓW (czas i miejsce)
 // Tu ustawiamy, kiedy i gdzie dzieją się gagi, które da się przestawiać.
 /** pozycja latarni w siatce miejskich latarni (co 6 od x = 3) najbliższej podanemu x */
@@ -110,8 +122,6 @@ const ARRANGE = {
   arkusz: { od: 66.3113 },
   // drogowskaz: płyta 4 (strzałki ruszają, gdy wyrzucona instrukcja spada)
   drogowskaz: { x: slabX(4) },
-  // neon: zapala się (start migotania) – most i reszta gagu bez zmian
-  neon: { zapal: 19.6 }, // [s] – "Two" jest w 19,19 s
   // budynki (numery B jak w numeracji), w których witryna sklepu jest zgaszona
   witrynyZgaszone: [2, 5, 8],
   // usunięte latarnie: numery w miejskiej siatce latarni (co 6 od x = 3; przed zmianami = L1, L2… z numeracji)
@@ -125,7 +135,7 @@ const ARRANGE = {
     { b: 8, h: false, kota: '4.20', w: false, zero: false },
   ],
   // szalona latarnia z tańczącym cieniem: latarnia przy budynku z neonem (bohater mija ją ok. 0:27)
-  cien: { lampX: () => lampGrid(neonHostX(heroX) - 2.4), t0: 25.54 /* „No” (L4) */, danceBeats: 8 },
+  cien: { lampX: (heroX) => lampGrid(neonHostX(heroX) - 2.4), t0: 25.54 /* „No” (L4) */, danceBeats: 8 },
   // księżyc rysowany cyrklem + spadająca gwiazda (+8 beatów)
   ksiezyc: { t0: 22.92 }, // „Same” (L3)
   // instrukcja wraca z wiatrem, bohater łapie ją, czyta, zgniata w kulkę i rzuca przed siebie (wyrzut w release)
@@ -173,6 +183,59 @@ const ARRANGE = {
 };
 const GROOVE_LUZ = ARRANGE.groove.map(([t, l]) => [t, l]);
 const GROOVE_CITY = ARRANGE.groove.map(([t, , g]) => [t, g]);
+
+// momenty z ARRANGE (pas „⏱ momenty” na osi czasu): [klucz, etykieta, ścieżka w ARRANGE]; domyślne sekundy – w ARRANGE
+const ARRANGE_MOMENTY = [
+  ['tytul.od', 'tytuł', ['tytul', 'od']],
+  ['tytul.do', 'tytuł się rozpada', ['tytul', 'do']],
+  ['kot.start', 'kot wskakuje', ['kot', 'start']],
+  ['hydrant.kapie', 'hydrant kapie', ['hydrant', 'kapie']],
+  ['hydrant.cieknie', 'hydrant cieknie', ['hydrant', 'cieknie']],
+  ['hydrant.pryska', 'hydrant pryska', ['hydrant', 'pryska']],
+  ['hydrant.wybuch', 'hydrant wybucha', ['hydrant', 'wybuch']],
+  ['ksiezyc.t0', 'księżyc', ['ksiezyc', 't0']],
+  ['cien.t0', 'tańczący cień', ['cien', 't0']],
+  ...ARRANGE.okna.zagladania.map((z, i) => [`okna.zagladanie${i + 1}`, `okno: ${z.kto === 'kot' ? 'kot' : 'ktoś'}`, ['okna', 'zagladania', i, 't']]),
+  ['kulka.catch', 'łapie instrukcję', ['kulka', 'catch']],
+  ['kulka.release', 'rzuca kulką', ['kulka', 'release']],
+  ['przepasc.t0', 'przepaść', ['przepasc', 't0']],
+  ['disko.od', 'dyskoteka', ['disko', 'od']],
+  ['most.t0', 'most (Impossible?)', ['most', 't0']],
+  ['kotTaniec.pojawia', 'kot czeka', ['kotTaniec', 'pojawia']],
+  ...ARRANGE.napisy.dachy.slowa.flatMap((w, i) => [
+    [`napisy.dachy${i + 1}.od`, `${w.text} wstaje`, ['napisy', 'dachy', 'slowa', i, 'od']],
+    [`napisy.dachy${i + 1}.do`, `${w.text} stoi`, ['napisy', 'dachy', 'slowa', i, 'do']],
+  ]),
+  ['drzwi.stop', 'staje przed drzwiami', ['drzwi', 'stop']],
+  ['arkusz.od', 'arkusz', ['arkusz', 'od']],
+  ['drzwi.pieczatka', 'pieczątka', ['drzwi', 'pieczatka']],
+];
+const getPath = (o, path) => path.reduce((x, k) => x[k], o);
+/** ARRANGE z momentami z osi czasu (kopie tylko na ścieżkach momentów; reszta wspólna) */
+function arrangeAt(M) {
+  const A = { ...ARRANGE };
+  for (const [key, , path] of ARRANGE_MOMENTY) {
+    let o = A;
+    for (const k of path.slice(0, -1)) {
+      o[k] = Array.isArray(o[k]) ? [...o[k]] : { ...o[k] };
+      o = o[k];
+    }
+    o[path.at(-1)] = M[key];
+  }
+  return A;
+}
+/** wszystkie momenty Pure Absurdity (kolejność = kolejność w historii osi) */
+const MOMENT_DEFS = [
+  ...momentsOf('bohater', M_BOHATER, null),
+  ...momentsOf('drogowskaz', M_DROGOWSKAZ, null),
+  ...momentsOf('neon', M_NEON, null),
+  ...momentsOf('samolot', M_SAMOLOT, null),
+  ...momentsOf('napisy', M_NAPISY, null),
+  ...momentsOf('kotTaniec', M_KOT_TANIEC, null),
+  ...ARRANGE_MOMENTY.map(([key, label, path]) => ({ key, label, t: getPath(ARRANGE, path) })),
+];
+/** momenty jednego gagu: { nazwa: sekundy } (klucze 'gag.nazwa') */
+const sub = (M, id) => Object.fromEntries(Object.keys(M).filter((k) => k.startsWith(`${id}.`)).map((k) => [k.slice(id.length + 1), M[k]]));
 /** jak kf, ale między punktami narasta potęgowo (ease-in): v0 + (v1 − v0) · u^k */
 function rampIn(t, keys, k) {
   if (t <= keys[0][0]) return keys[0][1];
@@ -185,11 +248,7 @@ function rampIn(t, keys, k) {
   }
   return keys[keys.length - 1][1];
 }
-const K = ARRANGE.kulka;
-const T_FLYIN = K.catch - 1.2; // kartka wlatuje zza lewej krawędzi
-const T_CRUMPLE = K.release - 1.6; // początek zgniatania (trwa 1 s, potem kulka w dłoniach)
 const FWD_LEN = 0.7; // rzut przed siebie; wyrzut w 0.55 długości
-const T_FWD = K.release - FWD_LEN * 0.55;
 
 // reakcje na późniejsze gagi dokłada każdy gag sam (gag.hero(st) → { look, nod, turn, lean, thumb }), sumują się
 
@@ -212,10 +271,20 @@ export function createClip(ctx) {
   const kit = createStyleKit(THREE, ctx);
   const view = createView(ctx, kit);
 
+  // ---------------------------------------------------------------- oś czasu (🎬): momenty, potem gagi z nich
+  const timeline = createTimeline(ctx, { utwor: 'pure-absurdity', dane: os, oryginal: osOryginal, song: { BEATS, LINES, nearestBeat, beatIndex }, duration: SONG });
+  const M = timeline.moments(MOMENT_DEFS); // przesunięcie momentu na osi → przebudowa teledysku w tej samej chwili
+  const AR = arrangeAt(M);
+  const { T_LOGIC, T_WALK, T_THROW, T_RELEASE, FLY_LAND, FLY, heroSteps, heroX, LOOK } = heroTimeline(M);
+  const K = AR.kulka;
+  const T_FLYIN = K.catch - 1.2; // kartka wlatuje zza lewej krawędzi
+  const T_CRUMPLE = K.release - 1.6; // początek zgniatania (trwa 1 s, potem kulka w dłoniach)
+  const T_FWD = K.release - FWD_LEN * 0.55;
+
   // gagi (pozycje wynikają z tego, gdzie bohater będzie w danym momencie piosenki)
-  const signpost = createSignpost(THREE, kit, { heroX, x: ARRANGE.drogowskaz.x });
-  const A = ARRANGE.cien;
-  const dance = createShadowDance(THREE, kit, { heroX, lampX: A.lampX(), t0: A.t0, danceBeats: A.danceBeats });
+  const signpost = createSignpost(THREE, kit, { heroX, x: AR.drogowskaz.x, momenty: sub(M, 'drogowskaz') });
+  const A = AR.cien;
+  const dance = createShadowDance(THREE, kit, { heroX, lampX: A.lampX(heroX), t0: A.t0, danceBeats: A.danceBeats });
 
   const city = createCity(THREE, kit, {
     finds: [
@@ -223,22 +292,22 @@ export function createClip(ctx) {
       { kind: 'key', x: 22 },
       { kind: 'chest', x: signpost.landX }, // strzałka wskaże skarb
     ],
-    clear: [signpost.x, signpost.landX, dance.lampX, ...ARRANGE.latarnieUsuniete.map(lampX)],
-    shopsOff: ARRANGE.witrynyZgaszone,
+    clear: [signpost.x, signpost.landX, dance.lampX, ...AR.latarnieUsuniete.map(lampX)],
+    shopsOff: AR.witrynyZgaszone,
     hosts: [{ x: neonHostX(heroX), h: NEON_HOST_H }],
-    gap: { x0: ARRANGE.przepasc.x0, x1: ARRANGE.przepasc.x0 + ARRANGE.przepasc.width },
+    gap: { x0: AR.przepasc.x0, x1: AR.przepasc.x0 + AR.przepasc.width },
   });
-  const P = ARRANGE.przepasc;
+  const P = AR.przepasc;
   const chasm = createChasm(THREE, kit, { gap: { x0: P.x0, x1: P.x0 + P.width }, pieces: city.gapPieces, t0: P.t0 });
   scene.add(city.group);
-  const neon = createNeon(THREE, kit, { host: city.hosts[0], lightAt: ARRANGE.neon.zapal });
+  const neon = createNeon(THREE, kit, { host: city.hosts[0], momenty: sub(M, 'neon') });
   const numbering = createNumbering(THREE, {
     buildings: city.buildings,
     lampXs: [...city.lamps.map((l) => l.x), dance.lampX].sort((a, b) => a - b),
   });
   city.group.add(numbering.group);
   // hydrant: budynek b liczony od B1 (ujemne – na lewo od B1); woda spada też na dachy pobliskich budynków
-  const H = ARRANGE.hydrant;
+  const H = AR.hydrant;
   const T_BURST = H.wybuch;
   // bohater na wybuch hydrantu odwraca głowę przez bliższe ramię (hydrant jest z tyłu, przy krawężniku),
   // wodzi wzrokiem za kopułką w górę, a tuż przed ruszeniem płynnie wraca głową do przodu
@@ -254,28 +323,30 @@ export function createClip(ctx) {
       .map((r) => ({ x0: r.g.position.x - r.w / 2 - 0.1, x1: r.g.position.x + r.w / 2 + 0.1, z0: r.g.position.z - r.d / 2 - 0.1, z1: r.g.position.z + r.d / 2 + 0.1, h: r.h }));
     return createHydrant(THREE, kit, { x: hx, z: H.z, times: { kapie: H.kapie, cieknie: H.cieknie, pryska: H.pryska, wybuch: T_BURST }, roofs });
   })();
-  const DK = ARRANGE.disko;
+  const DK = AR.disko;
   const disco = createWindowDisco(THREE, kit, {
     buildings: city.buildings, t0: DK.od, t1: DK.do ?? Infinity, kolory: DK.kolory, dlugosc: DK.dlugosc,
     focus: new THREE.Vector3(heroX(DK.od) + 3, 3, -2),
   });
-  const windowLife = createWindowLife(THREE, kit, { buildings: city.buildings, heroX, A: ARRANGE.okna });
-  const dims = createDimensions(THREE, kit, { buildings: city.buildings, ids: ARRANGE.wymiary });
-  const planeGag = createPlane(THREE, kit, { heroX, neon });
-  const moon = createMoon(THREE, kit, { view, t0: ARRANGE.ksiezyc.t0 });
+  const windowLife = createWindowLife(THREE, kit, { buildings: city.buildings, heroX, A: AR.okna });
+  const dims = createDimensions(THREE, kit, { buildings: city.buildings, ids: AR.wymiary });
+  const planeGag = createPlane(THREE, kit, { heroX, neon, momenty: sub(M, 'samolot') });
+  const moon = createMoon(THREE, kit, { view, t0: AR.ksiezyc.t0 });
   // most z neonu: deski wlatują pojedynczo – pierwsza pod stopę w chwili otwarcia przepaści, kolejne tuż przed stopą
-  const bridge = createBridge(THREE, kit, { gap: { x0: P.x0, x1: P.x0 + P.width }, neon, heroX, t0: ARRANGE.most.t0 });
-  const title = createTitle(THREE, { view, ...ARRANGE.tytul, focus: new THREE.Vector3(heroX(0), 1.6, 0) });
-  const door = createDoor(THREE, kit, { stop: ARRANGE.drzwi.stop, stampAt: ARRANGE.drzwi.pieczatka, heroX, heroSteps, STEP, view });
+  const bridge = createBridge(THREE, kit, { gap: { x0: P.x0, x1: P.x0 + P.width }, neon, heroX, t0: AR.most.t0 });
+  const title = createTitle(THREE, { view, ...AR.tytul, focus: new THREE.Vector3(heroX(0), 1.6, 0) });
+  const door = createDoor(THREE, kit, { stop: AR.drzwi.stop, stampAt: AR.drzwi.pieczatka, heroX, heroSteps, STEP, view });
   ctx.renderer.localClippingEnabled = true; // bohater znika w progu drzwi
-  const sheet = createSheet(THREE, kit, { view, t0: ARRANGE.arkusz.od, stampAt: door.times.stamp });
-  const KT = ARRANGE.kotTaniec;
-  const cat = createCat(THREE, kit, { buildings: city.buildings, ...ARRANGE.kot, koniec: KT.pojawia, strach: T_BURST + 0.12 });
+  const sheet = createSheet(THREE, kit, { view, t0: AR.arkusz.od, stampAt: door.times.stamp });
+  const KT = AR.kotTaniec;
+  const cat = createCat(THREE, kit, { buildings: city.buildings, ...AR.kot, koniec: KT.pojawia, strach: T_BURST + 0.12 });
   const catDance = createCatDance(THREE, kit, {
-    x: slabX(KT.plyta) + KT.dx, z: KT.z, pojawia: KT.pojawia, kierunek: KT.kierunek, skala: ARRANGE.kot.skala, door, stop: ARRANGE.drzwi.stop,
+    x: slabX(KT.plyta) + KT.dx, z: KT.z, pojawia: KT.pojawia, kierunek: KT.kierunek, skala: AR.kot.skala, door, stop: AR.drzwi.stop,
+    momenty: sub(M, 'kotTaniec'),
   });
   const typo = createTypography(THREE, kit, {
-    A: ARRANGE.napisy, city, gap: { x0: P.x0, x1: P.x0 + P.width }, chasmT0: P.t0, heroX, view,
+    A: AR.napisy, city, gap: { x0: P.x0, x1: P.x0 + P.width }, chasmT0: P.t0, heroX, view,
+    momenty: { ...sub(M, 'napisy'), logic: T_LOGIC, ciecie: neon.times.nitka, ciezki: M['kotTaniec.obrot'], beat: M['kotTaniec.tada'] },
   });
   const gagObj = { tytul: title, kot: cat, kotTaniec: catDance, hydrant, disko: disco, drogowskaz: signpost, neon, samolot: planeGag, cien: dance, ksiezyc: moon, przepasc: chasm, most: bridge, drzwi: door, okna: windowLife, arkusz: sheet, ...typo };
   const gags = Object.values(gagObj);
@@ -373,13 +444,11 @@ export function createClip(ctx) {
   moveGui.add(params, 'groove', 0, 2.5, 0.01).name('kołysanie miasta').listen();
   const gagGui = gui.addFolder('Gagi').close();
   gagGui.add(params, 'hydrantGlowa', 0, 2.8, 0.05).name('hydrant: obrót głowy').onChange(reseek);
-  gagGui.add(neon, 'lightAt', ARRANGE.neon.zapal - 1, ARRANGE.neon.zapal + 6, 0.01).name('neon: zapalenie [s]').onChange(reseek);
   const catGui = gagGui.addFolder('Kot na dachach').close();
   const replanCat = () => {
     cat.replan();
     reseek();
   };
-  catGui.add(cat.params, 'start', 0, 12, 0.05).name('wskakuje [s]').onChange(replanCat);
   catGui.add(cat.params, 'krok', 0.15, 0.6, 0.01).name('krok [m / beat]').onChange(replanCat);
   catGui.add(cat.params, 'skala', 0.5, 2.5, 0.05).name('wielkość').onChange((v) => {
     catDance.params.skala = v;
@@ -424,8 +493,7 @@ export function createClip(ctx) {
 
   const target = new THREE.Vector3();
 
-  // ---------------------------------------------------------------- oś czasu: kamera i przejścia stylu
-  const timeline = createTimeline(ctx, { utwor: 'pure-absurdity', dane: os, oryginal: osOryginal, song: { BEATS, LINES, nearestBeat, beatIndex }, duration: SONG });
+  // ---------------------------------------------------------------- oś czasu: sceny, kamera i przejścia stylu
   // sceny: całe Pure Absurdity to jedna długa scena „miasto” (pas „sceny” na osi – miejsce na wstawki)
   const scenes = createScenes(ctx, {
     timeline,
@@ -436,7 +504,7 @@ export function createClip(ctx) {
   const director = createDirector(ctx, {
     timeline,
     scenes,
-    shots: os.kamera ?? [],
+    shots: timeline.dane.kamera ?? [],
     fallback: osOryginal.kamera ?? [],
     direct: (pos, look, fov, o) => view.direct(pos, look, fov, o),
   });

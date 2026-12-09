@@ -24,6 +24,10 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
   Zapis całej osi do `dane/os.json` (`{ kamera: [...], stan: { <id>: { start?, znaczniki } } }`, jeden znacznik w wierszu);
   „zamroź obecną” → `dane/oryginal/os.json` (tylko gdy użytkownik chce), „przywróć zamrożoną” wstawia ją (można cofnąć).
   Zapis: jeden endpoint POST `/__dane/<utwor>/<plik>` (vite.config.js, lista `PLIKI`, bez przeładowania strony).
+  Momenty: `timeline.moments([{ key, label, t, scena? }])` → { klucz: sekundy }; stały zestaw z kodu (✕ / Delete = wartość
+  z kodu), sekcja `momenty` w os.json. Po puszczeniu przesuniętego momentu teledysk przebudowuje się w tej samej chwili
+  (`ctx.rebuild` → main.js `rebuild()`: ten sam czas, pauza, oś, wolna kamera, dźwięk); oś czasu trzyma swój stan
+  i historię cofania w pamięci strony (`pamiec` w os.js, na czas przebudowy), zapis czekający na opóźnienie idzie od razu.
 - `src/core/sceny.js` – teledysk = ciąg scen: `createScenes(ctx, { timeline, sceny: [defineScene({ id, label, stala?, build })],
   shots, wylacz, duration })`. Pas „🎞 sceny” (sekcja `sceny` w os.json: znaczniki { t, wartosc: id, wejscie? }, blok = do
   następnego znacznika; przed pierwszym – pierwsza scena). Przeciągnięcie bloku przesuwa go razem z jego ujęciami, uchwyt
@@ -134,16 +138,22 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
   w sekundach): kopułka w niebo, fontanna, kałuża. Krople = InstancedMesh, każda liczona z czasu
   (moment wylotu + parabola, lądowanie na chodniku albo na dachu). Kot z intro idący wtedy po dachu się płoszy
   (`strach` w createCat: podskok nastroszony – poza `puff` – i ucieczka biegiem).
-- `klip.js` – `createClip(ctx, { workshop })`: oś czasu bohatera (LOOK, rzut) + miasto + gagi; `heroX(t)` mówi,
-  gdzie bohater będzie w danej chwili – gagi ustawiają się względem tego.
-- `gagi/*.js` – jeden gag = moduł `{ label }` + `createX(THREE, kit, { heroX })` →
-  `{ groups, focus, window, update(st, b, G), dispose, hero?(st) → { look, nod, turn, lean } }`.
-  Momenty gagów w sekundach od początku utworu (w `ARRANGE` albo stałych na górze pliku gagu, komentarz mówi, przy jakim
-  słowie); bez `wordTime` i bez dociągania do beatu (wartość na beacie wpisana wprost). Szczegóły w środku gagu mogą iść
-  w beatach względem momentu (`beatTime(beatPos(t0) + n)`), litery napisów – w rytm śpiewanych słów.
-  Nowy gag: utworzyć w `createClip` i dodać do `gagObj` w klip.js.
+- `klip.js` – `createClip(ctx)`: oś czasu bohatera (`heroTimeline(M)`: LOOK, rzut, `heroX(t)` – gdzie bohater będzie
+  w danej chwili; gagi ustawiają się względem tego) + miasto + gagi.
+- Momenty (pas „⏱ momenty” na osi czasu, sekcja `momenty` w os.json – zapisuje się cały zestaw; podpowiedź przesuniętego
+  momentu pokazuje wartość z kodu): domyślne sekundy w kodzie – `M_BOHATER` w klip.js, `MOMENTY` na górze plików gagów
+  (drogowskaz, neon, samolot, napisy, kot-taniec) i czasy w `ARRANGE` (lista `ARRANGE_MOMENTY` – klucz, etykieta, ścieżka).
+  `createClip` bierze obecne wartości z osi (`M = timeline.moments(MOMENT_DEFS)`, `AR = arrangeAt(M)`, gag dostaje
+  `momenty: sub(M, 'gag')`). Czasy wspólne kilku gagów nie mają osobnych momentów (LOGIC = „bohater: Logic”, sznurek =
+  „nitka przecięta” neonu, litery na dachach = „kot: obrót/ta-da”).
+- `gagi/*.js` – jeden gag = moduł (`MOMENTY` – domyślne sekundy z etykietą) + `createX(THREE, kit, { heroX, momenty })` →
+  `{ groups, update(st, b, G), dispose, hero?(st) → { look, nod, turn, lean } }` (`momentValues(MOMENTY, momenty)`).
+  Momenty w sekundach od początku utworu (komentarz mówi, przy jakim słowie); bez `wordTime` i bez dociągania do beatu
+  (wartość na beacie wpisana wprost). Szczegóły w środku gagu mogą iść w beatach względem momentu
+  (`beatTime(beatPos(t0) + n)`), litery napisów – w rytm śpiewanych słów.
+  Nowy gag: utworzyć w `createClip` i dodać do `gagObj` w klip.js; jego momenty dopisać do `MOMENT_DEFS`.
 - `gagi/kot.js` – czarny kot w intro: wskakuje na dach B3, idzie w lewo po dachach pierwszego rzędu (B2, B1, dalsze),
-  krok = 1 beat, skok z beatu na beat, na ostatnim dachu siada. Ustawienia w `ARRANGE.kot`, suwaki w folderze „Kot na dachach”.
+  krok = 1 beat, skok z beatu na beat, na ostatnim dachu siada. Ustawienia w `ARRANGE.kot` (start – moment „kot wskakuje”), suwaki w folderze „Kot na dachach”.
   Role kolorów `cat` / `catEye` / `catRim` (obrys = odwrócona skorupa). Szkielet z pozami: `createCatRig` (też taniec: up, arm, step, dip).
 - `gagi/kot-taniec.js` – ten sam kot w zakończeniu: czeka na płycie 35 (od 45 s; kot z intro wtedy znika), na „Pure” (L13) tańczy
   na tylnych łapach, „heavy” → obrót, „beat” → ta-da; gdy wyrastają drzwi, biegnie do nich i wskakuje beat przed bohaterem
@@ -213,7 +223,7 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   trzymane w projekcie – skrypt liczy je od nowa (ok. 1 min), `--stemy KATALOG` pomija ten krok.
   GUI: folder „Sekcja dęta” (bujanie, dmuchanie – siła, czary – częstość: tylko ataki / co 2 beaty / co beat / co pół
   beatu – czary pompują też na siatce beatów, gdy sekcja gra).
-- Intro: przejazd kamery jest w ujęciach reżysera (dawna lista `INTRO` usunięta razem z propozycją 07.12); reflektory wchodzą na beat `LIGHTS_ON` (~9,3 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
+- Intro: przejazd kamery jest w ujęciach reżysera (dawna lista `INTRO` usunięta razem z propozycją 07.12); reflektory wchodzą na beat – moment „światła” (`M_KLUB.swiatla`, 9,288 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
 - `sceny/*.js` – sceny pełnoekranowe poza klubem: własna scena, kamera i łańcuch obrazu; `{ T, update(t, blok), view(pos, look,
   fov, t), render(), resize, dispose, film }`. Kiedy je widać – bloki na pasie „sceny” osi czasu (`src/core/sceny.js`;
   klub = scena stała, zapalniczka 18,653–25,693, maszyna 56,5–70,878); przesłona otwiera się i zamyka na krańcach bloku.
@@ -224,7 +234,7 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   `uWeave`, `uKeep` – ręczne podbarwianie: mocne i jasne kolory zostają, np. żółty płomień, czerwone HOT; kolor dobierać
   głęboki, bo OutputPass robi tone mapping całego obrazu i jasne kolory blakną do bieli), gość z gumowymi rurkami sterowanymi punktami (`makeHose` z diwa-rurki.js;
   dłoń sięga dowolnie daleko; dłonie schematyczne – łapka bez palców, „palec” = łapka się wydłuża), napis na dole jak w kinie niemym (słowa w rytm, cenzura). Oś czasu `T` ze słów.
-  Od sięgania akcja idzie po beatach (nie po słowach); dotyk w sekundach w bloku `AKCJA.dotyk` (na beacie,
+  Od sięgania akcja idzie po beatach (nie po słowach); dotyk – moment „dotyk płomienia” (`MOMENTY.dotyk` w zapalniczka.js, na osi czasu; na beacie,
   22,965 – użytkownik przesunął go wcześniej, żeby dłużej machał; wcześniej niż ~22,9 gość nie zdąży kiwnąć nad tabliczką),
   wyskok i lądowanie zaraz po nim, potem ok. 1,6 s machania poparzoną łapką (`T.wave`,
   łapka w górze obok głowy, nie zasłania HOT; dmuchanie było i zostało odrzucone – słabo czytelne); kadr trzymany do „hot” + 0,75 s.
@@ -289,7 +299,9 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
 - `scenariusz.md` – scenariusz teledysku (wersja robocza; ustalone: cenzura przekleństw jako gag, paleta czerń/złoto/czerwień,
   klub THE TOKEN CLUB, najpierw pusty klub – ludzie później).
 - Kamera: jedyna – reżyserowana, jak w Pure Absurdity (pas „kamera” na osi czasu, ujęcia w `dane/os.json`, zamrożona
-  wersja `dane/oryginal/os.json`). Wejście świateł z intro (`LIGHTS_ON` = 9,288 s) działa zawsze.
+  wersja `dane/oryginal/os.json`). Wejście świateł z intro (moment „światła”) działa zawsze.
+- Momenty Fix That (pas „⏱ momenty”): światła (klub), dotyk płomienia (zapalniczka), plama po kawie, kartka odpada, pusty
+  rulon (maszyna – `MOMENTY` w maszyna.js); momenty scen jadą z blokiem sceny przy przeciąganiu.
 - `ruchy.js` – ruchy 8-beatowe (śpiew, krążenie biodrami i fala ręką – oba przy mikrofonie, jazz hands, charleston, shimmy, wskazuje, pstrykanie, kankan, nie-nie palcem,
   piruet, wzruszenie ramion, ukłon, koniec) + stan ekranu do każdego; ruchy poza mikrofonem stoją na x = ±0,3,
   każdy zapętla się bez skoku (u 8 → 0). Piruet: `face` przez 2π, diwa liczy prędkość obrotu z zawiniętego kąta.
@@ -351,4 +363,4 @@ Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalani
 
 ## Skróty w przeglądarce (lista też pod „?”)
 Spacja – odtwarzaj/pauza · ←/→ – 2 s (Shift 0,1 s) · Home · S – PNG · R – nagrywanie WebM (start/stop) · H – sam obraz ·
-Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – ujęcie kamery · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · Delete · Ctrl+Z
+Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – ujęcie kamery · przeciąganie momentów (przebudowa) · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · Delete · Ctrl+Z

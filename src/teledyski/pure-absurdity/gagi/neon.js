@@ -4,23 +4,26 @@
 // 35 s, po L6 (samolocik przecina prawą nitkę): tabliczka opada na lewym zawiasie i kołysze się.
 // L7, ok. 0,85 s później: wraca do poziomu, obraca się i pokazuje "5"; neon odtąd mruga nierówno.
 import { makeNeonTexture } from '../styl.js';
+import { momentValues } from '../../../core/sceny.js';
 
-const T_TWO = 19.192; // „Two” (L2)
-const T_FIVE = 20.49; // „five”
-const T_RIGHT = 22.418; // koniec „right”
+// momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
 // samolocik przecina nitkę dopiero po napisach na sznurku (L6), żeby oba gagi nie walczyły o uwagę;
 // obrót na "5" ok. 0,85 s po przecięciu, żeby tabliczka zdążyła opaść i się pokołysać
-export const T_THREAD = 37.0;
-export const T_HALF = 37.845;
+export const MOMENTY = {
+  zapal: { t: 19.6, label: 'neon się zapala' }, // start migotania („Two” jest w 19,19 s)
+  szarpie: { t: 20.49, label: 'tabliczka szarpie' }, // „five”
+  nitka: { t: 37.0, label: 'nitka przecięta' }, // samolocik przecina prawą nitkę – tabliczka opada
+  piatka: { t: 37.845, label: 'tabliczka → 5' },
+};
+const T_PLACE = 19.192; // „Two” (L2) – miejsce budynku z neonem: bohater ma go w kadrze z boku (to „gdzie”, nie moment)
 
 export const NEON = {
   label: 'Neon „2 + 2 = 4”',
-  window: [T_TWO - 1.2, T_RIGHT + 1.2],
 };
 
 // migotanie przy zapalaniu: [czas od startu, świeci?]
 const FLICKER = [[0, 1], [0.06, 0], [0.14, 1], [0.2, 0], [0.34, 1], [0.38, 0], [0.42, 1], [0.6, 0.6], [0.66, 1]];
-function lit(st, t0) {
+function lit(st, t0, T_HALF) {
   const tau = st - t0;
   if (tau < 0) return 0.06; // zgaszony: ledwo widać rurki
   let v = 1;
@@ -35,12 +38,13 @@ function lit(st, t0) {
 }
 
 /** Gdzie postawić budynek z neonem: w kadrze "z boku" po prawej, gdy pada "Two". */
-export const neonHostX = (heroX) => heroX(T_TWO) + 10; // w kadrze od "Two" do "Half"
+export const neonHostX = (heroX) => heroX(T_PLACE) + 10; // w kadrze od "Two" do "Half"
 export const NEON_HOST_H = 4.2;
 
 /** host – budynek z city.hosts: { g, h, w, d }; neon jest dzieckiem budynku, więc kołysze się z dachem. */
-/** lightAt – chwila zapalenia (start migotania); domyślnie tuż przed "Two" */
-export function createNeon(THREE, kit, { host, lightAt = T_TWO - 0.05 }) {
+/** momenty – { zapal, szarpie, nitka, piatka } [s] (obecne wartości z osi; reszta domyślna) */
+export function createNeon(THREE, kit, { host, momenty = {} }) {
+  const { zapal: lightAt, szarpie: T_FIVE, nitka: T_THREAD, piatka: T_HALF } = momentValues(MOMENTY, momenty);
   const geos = [];
   const geo = (g) => (geos.push(g), g);
   const SCALE = 0.55;
@@ -138,8 +142,10 @@ export function createNeon(THREE, kit, { host, lightAt = T_TWO - 0.05 }) {
     },
     /** chwila zapalenia (można zmieniać w trakcie – suwak w GUI) */
     lightAt,
+    /** chwile tabliczki dla samolociku: przecięcie nitki i obrót na „5” */
+    times: { nitka: T_THREAD, piatka: T_HALF },
     update(st, b, G) {
-      const v = lit(st, this.lightAt);
+      const v = lit(st, this.lightAt, T_HALF);
       tubes.forEach((l) => (l.material.opacity = v));
       digits.forEach((d) => (d.material.opacity = v));
       // "five": tabliczka szarpie się, jakby chciała się obrócić, i wraca

@@ -10,7 +10,7 @@
 import { beatPos } from './muzyka.js';
 import { palColor } from './styl.js';
 
-export const DISCO = { label: 'Okna: dyskoteka od „Impossible?”' }; // okno: gag.window
+export const DISCO = { label: 'Okna: dyskoteka od „Impossible?”' };
 
 const hash = (a, b) => {
   const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -43,7 +43,6 @@ export function createWindowDisco(THREE, kit, { buildings, t0, t1 = Infinity, ko
     focus,
     params,
     setPalette,
-    window: [t0 - 1, Math.min(t1, t0 + 14)],
     update(st) {
       const bp = beatPos(st);
       const on = bp >= bp0 && st < t1;

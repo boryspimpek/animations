@@ -8,7 +8,7 @@ import { BEATS, SONG, BEAT_SEC } from '../muzyka.js';
 import { makeTextTexture, palColor } from '../styl.js';
 import { SHEET_INSET } from '../kamera.js';
 
-export const SHEET = { label: 'Zakończenie: arkusz rysunku' }; // okno: gag.window
+export const SHEET = { label: 'Zakończenie: arkusz rysunku' };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (v) => {
@@ -144,7 +144,6 @@ export function createSheet(THREE, kit, { view, t0, stampAt }) {
 
   return {
     groups: [],
-    window: [t0 - 1, SONG],
     focus: new THREE.Vector3(),
     update(st) {
       if (st < t0) return hideAll();

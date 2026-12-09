@@ -99,7 +99,13 @@ export default defineScene({
    - przeciąganie bloku przesuwa jego ujęcia, uchwyt krawędzi – sam początek; „🔁 zapętl scenę”;
    - na później: przenikanie i przewrócenie strony między scenami (sceny z EffectComposer nie umieją jeszcze renderować do
      bufora), przesłona jako przejście (dziś własna przesłona filmu w scenach Fix That).
-4. **Momenty:** momenty scen Fix That i gagi Pure Absurdity jako znaczniki na osi.
+4. ✅ **Momenty** (09.12; obraz obu teledysków bez zmian): momenty scen Fix That i gagi Pure Absurdity jako znaczniki na osi.
+   - pas „⏱ momenty” (`timeline.moments`, sekcja `momenty` w os.json; stały zestaw z kodu, ✕ = wartość z kodu);
+   - przesunięcie momentu → przebudowa teledysku w tej samej chwili (`ctx.rebuild`), oś trzyma stan i historię w pamięci strony;
+   - Pure: 56 momentów (bohater, ARRANGE, `MOMENTY` w drogowskazie, neonie, samolocie, napisach i tańcu kota), oś
+     bohatera liczona z momentów w `createClip`; Fix That: światła, dotyk, plama, kartka, rulon (jadą z blokiem sceny);
+   - usunięte: martwe pola `window` gagów (po warsztatach), suwaki „neon: zapalenie” i „kot: wskakuje” (są momentami);
+   - na później: momenty jako bloki od–do (np. hydrant kapie → wybuch), grupowanie momentów gagu przy dużej liczbie.
 5. **Ustawienia, kolory, wygląd:** deklarowane ustawienia → foldery w ⚙ + zapis;
    kolory przez role w obu teledyskach; zestawy wyglądu łańcucha obrazu.
 6. **Na trzeci teledysk:** szablon pustego teledysku (muzyka, timingi, jedna scena, pusta oś); CLAUDE.md przepisany pod

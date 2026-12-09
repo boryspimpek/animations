@@ -6,7 +6,7 @@
 import { beat } from './muzyka.js';
 import { createComicBurst } from './komiks.js';
 
-export const HYDRANT = { label: 'Hydrant: przecieka i wybucha', window: [6.5, 16] }; // dokładne okno: gag.window
+export const HYDRANT = { label: 'Hydrant: przecieka i wybucha' };
 
 const G = 9.8;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -218,7 +218,6 @@ export function createHydrant(THREE, kit, { x, z, times, roofs = [] }) {
   return {
     groups: [root],
     focus: new THREE.Vector3(x, 2.2, z - 0.8),
-    window: [Math.max(HYDRANT.window[0], T.cieknie - 1.5), T.wybuch + 4.5],
     times: T,
     /** cały hydrant bez wycieku (gdy gag nie jest aktywny) */
     update(st, b, Gr) {

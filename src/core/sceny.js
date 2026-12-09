@@ -6,7 +6,7 @@
 // Kamera: reżyser (src/core/rezyser.js) liczy ujęcia tylko tej sceny, którą właśnie widać (ujęcie ma pole `scena`,
 // bez pola = scena startowa), i ustawia kamerę teledysku; scena z własną kamerą przejmuje ją w view(pos, look, fov, t)
 // (może dodać swój drobny ruch, np. podskok kadru albo jazdę za wózkiem maszyny).
-// Przeciągnięcie bloku przesuwa jego ujęcia (uchwyt na lewej krawędzi bloku – sam początek, bez ujęć).
+// Przeciągnięcie bloku przesuwa jego ujęcia i momenty (uchwyt na lewej krawędzi bloku – sam początek, bez nich).
 // Wejście w blok (wejscie): cięcie (domyślnie) albo mrugnięcie (src/core/przejscia.js).
 // Sceny budują się chwilę przed swoim blokiem i są zwalniane po nim (stala: true – zbudowana od razu, na stałe).
 // „🔁 zapętl scenę” na pasku osi – odtwarzanie w kółko bieżącego bloku (do strojenia).
@@ -24,11 +24,21 @@ const COLORS = ['#7a5a2a', '#3f7a8a', '#8a4a6a', '#4a7a4a', '#6a5a9a', '#8a6a3a'
 export const defineScene = (def) => def;
 
 /**
+ * Momenty sceny do osi czasu (timeline.moments): obj = { nazwa: { t, label } } → [{ key: 'scena.nazwa', label, t, scena }].
+ * scena = null – moment bez przypisania do sceny (nie jedzie z blokiem).
+ */
+/** obecne wartości momentów modułu: defs = { nazwa: { t, label } }, over = { nazwa: sekundy } → { nazwa: sekundy } */
+export const momentValues = (defs, over = {}) => Object.fromEntries(Object.entries(defs).map(([k, v]) => [k, over[k] ?? v.t]));
+
+export const momentsOf = (id, obj, scena = id) =>
+  Object.entries(obj).map(([k, v]) => ({ key: `${id}.${k}`, label: v.label, t: v.t, ...(scena ? { scena } : {}) }));
+
+/**
  * @param timeline – createTimeline; sceny – lista definicji (pierwsza = startowa); dane – zawartość dane/os.json
- * @param shots() – ujęcia reżysera (przesuwane razem z blokiem); wylacz() – true: zawsze scena startowa (np. ?sceny=0)
+ * @param shots() – ujęcia reżysera, momenty() – znaczniki momentów ({ t, scena }) – przesuwane razem z blokiem; wylacz() – true: zawsze scena startowa (np. ?sceny=0)
  * @param duration – długość utworu [s]
  */
-export function createScenes(ctx, { timeline, sceny, shots = () => [], wylacz = () => false, duration }) {
+export function createScenes(ctx, { timeline, sceny, shots = () => [], momenty = () => [], wylacz = () => false, duration }) {
   const { clock } = ctx;
   const defs = Object.fromEntries(sceny.map((d) => [d.id, d]));
   const main = sceny[0].id;
@@ -54,7 +64,8 @@ export function createScenes(ctx, { timeline, sceny, shots = () => [], wylacz = 
         const i = ms.indexOf(m);
         const next = ms[i + 1] ?? null;
         const end = next?.t ?? duration;
-        const own = edge ? [] : shots().filter((s) => (s.scena ?? main) === m.wartosc && s.t >= m.t && s.t < end);
+        const inBlock = (s) => (s.scena ?? main) === m.wartosc && s.t >= m.t && s.t < end;
+        const own = edge ? [] : [...shots(), ...momenty()].filter(inBlock);
         return { m, t0: m.t, next: edge ? null : next, n0: next?.t, own: own.map((s) => [s, s.t]), lo: ms[i - 1]?.t ?? 0, hi: (edge ? next?.t : ms[i + 2]?.t) ?? duration };
       },
       move(st, t) {

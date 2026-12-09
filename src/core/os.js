@@ -4,7 +4,9 @@
 // Ścieżka = lista znaczników { t, … } (t – sekundy od początku utworu, zawsze w pliku). Rodzaje:
 //   stan   – „od chwili t obowiązuje wartość” (styl, moc dęciaków, ruch diwy); przed pierwszym znacznikiem – start;
 //   kamera – ujęcia reżysera (pozycja, punkt patrzenia, obiektyw, ruch) – src/core/rezyser.js;
-//   sceny  – ścieżka stanu w osobnej sekcji pliku (src/core/sceny.js): blok sceny = od znacznika do następnego.
+//   sceny  – ścieżka stanu w osobnej sekcji pliku (src/core/sceny.js): blok sceny = od znacznika do następnego;
+//   momenty – nazwane chwile gagów i scen (stały zestaw z kodu: { klucz: domyślne sekundy }), sekcja "momenty" w pliku;
+//            przesunięcie momentu przebudowuje teledysk w tej samej chwili (ctx.rebuild) – oś zachowuje stan i historię.
 // Wspólne narzędzia: wstaw w bieżącej chwili (klawisz ścieżki; dociąganie do beatu przy wstawianiu), przeciągnij
 // (dociąga do beatu, z Shiftem bez dociągania), ◀ ▶ o beat, ✕ / Delete usuń, Ctrl+Z cofnij (jedna historia dla całej
 // osi), kliknięcie znacznika = skok do niego. Pod ścieżkami podgląd tekstu (linijki) i siatka beatów.
@@ -15,6 +17,8 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const NEAR = 0.05; // s – znacznik „w tym samym miejscu”
+// stan osi na czas przebudowy teledysku (ta sama strona): dane, historia cofania, zamrożona wersja – klucz: utwór
+const pamiec = new Map();
 const PALETTE = ['#4a6aa0', '#c9963c', '#ff6a2a', '#5fa86a', '#9a6ad0', '#d05a8a', '#3fa0a8', '#a8a040', '#7a7a90'];
 
 /**
@@ -23,13 +27,15 @@ const PALETTE = ['#4a6aa0', '#c9963c', '#ff6a2a', '#5fa86a', '#9a6ad0', '#d05a8a
  * @param dane – zawartość dane/os.json; oryginal – dane/oryginal/os.json (zamrożona wersja)
  * @param song – { BEATS, LINES, nearestBeat, beatIndex } z muzyka.js; duration – długość utworu [s]
  */
-export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, duration }) {
+export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, song, duration }) {
   const { clock } = ctx;
   const { BEATS, LINES = [], nearestBeat, beatIndex } = song;
   const tracks = [];
-  const history = [];
+  const kept = pamiec.get(utwor); // po przebudowie: obecny stan osi zamiast pliku wczytanego przy starcie strony
+  const dane = kept?.dane ?? plik;
+  const history = kept?.history ?? [];
   const opts = { snap: true };
-  let frozen = oryginal;
+  let frozen = kept?.frozen ?? oryginal;
   let selected = null; // { tr, m }
   let visible = false;
 
@@ -133,6 +139,46 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
     return api;
   }
 
+  /**
+   * Momenty: defs = [{ key, label, t (domyślne sekundy), scena? }] – stały zestaw (nie wstawia się ani nie usuwa;
+   * ✕ / Delete = wartość domyślna). Zwraca { klucz: sekundy } (obecne wartości). Zmiana po puszczeniu znacznika →
+   * ctx.rebuild() (przebudowa teledysku w tej samej chwili).
+   */
+  function moments(defs) {
+    const src = dane.momenty ?? {};
+    const values = {};
+    const marks = defs.map((d) => ({ t: Number.isFinite(src[d.key]) ? src[d.key] : d.t, key: d.key, label: d.label, ...(d.scena ? { scena: d.scena } : {}) }));
+    const sync = () => marks.forEach((m) => (values[m.key] = m.t));
+    sync();
+    const applied = { ...values };
+    const def = Object.fromEntries(defs.map((d) => [d.key, d.t]));
+    let timer = 0;
+    addTrack({
+      id: 'momenty',
+      label: '⏱ momenty',
+      kind: 'moment',
+      root: 'momenty',
+      lazy: true, // przeciąganie bez przebudowy – dopiero po puszczeniu
+      fixed: true,
+      marks,
+      get: () => Object.fromEntries([...marks].sort((a, b) => a.t - b.t).map((m) => [m.key, m.t])),
+      set(d) {
+        for (const m of marks) m.t = Number.isFinite(d?.[m.key]) ? d[m.key] : def[m.key];
+      },
+      reset(m) {
+        m.t = def[m.key];
+      },
+      text: (m) => `${m.label}${m.t !== def[m.key] ? ` (w kodzie ${def[m.key]})` : ''}`,
+      onChange() {
+        sync();
+        if (Object.keys(values).every((k) => values[k] === applied[k])) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => ctx.rebuild?.(), 60);
+      },
+    });
+    return values;
+  }
+
   // ---------------------------------------------------------------- edycja (wspólna)
   const snapT = (t, free = false) => r3(opts.snap && !free ? nearestBeat(t) : t);
   const snapshot = () => JSON.stringify(tracks.map((tr) => tr.get()));
@@ -179,8 +225,11 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
   }
   function remove(tr, m) {
     remember();
-    tr.marks.splice(tr.marks.indexOf(m), 1);
-    if (selected?.m === m) selected = null;
+    if (tr.fixed) tr.reset(m); // stały zestaw (momenty): ✕ = wartość domyślna
+    else {
+      tr.marks.splice(tr.marks.indexOf(m), 1);
+      if (selected?.m === m) selected = null;
+    }
     changed(tr);
   }
   function shiftBeat(tr, m, dir) {
@@ -208,9 +257,11 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
   /** JSON z jednym znacznikiem w linii (czytelne różnice w gicie) */
   function serialize(d) {
     const list = (arr, ind) => (arr.length ? `[\n${arr.map((m) => `${ind}  ${JSON.stringify(m)}`).join(',\n')}\n${ind}]` : '[]');
+    const map = (o, ind) => `{\n${Object.entries(o).map(([k, v]) => `${ind}  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n${ind}}`;
     const parts = [];
     const head = (s) => (s.start != null ? `"start": ${JSON.stringify(s.start)}, ` : '');
     if (d.sceny) parts.push(`  "sceny": { ${head(d.sceny)}"znaczniki": ${list(d.sceny.znaczniki, '  ')} }`);
+    if (d.momenty) parts.push(`  "momenty": ${map(d.momenty, '  ')}`);
     if (d.kamera) parts.push(`  "kamera": ${list(d.kamera, '  ')}`);
     if (d.stan) {
       const st = Object.entries(d.stan).map(([id, s]) => `    ${JSON.stringify(id)}: { ${head(s)}"znaczniki": ${list(s.znaczniki, '    ')} }`);
@@ -223,17 +274,20 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
     if (!r.ok) throw new Error(await r.text());
   }
   let saveTimer = 0;
+  async function writeNow() {
+    saveTimer = 0;
+    try {
+      await post('os.json', serialize(fileData()));
+      ui?.status('zapisano ✓');
+    } catch (e) {
+      ui?.status(`błąd zapisu: ${e.message}`);
+    }
+  }
   function save() {
+    pamiec.set(utwor, { dane: fileData(), history, frozen }); // przetrwa przebudowę teledysku
     if (!AUTOR) return; // strona: widz – nic się nie zapisuje
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-      try {
-        await post('os.json', serialize(fileData()));
-        ui?.status('zapisano ✓');
-      } catch (e) {
-        ui?.status(`błąd zapisu: ${e.message}`);
-      }
-    }, 250);
+    saveTimer = setTimeout(writeNow, 250);
   }
   function restoreFrozen() {
     if (!frozen) return;
@@ -249,6 +303,7 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
     try {
       await post('oryginal/os.json', serialize(d));
       frozen = JSON.parse(JSON.stringify(d));
+      pamiec.set(utwor, { dane: fileData(), history, frozen });
       ui?.status('zamrożono obecną wersję ✓');
     } catch (e) {
       ui?.status(`błąd: ${e.message}`);
@@ -300,7 +355,7 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
 
     function build() {
       lanesEl.querySelectorAll('.os-lane').forEach((l) => l.remove());
-      const rank = (tr) => (tr.root === 'sceny' ? 0 : tr.kind === 'kamera' ? 1 : 2);
+      const rank = (tr) => (tr.root === 'sceny' ? 0 : tr.kind === 'kamera' ? 1 : tr.kind === 'moment' ? 2 : 3);
       for (const tr of [...tracks].sort((p, q) => rank(p) - rank(q))) {
         tr.lane = document.createElement('div');
         tr.lane.className = `os-lane os-${tr.kind}`;
@@ -351,6 +406,18 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
           const edge = tr.edges ? `<u class="os-edge" data-i="${i}" title="przeciągnij sam początek"></u>` : '';
           html += `<b class="os-seg${sel}" data-i="${i}" style="left:${pct(m.t)};width:calc(${pct(t1)} - ${pct(m.t)});--c:${tr.colorOf(m.wartosc)}" title="${fmt(m.t)} · ${esc(tr.text(m))}">${edge}${esc(tr.text(m))}</b>`;
         });
+      } else if (tr.kind === 'moment') {
+        // dwa rzędy na zmianę; opis kończy się przed następnym momentem w swoim rzędzie (pełna nazwa w podpowiedzi)
+        const order = ms.map((m, i) => i).sort((p, q) => ms[p].t - ms[q].t);
+        order.forEach((i, k) => {
+          const m = ms[i];
+          const sel = selected?.m === m ? ' sel' : '';
+          const row = k % 2;
+          const t2 = k + 2 < order.length ? ms[order[k + 2]].t : duration;
+          const tip = `${fmt(m.t)} · ${esc(tr.text(m))}`;
+          html += `<i class="os-mom-l r${row}" style="left:${pct(m.t)};width:calc(${pct(t2)} - ${pct(m.t)} - 4px)">${esc(m.label)}</i>`;
+          html += `<b class="os-mom r${row}${sel}" data-i="${i}" style="left:${pct(m.t)}" title="${tip}"></b>`;
+        });
       } else {
         ms.forEach((m, i) => {
           const sel = selected?.m === m ? ' sel' : '';
@@ -378,7 +445,7 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
         ${(tr.actions ?? []).map((a, i) => `<button data-act="${i}" title="${esc(a.title ?? '')}">${esc(a.label)}</button>`).join('')}
         <button data-a="prev" title="o beat wcześniej">◀ beat</button>
         <button data-a="next" title="o beat później">beat ▶</button>
-        <button data-a="del" title="usuń (Delete)">✕ usuń</button>`;
+        <button data-a="del" title="${tr.fixed ? 'wartość z kodu (Delete)' : 'usuń (Delete)'}">${tr.fixed ? '↺ domyślny' : '✕ usuń'}</button>`;
     }
 
     // ---------------------------------------------------------------- myszka na ścieżkach
@@ -427,7 +494,7 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
       } else {
         drag.m.t = t;
         sortTrack(drag.tr);
-        drag.tr.onChange?.();
+        if (!drag.tr.lazy) drag.tr.onChange?.();
         renderLane(drag.tr);
       }
       clock.seek(drag.m.t + 0.001);
@@ -538,6 +605,11 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
   return {
     addTrack,
     stateTrack,
+    moments,
+    /** ścieżka o danym id (np. 'momenty') albo undefined */
+    track: (id) => tracks.find((tr) => tr.id === id),
+    /** dane osi (plik albo – po przebudowie – obecny stan) */
+    dane,
     insertAt,
     remember,
     changed,
@@ -550,7 +622,11 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
       document.body.classList.toggle('os-on', visible);
     },
     dispose() {
-      clearTimeout(saveTimer);
+      // zapis czekający na opóźnienie idzie od razu (przebudowa po momencie zamyka oś przed upływem 250 ms)
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        writeNow();
+      }
       window.removeEventListener('keydown', onKey, true);
       document.body.classList.remove('os-on');
       ui?.dispose();

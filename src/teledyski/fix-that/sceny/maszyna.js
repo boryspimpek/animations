@@ -29,7 +29,15 @@ const INK = '#1a1918';
 const KEYROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM,.'];
 const ALIAS = { '!': '1', '"': '2', "'": '7', '?': '.', '—': '0', '-': '0', ';': 'L', ':': 'L' };
 
-export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
+// Momenty sceny (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
+export const MOMENTY = {
+  plama: { t: 62.27, label: 'plama po kawie' }, // tuż po „human” (L14)
+  kartka: { t: 65.749, label: 'kartka odpada' }, // tuż po „Sure.” (L15)
+  rulon: { t: 67.25, label: 'pusty rulon' }, // tuż po „long” (L15) – wysuwa się 12 pustych wierszy (0,45 s)
+};
+
+export function createMaszyna(THREE, { renderer, LINES, wordTime, momenty = {} }) {
+  const mom = (k) => momenty[k] ?? MOMENTY[k].t;
   const W = (l, w) => wordTime(l, w);
   // ------------------------------------------------------------ oś czasu i treść
   const L13 = LINES[13];
@@ -69,17 +77,17 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
   sung(4, 0, L13, 6, 9, true);
   // wers 14: prośba + odpowiedź, plama po kawie na „human”
   sung(5, 0, L14, 0, 4, true);
-  T.ring = W(14, 'human').end + 0.02;
+  T.ring = mom('plama');
   T.ringRow = 5;
   sung(6, 0, L14, 6, 9, false);
   // wers 15: shorter → górna część kartki odpada nad „Sure.”, long → pusty rulon wysuwa się w górę
   sung(7, 0, L15, 0, 3, true);
   const sure = L15.words[5];
   span(8, 0, 'Sure.', sure.start, sure.end, false);
-  T.cut = sure.end + 0.02;
+  T.cut = mom('kartka');
   T.cutRow = 8 + R0;
   sung(9, 0, L15, 6, 9, true);
-  const LONG0 = W(15, 'long').end + 0.03;
+  const LONG0 = mom('rulon');
   const LONG1 = LONG0 + 0.45;
   const FEED = 12; // pustych wierszy rulonu
   for (let i = 1; i <= FEED; i++) glyphs.push({ t: LONG0 + ((LONG1 - LONG0) * i) / FEED, row: 9 + i + R0, col: -1, ch: '', red: false, feed: true, seed: seed++ });

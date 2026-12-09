@@ -13,7 +13,24 @@ import { LINES, wordTime, beatPos, beatTime } from '../muzyka.js';
 import { GROUND } from '../miasto.js';
 import { FONTS, clamp01, smooth, easeOutBack, lyric, hash01, wordTexture, createWordRow, createLetterRow, createBarWord } from '../napisy.js';
 import { PAGE, drawManualPage, drawStamp } from '../strona-instrukcji.js';
-import { T_THREAD as T_CUT } from './neon.js';
+import { momentValues } from '../../../core/sceny.js';
+
+// momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy). LOGIC wstaje z bohaterem (moment bohatera „Logic”),
+// sznurek siada przy cięciu nitki neonu, litery na dachach idą za tańcem kota („heavy”, „beat”) – te podaje klip.js.
+export const MOMENTY = {
+  logicPada: { t: 13.16, label: 'LOGIC pada' }, // „day” (L0: „took a day off”)
+  instrukcja: { t: 40.031, label: 'instrukcja wylatuje' }, // strona wylatuje z rąk (tuż przed „readin’”)
+  instrukcjaPelna: { t: 40.361, label: 'instrukcja przed kamerą' },
+  instrukcjaObrot: { t: 41.06, label: 'instrukcja: obrót' }, // tuż przed „wrong”
+  instrukcjaPowrot: { t: 42.2, label: 'instrukcja wraca' }, // po „page”
+  chaos: { t: 42.3209, label: 'CHAOS' }, // pierwsza litera (beat na „Funny”, L9); kolejne co beat
+  chaosWyskok: { t: 44.063, label: 'CHAOS wyskakuje' }, // tuż przed „steals”
+  linie: { t: 48.24, label: 'linie' }, // linie rysują się tuż przed „Readin' all the nonsense” (L11)
+  puzzel: { t: 51.89, label: 'puzzel' }, // „Nothing” (L12)
+  puzzelPasuje: { t: 53.75, label: 'puzzel pasuje' }, // „fits”
+  puzzelNeat: { t: 54.425, label: 'puzzel: neat' }, // „neat”
+  dachyTaniec: { t: 56.74, label: 'litery tańczą' }, // „dancin’” (L13)
+};
 
 export const TYPO = {
   napisLogic: { label: 'Napis L0: LOGIC przewraca się (chodnik)' },
@@ -33,7 +50,10 @@ const wipe = (st, w) => (st - w.start + 0.04) / Math.min(0.3, Math.max(0.12, w.e
 /**
  * A – ARRANGE.napisy; city; heroX; view – kamery (wstawka z instrukcją); gap { x0, x1 } i chasmT0 – przepaść.
  */
-export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, view }) {
+/** momenty: MOMENTY + logic (wstaje), ciecie (nitka neonu), ciezki, beat (taniec kota) – obecne wartości z osi */
+export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, view, momenty = {} }) {
+  const MM = { ...momentValues(MOMENTY, momenty), logic: momenty.logic ?? 12.2, ciecie: momenty.ciecie ?? 37.0, ciezki: momenty.ciezki ?? 57.741, beat: momenty.beat ?? 58.16 };
+  const T_CUT = MM.ciecie;
   const geos = [];
   const geo = (g) => (geos.push(g), g);
   const front = city.buildings.filter((bd) => !bd.far && bd.g.position.x >= -1); // B1, B2… jak w numeracji
@@ -71,12 +91,11 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     g.position.set(C.x + word.width / 2, 0, C.z);
     // pivot na tylnej dolnej krawędzi – litera przewraca się do tyłu i leży licem do góry
     word.letters.forEach((L) => L.pivot.children.forEach((o) => (o.position.z = depth / 2)));
-    const tRise = 12.2; // „Logic” (L0)
-    const tFall = 13.16; // „day” (L0: „took a day off”)
+    const tRise = MM.logic; // „Logic” (L0)
+    const tFall = MM.logicPada; // „day” (L0: „took a day off”)
     const FALL = 0.36;
     out.napisLogic = {
       groups: [g],
-      window: [tRise - 1, tFall + 2.5],
       focus: new THREE.Vector3(C.x + word.width / 2, 0.5, C.z),
       update(st) {
         g.visible = true;
@@ -152,7 +171,6 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     });
     out.napisJezdnia = {
       groups: [g],
-      window: [rows[0].ws[0].start - 1, rows[1].ws.at(-1).end + 1.5],
       focus: new THREE.Vector3(C.x, 0, 2.7),
       update(st) {
         g.visible = true;
@@ -247,13 +265,11 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       g.add(pivot);
       return { ...c, pivot, cw };
     });
-    const T_THREAD = ws[5].start;
     const pt = (s, sag, o) => o.lerpVectors(hooks[0].w, hooks[1].w, s).add(new THREE.Vector3(0, -4 * sag * s * (1 - s), 0.15 * Math.sin(Math.PI * s)));
     const P0 = new THREE.Vector3();
     const P1 = new THREE.Vector3();
     out.napisSznurek = {
       groups: [g],
-      window: [ws[0].start - 1.5, T_THREAD + 2.5],
       focus: new THREE.Vector3((C.od.x + C.do.x) / 2, 2.6, -0.8),
       update(st, b, G) {
         g.visible = true;
@@ -308,11 +324,11 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     const wThe = ws[ws.findIndex((w) => w === wOff) + 1];
     const wWrong = wordTime(8, 'wrong');
     const wPage = wordTime(8, 'page');
-    const T_IN = 40.031; // strona wylatuje z rąk (tuż przed „readin’”)
-    const T_FULL = 40.361; // strona przed kamerą
-    const T_FLIP = 41.06; // przewraca się (tuż przed „wrong”)
+    const T_IN = MM.instrukcja; // strona wylatuje z rąk (tuż przed „readin’”)
+    const T_FULL = MM.instrukcjaPelna; // strona przed kamerą
+    const T_FLIP = MM.instrukcjaObrot; // przewraca się (tuż przed „wrong”)
     const FLIP = 0.3;
-    const T_OUT = 42.2; // wraca do rąk (po „page”)
+    const T_OUT = MM.instrukcjaPowrot; // wraca do rąk (po „page”)
     const OUT = 0.35;
     const PW = 0.76; // strona: wysokość 1, szerokość PW
     const page = new THREE.Group(); // pozycja: od dłoni do kamery
@@ -391,7 +407,6 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     };
     out.napisInstrukcja = {
       groups: [],
-      window: [T_IN - 1.5, T_OUT + OUT + 1],
       focus: new THREE.Vector3(heroX(wR.start) + 0.3, 1.3, 0.3),
       update(st, b) {
         const vis = st >= T_IN && st < T_OUT + OUT;
@@ -460,9 +475,9 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     // 2) na "steals (the stage)" litery odrywają się od płyt i wyskakują pionowo jak wycinanki z książeczki pop-up
     //    (cień = grubość tektury) – kradną scenę… a scena (płyty) właśnie zapada się w przepaść;
     // 3) lecą z płytami w dół, wymachując się w panice.
-    const T_CHAOS = 42.3209; // pierwsza litera (beat na „Funny”, L9); kolejne co beat
+    const T_CHAOS = MM.chaos; // pierwsza litera (beat na „Funny”, L9); kolejne co beat
     const bp0 = beatPos(T_CHAOS);
-    const tPop = 44.063; // wyskakują (tuż przed „steals”)
+    const tPop = MM.chaosWyskok; // wyskakują (tuż przed „steals”)
     const letters = slabs.map((slab, i) => {
       const R = createLetterRow(THREE, kit, [{ text: 'CHAOS'[i], role: 'typoCoral' }], { height: 1.75, condense: 0.72, flat: true });
       const L = R.letters[0];
@@ -491,7 +506,6 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     });
     out.napisChaos = {
       groups: [],
-      window: [letters[0].t - 1, chasmT0 + 2.5],
       focus: new THREE.Vector3(slabs.length ? (slabs[0].position.x + slabs.at(-1).position.x) / 2 : gap.x0, 0, 0),
       update(st, b) {
         for (const C of letters) {
@@ -557,7 +571,7 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     });
     // Litery (wysokie, wąskie, z cieniem) wyskakują od dolnej linii jedna po drugiej. Na "lines" obie linie
     // zaciskają się na napisie i go zgniatają – dosłownie „między liniami” – potem ściskają go jeszcze na każdy beat.
-    const tLines = 48.24; // linie rysują się tuż przed "Readin' all the nonsense" (L11)
+    const tLines = MM.linie; // linie rysują się tuż przed "Readin' all the nonsense" (L11)
     const big = words(11, 4, 8);
     const LH = 0.025; // pół grubości linii
     const rowB = createLetterRow(THREE, kit, big.map((w) => ({ text: lyric(w.word), role: /lines/i.test(w.word) ? 'typoAccent' : 'typo' })), {
@@ -578,7 +592,6 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     }
     out.napisLinie = {
       groups: [g],
-      window: [tLines - 1.1, big.at(-1).end + 1.5],
       focus: new THREE.Vector3(cx, -2.6, 1),
       update(st, b, G) {
         g.visible = st >= chasmT0;
@@ -668,15 +681,14 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       d.rotation.z = 0.34;
       g.add(kit.reg(d, 'ink', { edges: false }));
     }
-    const tA = 51.89; // „Nothing” (L12)
-    const tFit = 53.75; // „fits”
-    const tNeat = 54.425; // „neat”
+    const tA = MM.puzzel; // „Nothing” (L12)
+    const tFit = MM.puzzelPasuje; // „fits”
+    const tNeat = MM.puzzelNeat; // „neat”
     const START = new THREE.Vector3(-1.9, -2.6, 0.6);
     const HOVER = new THREE.Vector3(-1.0, 0.75, 0.45);
     const HOME = new THREE.Vector3(0, 0, -0.1);
     out.napisPuzzel = {
       groups: [g],
-      window: [tA - 1.5, tNeat + 1.5],
       focus: new THREE.Vector3(C.x, C.y, Z),
       /** bohater (dalej idzie): na "fits" zerka na puzzel i kiwa głową z uznaniem, na "neat" kciuk w górę */
       hero(st) {
@@ -786,9 +798,9 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     }
     used.forEach((bd) => city.clearRoof(bd.g));
     letters.forEach((L, i) => (L.k = i));
-    const T_DANCE = 56.74; // „dancin’” (L13)
-    const T_HEAVY = 57.741; // „heavy”
-    const T_BEAT = 58.16; // „beat”
+    const T_DANCE = MM.dachyTaniec; // „dancin’” (L13)
+    const T_HEAVY = MM.ciezki; // „heavy” (taniec kota)
+    const T_BEAT = MM.beat; // „beat” (taniec kota)
     const focus = new THREE.Vector3();
     {
       const xs = [...used].map((bd) => bd.g.position.x);
@@ -796,7 +808,6 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     }
     out.napisDachy = {
       groups: [],
-      window: [letters[0].tUp - 1, T_BEAT + 2.5],
       focus,
       update(st, b, G) {
         for (const L of letters) {

@@ -61,7 +61,7 @@ function load() {
   document.body.classList.remove('home', 'show-settings', 'show-help');
   document.body.classList.toggle('song-pure', anim.id.includes('pure'));
   document.body.classList.toggle('song-fix', anim.id.includes('fixthat'));
-  current = mountAnimation(container, anim.mod, { guiContainer: $('settings') });
+  current = mountAnimation(container, anim.mod, { guiContainer: $('settings'), rebuild });
   currentId = anim.id;
   addCaptureFolder(current.gui);
   current.gui.foldersRecursive().forEach((f) => f.close()); // ⚙: wszystkie grupy domyślnie zwinięte
@@ -70,6 +70,24 @@ function load() {
   window.__stage = current; // używane przez scripts/snap.mjs i render.mjs
   window.__meta = anim.mod.meta ?? {}; // np. meta.audio dla scripts/render.mjs
   document.title = `${anim.title}`;
+}
+
+/**
+ * Przebudowa teledysku w tej samej chwili (np. po przesunięciu momentu na osi czasu – src/core/os.js): ten sam czas,
+ * pauza, oś czasu, wolna kamera i dźwięk; oś czasu sama pamięta swój stan i historię cofania.
+ */
+function rebuild() {
+  if (!current) return;
+  const i = current.instance;
+  const keep = { t: current.getTime(), paused: current.paused, directing: i.directing, freeCam: i.freeCam, audio: i.audio?.enabled };
+  load();
+  if (!current) return;
+  const n = current.instance;
+  if ('directing' in n) n.directing = !!keep.directing;
+  if ('freeCam' in n) n.freeCam = !!keep.freeCam;
+  if (n.audio && keep.audio != null) n.audio.enabled = keep.audio;
+  current.seek(keep.t);
+  current.paused = keep.paused;
 }
 
 /** ⚙ → „Zrzut i nagranie” (to samo co S i R) */

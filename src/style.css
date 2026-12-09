@@ -125,3 +125,11 @@ body.os-on #os { display: block; }
 .os-key.alt { box-shadow: 0 0 0 2px var(--c); }
 .os-edge { position: absolute; left: -2px; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
 .os-lane[data-id=sceny] .os-seg { cursor: grab; }
+.os-moment { height: 30px; }
+.os-mom { position: absolute; top: 1px; height: 13px; width: 7px; margin-left: -3.5px; cursor: ew-resize; font-weight: normal; }
+.os-mom::before { content: ''; position: absolute; left: 2.5px; top: 0; bottom: 0; width: 2px; background: #b8e986; }
+.os-mom.r1 { top: 15px; }
+.os-mom.sel::before { background: #fff; box-shadow: 0 0 0 1px #fff; }
+.os-mom-l { position: absolute; top: 1px; height: 13px; padding-left: 5px; overflow: hidden; white-space: nowrap;
+  font-style: normal; font-size: 10px; line-height: 13px; color: #cfe8b0; pointer-events: none; }
+.os-mom-l.r1 { top: 15px; }

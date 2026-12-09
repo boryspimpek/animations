@@ -10,11 +10,11 @@ import { createClub, KLUB } from '../teledyski/fix-that/klub.js';
 import { MOVES, poseAt, screenAt } from '../teledyski/fix-that/ruchy.js';
 import { SONG, BEATS, LINES, PIANO_NOTES, BRASS, beatPos, nearestBeat, beatIndex, markers, vocal, wordAt, wordTime, createAudioSync } from '../teledyski/fix-that/muzyka.js';
 import { buildCues, createTitles } from '../teledyski/fix-that/napisy.js';
-import { createZapalniczka } from '../teledyski/fix-that/sceny/zapalniczka.js';
-import { createMaszyna } from '../teledyski/fix-that/sceny/maszyna.js';
+import { createZapalniczka, MOMENTY as M_ZAP } from '../teledyski/fix-that/sceny/zapalniczka.js';
+import { createMaszyna, MOMENTY as M_MASZ } from '../teledyski/fix-that/sceny/maszyna.js';
 import { createDirector } from '../core/rezyser.js';
 import { createTimeline } from '../core/os.js';
-import { createScenes, defineScene } from '../core/sceny.js';
+import { createScenes, defineScene, momentsOf } from '../core/sceny.js';
 import os from '../teledyski/fix-that/dane/os.json';
 import osOryginal from '../teledyski/fix-that/dane/oryginal/os.json';
 import { asset } from '../core/tryb.js';
@@ -34,7 +34,10 @@ const D = KLUB.diva;
 const SH = KLUB.stageH;
 
 // Intro: pianino gra solo do ok. 5,5 s (wtedy wchodzi zespół), śpiew od 12,0 s. Przejazd kamery jest w ujęciach reżysera.
-const LIGHTS_ON = 9.288; // [s] reflektory trafiają w scenę (na beacie)
+// Momenty klubu (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
+const M_KLUB = {
+  swiatla: { t: 9.288, label: 'światła' }, // reflektory trafiają w scenę (na beacie)
+};
 const MOC = { normal: 'normal', mocno: 'mocno', bardzo: 'bardzo mocno' };
 
 export default function setup(ctx) {
@@ -67,6 +70,10 @@ export default function setup(ctx) {
   const club = createClub(THREE, { scene, renderer, pianoNotes: PIANO_NOTES, beatPos, brass: BRASS, beats: BEATS });
   // ------------------------------------------------------------ oś czasu (🎬): kamera, moc dęciaków, ruchy diwy
   const timeline = createTimeline(ctx, { utwor: 'fix-that', dane: os, oryginal: osOryginal, song: { BEATS, LINES, nearestBeat, beatIndex }, duration: SONG });
+  // momenty: klub i sceny pełnoekranowe (przesunięcie momentu przebudowuje teledysk w tej samej chwili)
+  const M = timeline.moments([...momentsOf('klub', M_KLUB, null), ...momentsOf('zapalniczka', M_ZAP), ...momentsOf('maszyna', M_MASZ)]);
+  const LIGHTS_ON = M['klub.swiatla'];
+  const sceneMoments = (id) => Object.fromEntries(Object.keys(M).filter((k) => k.startsWith(`${id}.`)).map((k) => [k.slice(id.length + 1), M[k]]));
   // moc dęciaków: od znacznika do następnego (przed pierwszym normal); 1 / 2 / 3 wstawia
   const brassMarks = (tr) => club.dety.setMarks(tr.marks.map((m) => ({ t: m.t, moc: m.wartosc })));
   const brass = timeline.stateTrack({
@@ -116,10 +123,11 @@ export default function setup(ctx) {
     duration: SONG,
     wylacz: () => !params.sceny,
     shots: () => director.shots,
+    momenty: () => timeline.track('momenty')?.marks ?? [],
     sceny: [
       defineScene({ id: 'klub', label: 'klub', stala: true, build: () => ({ render: () => pipe.render() }) }),
-      defineScene({ id: 'zapalniczka', label: 'zapalniczka', build: () => withGrain('zapalniczka', createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS })) }),
-      defineScene({ id: 'maszyna', label: 'maszyna', build: () => withGrain('maszyna', createMaszyna(THREE, { renderer, LINES, wordTime })) }),
+      defineScene({ id: 'zapalniczka', label: 'zapalniczka', build: () => withGrain('zapalniczka', createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, momenty: sceneMoments('zapalniczka') })) }),
+      defineScene({ id: 'maszyna', label: 'maszyna', build: () => withGrain('maszyna', createMaszyna(THREE, { renderer, LINES, wordTime, momenty: sceneMoments('maszyna') })) }),
     ],
   });
 
@@ -127,7 +135,7 @@ export default function setup(ctx) {
   const director = createDirector(ctx, {
     timeline,
     scenes,
-    shots: os.kamera ?? [],
+    shots: timeline.dane.kamera ?? [],
     fallback: osOryginal.kamera ?? [],
     direct(pos, look, fov) {
       camera.position.copy(pos);

@@ -6,7 +6,7 @@
 import { SONG, beatPos, beatTime } from '../muzyka.js';
 import { makeTextTexture } from '../styl.js';
 
-export const DOOR = { label: 'Drzwi i koniec' }; // okno: gag.window
+export const DOOR = { label: 'Drzwi i koniec' };
 
 const smooth = (v) => {
   const u = Math.min(1, Math.max(0, v));
@@ -194,7 +194,6 @@ export function createDoor(THREE, kit, { stop, heroX, heroSteps, STEP, view, sta
 
   return {
     groups: [door, pool, shaft, label],
-    window: [T_RISE - 1.5, SONG],
     focus: new THREE.Vector3(X, 1.2, ZD + 0.5),
     x: X,
     ZD,

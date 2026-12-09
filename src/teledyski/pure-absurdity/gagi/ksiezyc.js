@@ -11,7 +11,7 @@ const BEAT = BEAT_SEC;
 const STAR_LEN = 1.3;
 const START_ANGLE = Math.PI * 0.35;
 
-export const MOON = { label: 'Księżyc z cyrkla i spadająca gwiazda' }; // okno czasowe: gag.window (zależy od t0)
+export const MOON = { label: 'Księżyc z cyrkla i spadająca gwiazda' };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const easeOutBack = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
@@ -144,7 +144,6 @@ export function createMoon(THREE, kit, { view, t0 }) {
   return {
     groups: [],
     focus: null,
-    window: [T_IN - 1.5, T_STAR + STAR_LEN + 1.0],
     times: { draw0: T_DRAW0 },
     /** bohater zerka w górę na księżyc i na gwiazdę */
     hero: (st) => ({ look: kf(st, LOOK) }),

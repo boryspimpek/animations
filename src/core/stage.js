@@ -13,7 +13,7 @@ import GUI from 'lil-gui';
  * z pasami po bokach/u góry. Podgląd = nagranie WebM = zrzut PNG (te same proporcje i grubości linii).
  *   export default function setup(ctx) { ...; return { update(t, dt) {}, dispose() {} } }
  *
- * ctx = { THREE, scene, camera, renderer, controls, gui, container, size, clock }
+ * ctx = { THREE, scene, camera, renderer, controls, gui, container, size, clock, rebuild }
  *
  * Opcjonalnie instancja (to, co zwraca setup) podaje odtwarzaczowi (src/core/odtwarzacz.js):
  *   audio      – obiekt z `enabled` (createAudioSync) – przycisk 🔊
@@ -76,7 +76,8 @@ export function mountAnimation(container, mod, opts = {}) {
       time = Math.max(0, time + d);
     },
   };
-  const ctx = { THREE, scene, camera, renderer, controls, gui, container, size, clock };
+  // rebuild() – przebudowa animacji w tej samej chwili (main.js; np. po przesunięciu momentu na osi czasu)
+  const ctx = { THREE, scene, camera, renderer, controls, gui, container, size, clock, rebuild: () => setTimeout(() => opts.rebuild?.(), 0) };
 
   const canvas = renderer.domElement;
   container.classList.toggle('framed', !!frame);

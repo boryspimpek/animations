@@ -6,10 +6,14 @@
 // tuż przed "Two" (L2), kiedy zapala się neon.
 import { kf } from '../postac.js';
 import { makeTextTexture } from '../styl.js';
+import { momentValues } from '../../../core/sceny.js';
 
-const T_SPIN = 15.496; // „away” (L0) – instrukcja właśnie wylądowała (lot kartki w klip.js kończy się w tej chwili)
-const T_DETACH = 17.208; // „happens” (L1)
-const T_LAND = 18.87; // „day” (L1)
+// momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
+export const MOMENTY = {
+  obrot: { t: 15.496, label: 'strzałki ruszają' }, // „away” (L0) – instrukcja właśnie wylądowała (lot kartki w klip.js kończy się w tej chwili)
+  odrywa: { t: 17.208, label: 'THIS WAY się odrywa' }, // „happens” (L1)
+  wbija: { t: 18.87, label: 'strzałka się wbija' }, // „day” (L1)
+};
 
 const LABELS = ['THIS WAY', 'HOME', 'LOGIC', 'THAT WAY'];
 const HEIGHTS = [2.45, 2.1, 1.75, 1.4];
@@ -19,7 +23,7 @@ const ACC = 5; // przyspieszenie kręcenia [rad/s²]
 const DECAY = 1.6; // jak szybko zwalniają po oderwaniu THIS WAY
 
 /** Skumulowany obrót: 0 do "middle", potem przyspiesza do "Same", potem wygasa. */
-function spin(t) {
+function spinAt(t, T_SPIN, T_DETACH) {
   if (t <= T_SPIN) return 0;
   const tc = Math.min(t, T_DETACH) - T_SPIN;
   let s = 0.5 * ACC * tc * tc;
@@ -30,14 +34,13 @@ function spin(t) {
   return s;
 }
 
-export const SIGNPOST = {
-  label: 'Drogowskaz',
-  window: [11.2, T_LAND + 1.6],
-  times: { spin: T_SPIN, detach: T_DETACH, land: T_LAND },
-};
+export const SIGNPOST = { label: 'Drogowskaz' };
 
-/** x – gdzie stoi słup (domyślnie: bohater mija go, gdy strzałki ruszają) */
-export function createSignpost(THREE, kit, { heroX, x = heroX(T_SPIN) + 0.3 }) {
+/** x – gdzie stoi słup (domyślnie: bohater mija go, gdy strzałki ruszają); momenty – { obrot, odrywa, wbija } [s] */
+export function createSignpost(THREE, kit, { heroX, x, momenty = {} }) {
+  const { obrot: T_SPIN, odrywa: T_DETACH, wbija: T_LAND } = momentValues(MOMENTY, momenty);
+  const spin = (t) => spinAt(t, T_SPIN, T_DETACH);
+  x ??= heroX(T_SPIN) + 0.3;
   const landX = heroX(T_LAND) + 1.7; // strzałka wbija się przed bohaterem
   const z = 0.95;
   const geos = [];

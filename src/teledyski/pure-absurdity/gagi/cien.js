@@ -13,7 +13,7 @@ import { createHero, kf } from '../postac.js';
 
 const BEAT = BEAT_SEC;
 
-export const SHADOW_DANCE = { label: 'Tańczący cień' }; // okno czasowe: gag.window (zależy od t0)
+export const SHADOW_DANCE = { label: 'Tańczący cień' };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (v) => {
@@ -119,7 +119,6 @@ export function createShadowDance(THREE, kit, { heroX, lampX, t0, danceBeats = 8
   return {
     groups: [lamp, poolY, poolC, flat],
     lampX: LX,
-    window: [T_CORAL - 1.5, T_BACK + 1.5],
     focus: new THREE.Vector3(LX, 1.4, 0.4),
     /** żarówka tej latarni w świecie (do cienia bohatera) */
     bulbWorld(target) {

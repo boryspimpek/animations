@@ -8,7 +8,7 @@ import { makeNeonTexture } from '../styl.js';
 const CHARS = ['2', '+', '2', '=', '5'];
 const FLY = 1.15; // czas lotu jednej deski [s]
 
-export const BRIDGE = { label: 'Most z neonu' }; // okno: gag.window
+export const BRIDGE = { label: 'Most z neonu' };
 
 const smooth = (v) => {
   const u = Math.min(1, Math.max(0, v));
@@ -68,7 +68,6 @@ export function createBridge(THREE, kit, { gap, neon, heroX, t0 }) {
 
   return {
     groups: planks.map((p) => p.g),
-    window: [T_START[0] - 1.0, T_LAND[N - 1] + 1.5],
     focus: new THREE.Vector3((gap.x0 + gap.x1) / 2, 0.5, Z),
     /** czy w punkcie x jest już deska (do cienia bohatera) */
     covers(st, x) {

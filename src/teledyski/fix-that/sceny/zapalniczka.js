@@ -18,7 +18,13 @@ const lerp = (a, b, k) => a + (b - a) * k;
 /** sprężynka: 0 → 1 z przestrzeleniem */
 const spring = (x, f = 18, d = 6) => (x <= 0 ? 0 : 1 - Math.exp(-x * d) * Math.cos(x * f));
 
-export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li = 2 }) {
+// Momenty sceny (pas „⏱ momenty” na osi czasu; tu domyślne sekundy). Dla porównania: tabliczka HOT wyskakuje 21,97 ·
+// beaty: 22,18 / 22,57 / 22,965 / 23,38 / 23,80 / 24,24 · „hot” 24,94
+export const MOMENTY = {
+  dotyk: { t: 22.965, label: 'dotyk płomienia' }, // palec w płomieniu (na beacie); wcześniej niż ~22,9 nie zdąży kiwnąć nad tabliczką
+};
+
+export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li = 2, momenty = {} }) {
   const W = (l, w) => wordTime(l, w).start;
   const L2 = LINES[li];
   const L3 = LINES[li + 1];
@@ -30,20 +36,15 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   T.light = T.flame + 0.35; // płomień dotyka cygara – żarzy się
   T.putDown = T.flame + 0.7;
   T.sign = W(li + 1, 'yet');
-  // ================= AKCJA – czasy w sekundach, jak w odtwarzaczu =================
-  // Dla porównania: tabliczka HOT wyskakuje 21,97 · beaty: 22,18 / 22,57 / 22,965 / 23,38 / 23,80 / 24,24 · „hot” 24,94
-  const AKCJA = {
-    dotyk: 22.965, // palec w płomieniu (na beacie); wcześniej niż ~22,9 nie zdąży kiwnąć nad tabliczką
-  };
-  // od dotyku akcja idzie po beatach: sięga beat wcześniej, wyskok i lądowanie zaraz po dotyku, potem macha do końca sceny
-  T.touch = AKCJA.dotyk;
+  // od dotyku (moment) akcja idzie po beatach: sięga beat wcześniej, wyskok i lądowanie zaraz po dotyku, potem macha do końca sceny
+  T.touch = momenty.dotyk ?? MOMENTY.dotyk.t;
   T.reach = BEATS.filter((b) => b < T.touch - 0.3).pop();
   T.read = Math.max(T.sign + 0.2, Math.min(W(li + 1, 'explaining'), T.reach - 0.35)); // kiwa głową nad tabliczką, zanim sięgnie
   T.land = BEATS.find((b) => b > T.touch + 0.75);
   T.launch = T.land - 0.5;
   T.end = W(li + 1, 'hot') + 0.75; // kadr trzymany chwilę po końcu wersu
   T.wave = T.land + 0.25; // łapka w górze – macha nią, żeby ostygła (do końca sceny)
-  if (T.reach < T.sign + 0.45) console.warn('zapalniczka – AKCJA.dotyk za wcześnie: nie zdąży przeczytać tabliczki', T);
+  if (T.reach < T.sign + 0.45) console.warn('zapalniczka – moment „dotyk” za wcześnie: nie zdąży przeczytać tabliczki', T);
   // Kamera: ujęcia reżysera na osi czasu (pas „kamera”, ujęcia sceny „zapalniczka” w dane/os.json); tu tylko podskok
   // kadru przy wystrzale (view). Blok sceny (od–do) – pas „sceny”; przesłona otwiera się i zamyka na jego krańcach.
 
