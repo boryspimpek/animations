@@ -1,0 +1,19 @@
+{
+  "obraz": {
+    "raster": 0,
+    "oczko": 2
+  },
+  "robot": {
+    "gesty": 1.5,
+    "gniew": "#fa0000"
+  },
+  "widownia": {
+    "smiech": 0.21,
+    "ryk": 0.5
+  },
+  "klub": {
+    "snop": 0.08,
+    "kurzWielkosc": 0.2,
+    "widownia": 0.15
+  }
+}

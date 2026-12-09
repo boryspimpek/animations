@@ -34,13 +34,15 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
     „↔ całość” wraca; widok idzie za czasem (gdy „teraz” wyjdzie poza widok, przeskakuje), przeżywa przebudowę (`widoki`).
   - Ścieżka stanu: `stateTrack({ id, label, values, start, keys, extra, colors, choice, insertKey, onChange })` → `at(t)` =
     { value, prev, mark }; znacznik { t, wartosc, …extra } obowiązuje do następnego; to samo w tym miejscu drugi raz = usunięcie.
-  - Momenty: `timeline.moments([{ key, label, t, scena? }])` → { klucz: sekundy }; stały zestaw z kodu (✕ / Delete = wartość
-    z kodu, podpowiedź pokazuje wartość z kodu), sekcja `momenty`. Po puszczeniu przesuniętego momentu – `ctx.rebuild`.
+  - Momenty: `timeline.moments([{ key, label, t, scena? }])` → { klucz: sekundy }; stały zestaw z kodu (✕ / Delete = czas
+    z początku sesji – `/__sesja`, podpowiedź go pokazuje, gdy moment jest gdzie indziej), sekcja `momenty`. Po puszczeniu przesuniętego momentu – `ctx.rebuild`.
     Pas w jednym rzędzie: kreska w kolorze gagu / sceny (początek klucza), napis tylko gdy mieści się do następnego
     momentu (zaznaczony – w całości); przy gęstych momentach – powiększenie.
   - Jedna historia (Ctrl+Z), Delete usuwa zaznaczony znacznik, klik = zaznacz + skocz, przeciąganie dociąga do beatu
     (Shift – bez), inspektor (czas, pola, ◀ beat ▶). Stan i historia przeżywają przebudowę (`pamiec`).
-  - „zamroź obecną” → `dane/oryginal/os.json` (tylko gdy użytkownik chce), „przywróć zamrożoną” (można cofnąć).
+  - Dwie warstwy dla użytkownika (09.12): bieżąca (zapis od razu) i zamrożona = kopia zapasowa. „↺ początek sesji” – oś
+    z chwili uruchomienia `npm run dev` (serwer zapamiętuje przy starcie, GET `/__sesja/<utwor>/os.json`), „przywróć
+    zamrożoną”, „zamroź obecną” → `dane/oryginal/os.json` (tylko gdy użytkownik chce); przywrócenia można cofnąć. Tylko autor.
 - `sceny.js` – `createScenes(ctx, { timeline, sceny: [defineScene({ id, label, stala?, build })], shots, momenty, wylacz,
   duration })`; scena z `build()` → `{ update(t, blok)?, render(), view(pos, look, fov, t)?, resize?, dispose? }`.
   Pas „🎞 sceny”: znaczniki { t, wartosc: id, wejscie? }, blok trwa do następnego, przed pierwszym – pierwsza scena.
@@ -50,19 +52,23 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   `momentsOf(id, MOMENTY)` / `momentValues(MOMENTY, over)` – momenty modułu (`MOMENTY = { nazwa: { t, label } }`).
 - `rezyser.js` – `createDirector(ctx, { timeline, scenes, shots, fallback, direct })`: jedyna kamera teledysku. Ujęcia
   { t, pos, look, fov, move, scena? } łączone krzywą PCHIP (move: smooth / stop / cut), liczone tylko z ujęć widocznej
-  sceny. Pauza → myszka → K zapisuje ujęcie (z wejściem wybranym na pasku osi: „wejście (K)”), „⟲ nadpisz widokiem”, suwak fov.
-  Na pasie ujęcie = blok do następnego ujęcia: podpis „wejście · obiektyw”, krawędź wg wejścia (cięcie – ostra czerwona,
-  płynnie – blok wyłania się z poprzedniego, zatrzymaj – podwójna żółta), dolny pasek w kolorze sceny. Scena z własną kamerą przejmuje widok w `view`.
+  sceny. Pauza → myszka → K zapisuje kadr (rodzaj z paska osi: „K dodaje” – przejazd / przejazd, hamuje / nowe ujęcie
+  (cięcie)), „⟲ nadpisz widokiem”, suwak fov. Pas kamery w języku filmowym (09.12, użytkownik: stare klocki „wejścia”
+  były nieintuicyjne): UJĘCIE = blok od cięcia do cięcia (czerwona krawędź), KADRY = romby w środku (czerwony – początek
+  ujęcia, biały – przejazd, żółty – hamuje), odcinek między rombami podpisany tym, co kamera wtedy robi; po ostatnim
+  kadrze do cięcia – „stoi” (ujęcie z jednym kadrem: „stoi · obiektyw · scena”). Klika się i przeciąga romby. Dolny pasek
+  w kolorze sceny. Dane bez zmian (ujęcia z pliku = kadry, move cut = początek ujęcia). Scena z własną kamerą przejmuje widok w `view`.
   Pozycje w świecie – użytkownik nie chce przypinania ujęć do gagów.
 - `ustawienia.js` – `createSettings(ctx, { utwor, dane, oryginal })` → `{ folder, set, saved, fileFolder, dispose }`.
   `folder(id, nazwa, cel, { klucz: { label, min, max, step, options, kolor, przebuduj, onChange } }, { parent, onChange,
   zastosowane })` – folder w ⚙ (klucz może być ścieżką `'params.mgla'`), wartość z kodu = to, co jest w celu przy deklaracji,
-  na końcu folderu „↺ z kodu”. Plik: `{ <id folderu>: { <klucz>: wartość } }`, kolory jako #rrggbb. `przebuduj` – zmiana
+  plik trzyma tylko różnice od kodu (przycisków „z kodu” nie ma – użytkownik ich nie chce, kod to stara propozycja). Plik: `{ <id folderu>: { <klucz>: wartość } }`, kolory jako #rrggbb. `przebuduj` – zmiana
   przebudowuje teledysk po puszczeniu. `saved(id)` – wartości z pliku przed budową sceny (np. kolory, potem `zastosowane: true`).
-  `fileFolder()` – „Plik ustawień” na końcu ⚙: ↺ wszystko z kodu, przywróć zamrożone, zamroź obecne (tylko autor).
+  `fileFolder()` – „Plik ustawień” na końcu ⚙ (tylko autor): ↺ początek sesji (`/__sesja/<utwor>/ustawienia.json`),
+  przywróć zamrożone, zamroź obecne.
   Parametry z adresu (`?szkic=0`) wygrywają z plikiem i się nie zapisują.
 - `przejscia.js` (cięcie, mrugnięcie), `tryb.js` (`AUTOR`, `asset()`), `odtwarzacz.js` (dolny pasek), nagrywanie i zrzuty.
-- Zapis: jeden endpoint POST `/__dane/<utwor>/<plik>` (vite.config.js, biała lista `PLIKI`), bez przeładowania strony.
+- Zapis: jeden endpoint POST `/__dane/<utwor>/<plik>` (vite.config.js, biała lista `PLIKI`), bez przeładowania strony; GET `/__sesja/<utwor>/<plik>` – os.json / ustawienia.json z chwili startu serwera.
 
 ## Nowy teledysk
 1. Użytkownik wrzuca do `piosenki/<utwor>/` mp3 i timingi z edytora (`*_timings.json`: duration, beats, lines ze słowami).
@@ -83,8 +89,8 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   (billing, 07.12) – workflow `.github/workflows/pages.yml` tylko ręczny, na później.
   `base: '/animations/'` tylko przy build/preview (vite.config.js).
 - Autor vs widz (`AUTOR` w `src/core/tryb.js` = `import.meta.env.DEV`): w `npm run dev` oś czasu i ustawienia zapisują do
-  `dane/*.json`; na stronie widz może edytować, ale nic się nie zapisuje (bez localStorage), brak „zamroź”, w ⚙ jest
-  „↺ wróć do oryginału” (przeładowanie = wersja autora).
+  `dane/*.json`; na stronie widz może edytować, ale nic się nie zapisuje (bez localStorage), brak przycisków sesji
+  i zamrożonej wersji, w ⚙ jest „↺ wróć do oryginału” (przeładowanie = wersja autora = jego „początek sesji”).
 - `npm run dev` – serwer Vite (http://localhost:5173), hot reload po zapisie pliku.
 - `npm run build` – sprawdzenie, czy wszystko się kompiluje; `npm run preview` – zbudowana strona (http://localhost:4173/animations/).
 
@@ -341,6 +347,35 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu. Sceny: klub (stała), zapalni
 - `scena.js` – `toonify` i mikrofon węglowy (pierścień na wysokości maskownicy, nie zasłania ekranu).
 - Adres: `#21-fixthat-teledysk?ruch=jazz&diwa=0&muzyka=0&napisy=0&sceny=0`.
 
+## Teledysk „Roast” – robot-komik (src/teledyski/roast/, animacja `31-roast-teledysk`)
+Mówiony stand-up (nie piosenka): AI roastuje ludzkość ze sceny klubu komediowego. Robot to osobny bohater, nie diwa z Fix That.
+Materiały w `piosenki/roast/`: `roast.mp3` (głos + podłożone śmiechy, 91,2 s), `vocal_timings.json` (timingi samego głosu,
+88,07 s – czasy słów się zgadzają; w `dane/timings.json` duration = 91,187, żeby grał ostatni śmiech), `vocal_vocals.wav`
+(sam głos), `lol.mp3` (same śmiechy – tylko do wstępnego ustawienia ścieżki widowni), `text.txt` (z adnotacjami [angry], [chuckling]), `robot-standup.html` – prototyp użytkownika zrobiony na szybko,
+z którego przeniesiono scenę. Beaty wykryte automatycznie – przy mowie prawie nieużywane. Słowa oznaczone `check` zostają.
+- `muzyka.js` – słowa, `vocal(t)` z `dane/wokal.json`.
+- Śmiech widowni jak dęciaki w Fix That, ale BEZ zależności od nagrania (użytkownik tak chce): ścieżka stanu „😂 widownia”
+  (`widownia` w `dane/os.json`, znaczniki { t, wartosc: cisza | smiech | ryk }, przed pierwszym cisza, klawisze 1/2/3).
+  Cisza – spokój (wypełnia miejsca bez śmiechu), śmiech, ryk – podskoki, drgawki, „HA!”; przy ryku więcej i większych
+  napisów, część sali wstaje. `publicznosc.js` – `createCrowd` (tworzy teledysk, `setMarks`), `power(t)` = siła poziomu
+  z płynnym narastaniem / uspokajaniem (⚙ „Widownia”). Pierwszą wersję znaczników wpisał `python scripts/smiech.py
+  --utwor roast` z `lol.mp3` (tylko gdy ścieżki nie ma; `--nadpisz` zastępuje ręczną pracę) – dalej ustawia użytkownik.
+- `przedstawienie.js` – przebieg występu liczony z tekstu i śmiechu: mówi (linijka), puenta (po linijce śmiech > `SHOW.puenta`,
+  zanim padnie następna), przejazd w przerwie ≥ `SHOW.przerwa` (miejsca z ziarnem), śmiech robota, momenty: wjazd, gniew,
+  I'm kidding, chichot. Ustawienia w ⚙ „Występ”.
+- `robot.js` – robot na kuli z prototypu; poza = średnia celów z ostatnich chwil (bez stanu), twarz na ekranie-canvasie
+  (neutral / smug / happy / angry), usta z `vocal(t)`.
+- `widownia.js` – widownia (InstancedMesh + kontur), ruch z `crowd.power(t)`.
+- `dymki.js` – nakładka po łańcuchu obrazu (ortogonalna kamera w pikselach kadru): dymek z bieżącą linijką nad głową robota
+  (słowa pojawiają się, gdy padają; puenta – żółty) i „HA!” nad widzami przy śmiechu; zamiast dymków HTML z prototypu.
+- `obraz.js` – render → poświata → raster komiksowy → wyjście. `wspolne.js` – toon, kontur-skorupa, `rng`/`hash` (ziarno).
+- `sceny/klub.js` – scena stała „klub”: ściana z neonami Stand-up / ROBO, kurtyny, rampa, reflektor ze snopem za robotem.
+  Kurz: drobinki stoją w całej sali i powoli się unoszą (shader, z t), widać tylko te w snopie – snop idzie za robotem,
+  kurz zostaje; ⚙ Klub → kurz: ilość (0 = bez) / wielkość / jasność.
+  Kamera w stożku światła (zbliżenia z przodu, widownia ze sceny) widziała całą jego „ścianę” – kadr zamglony; smuga
+  i kurz przygasają płynnie, gdy kamera w niego wchodzi (w `render()`, po reżyserze), suwak „snop z wnętrza” (0,15).
+  Kroje: systemowe zamienniki Bangers / Comic Neue / Pacifico (`FONT`).
+
 ## Render teledysku do MP4 (`scripts/render.mjs`)
 `npm run render` → `render/pure-teledysk-1080p30.mp4` (domyślnie `--id 11-pure-teledysk`, Fix That: `--id 21-fixthat-teledysk`; muzyka z `meta.audio` animacji) (cały utwór 71,6 s, ok. 2,5 min). Opcje: `--od 40 --do 45` (fragment),
 `--fps 60`, `--4k` (1080p przeskalowane lanczosem do 2160p – na YouTube; natywne 4K odchudziłoby linie GL, które mają zawsze 1 px),
@@ -392,4 +427,4 @@ Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalani
 
 ## Skróty w przeglądarce (lista też pod „?”)
 Spacja – odtwarzaj/pauza · ←/→ – 2 s (Shift 0,1 s) · Home · S – PNG · R – nagrywanie WebM (start/stop) · H – sam obraz ·
-Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – ujęcie kamery · przeciąganie momentów (przebudowa) · kółko – powiększ, Shift + kółko – przewiń · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · Delete · Ctrl+Z
+Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – kadr kamery · przeciąganie momentów (przebudowa) · kółko – powiększ, Shift + kółko – przewiń · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · 1/2/3 – moc widowni (Roast) · Delete · Ctrl+Z

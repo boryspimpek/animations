@@ -9,11 +9,13 @@
 // Ruch między ujęciami: monotoniczna krzywa Hermite'a (PCHIP) dla każdej współrzędnej – przechodzi dokładnie
 // przez ujęcia, prędkość jest ciągła, a kamera nie "przestrzeliwuje". Rodzaj wejścia w ujęcie (move):
 //   smooth – płynny przejazd (domyślnie), stop – kamera wyhamowuje w ujęciu, cut – ostre cięcie (skok).
+// Na pasie osi (język filmowy): UJĘCIE = blok od cięcia do cięcia, KADRY = romby w środku (zapisane „ujęcia” z pliku),
+// odcinek między kadrami = co kamera robi (przejazd / hamuje), po ostatnim kadrze do cięcia – stoi.
 //
 // Wspólny dla teledysków. Wywołania: pure-absurdity/klip.js, animations/21-fixthat-teledysk.js.
 
-export const MOVES = { smooth: 'płynnie', stop: 'zatrzymaj', cut: 'cięcie' };
-/** rodzaj wejścia nowych ujęć (wybór „wejście (K)” na pasku osi; przeżywa przebudowę teledysku) */
+export const MOVES = { smooth: 'przejazd', stop: 'przejazd, hamuje', cut: 'nowe ujęcie (cięcie)' };
+/** rodzaj nowych kadrów (wybór „K dodaje” na pasku osi; przeżywa przebudowę teledysku) */
 const wybor = { move: 'smooth' };
 
 /** Monotoniczna styczna PCHIP w punkcie k (0 na końcach, przy zmianie kierunku i przy "stop"). */
@@ -143,9 +145,15 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
       return s;
     },
     markColor: (m) => (m.scena && scenes ? scenes.colorOf(m.scena) : null),
-    fields: [{ key: 'move', label: 'wejście', options: MOVES }],
+    /** kadr m zaczyna nowe ujęcie (blok na pasie): cięcie albo inna scena niż poprzedni kadr */
+    startsShot: (m, prev) => m.move === 'cut' || sceneOf(m) !== sceneOf(prev),
+    /** podpis odcinka przed kadrem m (od poprzedniego kadru) */
+    segText: (m) => (m.move === 'stop' ? 'przejazd, hamuje' : 'przejazd'),
+    /** podpis ujęcia z jednym kadrem */
+    holdText: (m) => `stoi · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
+    fields: [{ key: 'move', label: 'kadr', options: MOVES }],
     choice: {
-      label: 'wejście (K)',
+      label: 'K dodaje',
       options: MOVES,
       get value() {
         return wybor.move;
@@ -154,12 +162,10 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
         wybor.move = v;
       },
     },
-    /** podpis bloku ujęcia na pasie (od ujęcia do następnego) */
-    blockText: (m) => `${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
     actions: [
       {
         label: '⟲ nadpisz widokiem',
-        title: 'bieżący widok kamery zamiast tego ujęcia (gdy stoisz w innej chwili – ujęcie przenosi się na nią)',
+        title: 'bieżący widok kamery zamiast tego kadru (gdy stoisz w innej chwili – kadr przenosi się na nią)',
         run(m) {
           const v = fromView(Math.abs(clock.time - m.t) < 0.05 ? m.t : clock.time, m.move);
           delete m.scena;
@@ -167,10 +173,10 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
         },
       },
     ],
-    text: (m) => `ujęcie · ${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
+    text: (m) => `kadr · ${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
     tools(el) {
       const lab = document.createElement('label');
-      lab.title = 'obiektyw bieżącego widoku (zapisuje się w ujęciu przy K)';
+      lab.title = 'obiektyw bieżącego widoku (zapisuje się w kadrze przy K)';
       lab.innerHTML = 'obiektyw <input type="range" min="12" max="75" step="0.5"><span></span>';
       const inp = lab.querySelector('input');
       const out = lab.querySelector('span');

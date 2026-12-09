@@ -125,13 +125,22 @@ body.os-on #os { display: block; }
 .os-beats i.bar { top: 0; background: rgba(255, 255, 255, .4); }
 .os-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ff4f6d; pointer-events: none; z-index: 3; }
 .os-key.alt { box-shadow: 0 0 0 2px var(--c); }
-/* pas kamery: ujęcie = blok; wejście – cięcie: ostra krawędź, płynnie: blok wyłania się z poprzedniego, zatrzymaj: podwójna krawędź */
-.os-shot { --c: #8cbeff; cursor: grab; }
-.os-shot.smooth { border-left: none; padding-left: 6px;
-  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--c) 40%, transparent) 18px); }
-.os-shot.stop { --c: #ffd166; border-left: 4px double var(--c); }
-.os-shot.cut { --c: #ff6a6a; border-left: 3px solid var(--c); }
-.os-shot.alt { box-shadow: inset 0 -3px 0 var(--s); }
+/* pas kamery: ujęcie = blok od cięcia (czerwona krawędź) do cięcia; kadry = romby; odcinki między nimi – co robi kamera */
+.os-ujecie { --c: #5d7fb0; border-left: 3px solid #ff6a6a; border-right: 3px solid rgba(12, 12, 18, .95); pointer-events: none; }
+.os-ujecie.cont { border-left: none; }
+.os-ujecie.alt { box-shadow: inset 0 -3px 0 var(--s); }
+.os-jazda { position: absolute; top: 2px; bottom: 2px; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; white-space: nowrap; font-style: normal; font-size: 10px; color: #e8eeff; pointer-events: none;
+  background: linear-gradient(#cfe0ff, #cfe0ff) center / calc(100% - 12px) 2px no-repeat; }
+.os-jazda.stop { background-image: linear-gradient(to right, #cfe0ff 70%, #ffd166); }
+.os-jazda.hold { background: none; color: #b9c4dd; justify-content: flex-start; padding-left: 9px; }
+.os-jazda span { padding: 0 4px; border-radius: 3px; background: #2f3f5c; line-height: 13px; }
+.os-jazda.hold span { background: none; }
+.os-kadr { position: absolute; top: 4px; width: 11px; height: 11px; margin-left: -5.5px; z-index: 2; cursor: grab;
+  background: #cfe0ff; border: 1px solid #10141e; box-sizing: border-box; transform: rotate(45deg); }
+.os-kadr.first { background: #ff6a6a; }
+.os-kadr.stop { background: #ffd166; }
+.os-kadr.sel { outline: 2px solid #fff; }
 .os-edge { position: absolute; left: -2px; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
 .os-lane[data-id=sceny] .os-seg { cursor: grab; }
 .os-mom { position: absolute; top: 1px; bottom: 1px; width: 7px; margin-left: -3.5px; cursor: ew-resize; font-weight: normal; }

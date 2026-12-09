@@ -7,7 +7,10 @@
 //   { "<id folderu>": { "<klucz>": wartość } }; przy starcie nadpisują cel i wywołują onChange.
 // przebuduj: true – zmiana przebudowuje teledysk w tej samej chwili (ctx.rebuild; np. kolory materiałów budowanych raz),
 // z panelu dopiero po puszczeniu suwaka / zamknięciu próbnika koloru.
-// Folder „Plik ustawień” (na końcu ⚙): ↺ wszystko z kodu, przywróć zamrożone, zamroź obecne (dane/oryginal/ustawienia.json).
+// Dwie warstwy dla użytkownika: bieżąca (zapis od razu) i zamrożona (kopia zapasowa, dane/oryginal/ustawienia.json).
+// Folder „Plik ustawień” (na końcu ⚙, tylko autor): ↺ początek sesji (stan pliku przy starcie npm run dev – z serwera,
+// GET /__sesja/…), przywróć zamrożone, zamroź obecne. Wartości z kodu zostają tylko w środku (plik trzyma różnice od nich);
+// przycisków „z kodu” nie ma – użytkownik ich nie chce (stara propozycja, nieaktualna).
 import { AUTOR } from './tryb.js';
 
 // stan na czas przebudowy teledysku (ta sama strona): klucz – utwór. Trzyma też wartości z kodu z pierwszej deklaracji
@@ -95,7 +98,7 @@ export function createSettings(ctx, { utwor, dane = {}, oryginal = null }) {
    * Folder ustawień. id – klucz w pliku; nazwa – tytuł folderu w ⚙; cel – obiekt z wartościami; defs – opis kluczy;
    * opcje: { parent (folder lil-gui), onChange(klucz, v) – po każdej zmianie,
    * zastosowane – teledysk sam wstawił wartości z pliku przed budową (saved(id)), bez onChange przy starcie }.
-   * Zwraca folder lil-gui (z przyciskiem „↺ z kodu” na końcu).
+   * Zwraca folder lil-gui.
    */
   function folder(id, nazwa, target, defs, { parent = gui, onChange = null, zastosowane = false } = {}) {
     const f = { id, target, defs, def: (code[id] ??= {}), ctrls: {}, onChange };
@@ -116,7 +119,6 @@ export function createSettings(ctx, { utwor, dane = {}, oryginal = null }) {
       if (d.przebuduj) c.onFinishChange(rebuildSoon);
       f.ctrls[key] = c;
     }
-    el.add({ kod: () => resetFolder(f) }, 'kod').name('↺ z kodu');
     folders.push(f);
     remember();
     // wartości z pliku działają od razu (efekt w scenie)
@@ -127,12 +129,7 @@ export function createSettings(ctx, { utwor, dane = {}, oryginal = null }) {
     return el;
   }
 
-  /** jeden folder z powrotem na wartości z kodu */
-  function resetFolder(f) {
-    for (const key of Object.keys(f.defs)) if (!same(getPath(f.target, key), f.def[key])) changed(f, key, f.def[key], { fromUi: false });
-  }
-
-  /** wszystkie wartości z danych d ({ id: { klucz } }, brak klucza = kod) */
+  /** wszystkie wartości z danych d (zawartość pliku: { id: { klucz } }; brak klucza = wartość z kodu) */
   function applyAll(d) {
     for (const f of folders)
       for (const [key, def] of Object.entries(f.defs)) {
@@ -151,9 +148,20 @@ export function createSettings(ctx, { utwor, dane = {}, oryginal = null }) {
     statusCtl?.updateDisplay();
   }
   function fileFolder() {
+    if (!AUTOR) return null; // widz: „↺ wróć do oryginału” (main.js) – wczytanie strony od nowa
     const el = gui.addFolder('Plik ustawień').close();
     const a = {
-      kod: () => confirm('Wrócić do wartości z kodu we wszystkich ustawieniach?') && applyAll({}),
+      sesja: async () => {
+        if (!confirm('Wrócić do ustawień z początku sesji (z chwili uruchomienia npm run dev)?')) return;
+        try {
+          const r = await fetch(`/__sesja/${utwor}/ustawienia.json`);
+          if (!r.ok) throw new Error(await r.text());
+          applyAll(await r.json());
+          status('początek sesji ✓');
+        } catch (e) {
+          status(`błąd: ${e.message}`);
+        }
+      },
       przywroc: () => frozen && confirm('Przywrócić zamrożone ustawienia?') && applyAll(structuredClone(frozen)),
       zamroz: async () => {
         if (!confirm('Zamrozić obecne ustawienia? Nadpisze poprzednie zamrożone (dane/oryginal/ustawienia.json).')) return;
@@ -167,12 +175,10 @@ export function createSettings(ctx, { utwor, dane = {}, oryginal = null }) {
         }
       },
     };
-    el.add(a, 'kod').name('↺ wszystko z kodu');
+    el.add(a, 'sesja').name('↺ początek sesji');
     el.add(a, 'przywroc').name('przywróć zamrożone');
-    if (AUTOR) {
-      el.add(a, 'zamroz').name('zamroź obecne');
-      statusCtl = el.add(st, 'stan').name('zapis').disable();
-    }
+    el.add(a, 'zamroz').name('zamroź obecne');
+    statusCtl = el.add(st, 'stan').name('zapis').disable();
     return el;
   }
 

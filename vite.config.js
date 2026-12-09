@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { writeFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 // Zapis z paneli w przeglądarce do plików projektu – jeden adres: POST /__dane/<utwor>/<plik>
@@ -8,7 +8,10 @@ import path from 'node:path';
 // i nie przeładowuje strony (inaczej każdy zapis resetowałby podgląd).
 //   os.json – oś czasu (ujęcia kamery, ścieżki stanu: src/core/os.js), oryginal/os.json – zamrożona wersja osi,
 //   ustawienia.json – ustawienia i kolory z ⚙ (src/core/ustawienia.js), oryginal/ustawienia.json – zamrożone
+// Początek sesji: przy starcie serwera (npm run dev) zapamiętuje os.json i ustawienia.json każdego teledysku;
+// GET /__sesja/<utwor>/<plik> oddaje je („↺ początek sesji” w ⚙ i na osi czasu – cofa wszystko z tej sesji).
 const PLIKI = ['os.json', 'oryginal/os.json', 'ustawienia.json', 'oryginal/ustawienia.json'];
+const SESJA = ['os.json', 'ustawienia.json'];
 const DANE = /\/src\/teledyski\/[\w-]+\/dane\/(.+)$/;
 
 function panelSaves() {
@@ -19,6 +22,23 @@ function panelSaves() {
       root = c.root;
     },
     configureServer(server) {
+      const sesja = new Map(); // 'utwor/plik' → tekst pliku przy starcie serwera
+      const td = path.join(root, 'src/teledyski');
+      for (const u of existsSync(td) ? readdirSync(td) : [])
+        for (const p of SESJA) {
+          const f = path.join(td, u, 'dane', p);
+          if (existsSync(f)) sesja.set(`${u}/${p}`, readFileSync(f, 'utf8'));
+        }
+      server.middlewares.use('/__sesja/', (req, res) => {
+        const key = decodeURIComponent(req.url.split('?')[0]).replace(/^\//, '');
+        const [u, p] = key.split('/');
+        if (req.method !== 'GET' || !/^[\w-]+$/.test(u ?? '') || !SESJA.includes(p)) {
+          res.statusCode = 400;
+          return res.end(`zły adres: ${req.url}`);
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.end(sesja.get(key) ?? '{}'); // pliku nie było przy starcie = pusty
+      });
       server.middlewares.use('/__dane/', (req, res) => {
         const [utwor, ...rest] = decodeURIComponent(req.url.split('?')[0]).replace(/^\//, '').split('/');
         const plik = rest.join('/');
