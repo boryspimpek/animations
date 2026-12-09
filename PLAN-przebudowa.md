@@ -68,8 +68,8 @@ export default defineScene({
   stare zostają w historii gita.
 
 ## Kolejność prac
-0. **Siatka bezpieczeństwa:** skrypt porównania klatek. Render zestawu klatek kontrolnych obu teledysków (co ok. 2 s
-   + chwile gagów) przed zmianą, potem po każdym etapie, i różnica pikseli.
+0. ✅ **Siatka bezpieczeństwa** (09.12): `npm run porownaj` (scripts/porownaj.mjs) – klatki kontrolne obu teledysków
+   co 1 s, różnica pikseli; tryb dokładny (SwiftShader, identycznie co do piksela) i `--szybko` (karta, z tolerancją).
 1. **Sprzątanie na obecnym kodzie** (obraz bez zmian, poza ruchem na dwójki):
    - czasy ze słów i numerów beatów zamrożone do sekund (ok. 45 miejsc w Pure: klip.js, gagi/napisy.js, neon, samolot,
      drogowskaz, kot-taniec; drzwi `stopBeat: 153`, `BEATS[154]`, arkusz „+9 beatów”);

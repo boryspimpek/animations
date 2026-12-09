@@ -311,6 +311,15 @@ samej chwili. H.264 High yuv420p BT.709, AAC 320k 48 kHz, faststart. Surowe piks
   (zapisy `/__*` są wtedy blokowane) – testuj tak, zamiast ruszać pliki użytkownika.
 - Programowy renderer jest wolny: przy ciężkich scenach używaj mniejszego `--size` i niewielu klatek.
 
+## Porównanie klatek przed i po zmianie (`scripts/porownaj.mjs`, siatka bezpieczeństwa przebudowy)
+`npm run porownaj -- wzorzec` – klatki kontrolne obu teledysków (co 1 s, 960×540) w dwóch trybach + zamrożona kopia
+`dane/*.json` w `.porownanie/` (ok. 5 min). `npm run porownaj` – dokładnie (SwiftShader, ok. 4 min, piksel w piksel),
+`--szybko` – na karcie (ok. 40 s; karta szumi kilkadziesiąt pikseli w Pure, tolerancja 0,05%). Różne klatki:
+`.porownanie/roznice/<id>-t<t>.png` (przed | po | czerwone = zmienione). Sprawdzanie podstawia zamrożone pliki `dane/`,
+więc zmiany użytkownika w panelach nie wyglądają jak błąd (`--dane-teraz` bierze obecne). Math.random ma stałe ziarno.
+Opcje: `--id`, `--co`, `--czasy 13.1,22.96`, `--prog`, `--tolerancja`. Wzorzec robić przed etapem, który ma nie zmieniać
+obrazu; po świadomej zmianie obrazu – nowy wzorzec. Etap zamyka sprawdzenie dokładne.
+
 ## Skille three.js
 W `.claude/skills/threejs-*` jest 11 skilli z github.com/cloudai-x/threejs-skills (commit 0e18186, MIT, pod three r186; projekt ma r187).
 Pominięte: react-three-fiber, asset-pipeline. Projekt używa `WebGLRenderer` – korzystaj z sekcji WebGL; sekcje WebGPU/TSL

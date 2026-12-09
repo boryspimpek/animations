@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "snap": "node scripts/snap.mjs",
     "render": "node scripts/render.mjs",
+    "porownaj": "node scripts/porownaj.mjs",
     "publikuj": "node scripts/publikuj.mjs"
   },
   "dependencies": {

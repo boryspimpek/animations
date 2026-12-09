@@ -2,6 +2,7 @@ node_modules
 dist
 *.webm
 .snapshots
+.porownanie
 render
 .claude/settings.local.json
 
