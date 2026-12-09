@@ -102,10 +102,12 @@ body.os-on #os { display: block; }
   font: inherit; padding: 1px 4px; text-align: right; }
 .os-hint { color: #777; }
 .os-lanes { position: relative; background: rgba(12, 12, 18, .88); border-radius: 6px; overflow: hidden; touch-action: none; }
-.os-lane { position: relative; height: 20px; border-bottom: 1px solid rgba(255, 255, 255, .06); cursor: pointer; }
-.os-label { position: absolute; left: 3px; top: 2px; z-index: 2; padding: 0 5px; line-height: 16px; border-radius: 3px;
-  color: #ddd; background: rgba(12, 12, 18, .82); pointer-events: none; font-weight: 600; }
-.os-label kbd { font: inherit; font-weight: normal; color: #999; }
+/* ścieżka w dwóch rzędach: nagłówek (.os-label) i pod nim bloki / znaczniki (.os-in) */
+.os-lane { position: relative; height: 33px; border-bottom: 1px solid rgba(255, 255, 255, .06); cursor: pointer; }
+.os-label { position: absolute; left: 6px; top: 0; height: 13px; line-height: 13px; font-size: 10px; color: #aaa;
+  pointer-events: none; font-weight: 600; white-space: nowrap; }
+.os-label kbd { font: inherit; font-weight: normal; color: #777; }
+.os-in { position: absolute; left: 0; right: 0; top: 13px; bottom: 0; }
 .os-seg { position: absolute; top: 2px; bottom: 2px; box-sizing: border-box; padding-left: 3px; overflow: hidden;
   white-space: nowrap; line-height: 16px; font-weight: normal; color: #fff;
   background: color-mix(in srgb, var(--c) 45%, transparent); border-left: 2px solid var(--c); }
@@ -114,7 +116,7 @@ body.os-on #os { display: block; }
 .os-key { position: absolute; top: 5px; width: 9px; height: 9px; margin-left: -4.5px; background: #8cbeff; transform: rotate(45deg); }
 .os-key.stop { background: #ffd166; }
 .os-key.cut { top: 2px; width: 3px; height: 15px; margin-left: -1.5px; background: #ff6a6a; transform: none; }
-.os-text { height: 16px; cursor: default; }
+.os-text { height: 29px; cursor: default; }
 .os-text i { position: absolute; top: 1px; bottom: 1px; box-sizing: border-box; padding-left: 3px; overflow: hidden; white-space: nowrap;
   font-style: normal; font-size: 10px; line-height: 14px; color: #999; background: rgba(255, 255, 255, .07); border-left: 1px solid #666; }
 .os-beats { height: 10px; }
@@ -123,13 +125,20 @@ body.os-on #os { display: block; }
 .os-beats i.bar { top: 0; background: rgba(255, 255, 255, .4); }
 .os-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ff4f6d; pointer-events: none; z-index: 3; }
 .os-key.alt { box-shadow: 0 0 0 2px var(--c); }
+/* pas kamery: ujęcie = blok; wejście – cięcie: ostra krawędź, płynnie: blok wyłania się z poprzedniego, zatrzymaj: podwójna krawędź */
+.os-shot { --c: #8cbeff; cursor: grab; }
+.os-shot.smooth { border-left: none; padding-left: 6px;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--c) 40%, transparent) 18px); }
+.os-shot.stop { --c: #ffd166; border-left: 4px double var(--c); }
+.os-shot.cut { --c: #ff6a6a; border-left: 3px solid var(--c); }
+.os-shot.alt { box-shadow: inset 0 -3px 0 var(--s); }
 .os-edge { position: absolute; left: -2px; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
 .os-lane[data-id=sceny] .os-seg { cursor: grab; }
-.os-moment { height: 30px; }
-.os-mom { position: absolute; top: 1px; height: 13px; width: 7px; margin-left: -3.5px; cursor: ew-resize; font-weight: normal; }
-.os-mom::before { content: ''; position: absolute; left: 2.5px; top: 0; bottom: 0; width: 2px; background: #b8e986; }
-.os-mom.r1 { top: 15px; }
+.os-mom { position: absolute; top: 1px; bottom: 1px; width: 7px; margin-left: -3.5px; cursor: ew-resize; font-weight: normal; }
+.os-mom::before { content: ''; position: absolute; left: 2.5px; top: 0; bottom: 0; width: 2px; background: var(--c, #b8e986); }
 .os-mom.sel::before { background: #fff; box-shadow: 0 0 0 1px #fff; }
-.os-mom-l { position: absolute; top: 1px; height: 13px; padding-left: 5px; overflow: hidden; white-space: nowrap;
-  font-style: normal; font-size: 10px; line-height: 13px; color: #cfe8b0; pointer-events: none; }
-.os-mom-l.r1 { top: 15px; }
+/* napis momentu: tylko gdy się mieści (max-width z os.js), zaznaczony – w całości na wierzchu */
+.os-mom-l { position: absolute; top: 1px; bottom: 1px; padding-left: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-style: normal; font-size: 10px; line-height: 18px; color: color-mix(in srgb, var(--c, #b8e986) 75%, #fff); pointer-events: none; }
+.os-mom-l.sel { z-index: 2; color: #fff; padding-right: 4px; background: rgba(12, 12, 18, .9); }
+.os-zoom { color: #999; font-size: 11px; }

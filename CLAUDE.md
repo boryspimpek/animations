@@ -29,11 +29,15 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   (`LINES`, `wordTime`, `wordAt`), `vocal(t)` (z `wokal.json`, bez niego – otwarcie ust ze słów), `markers()`, `createAudioSync`.
 - `os.js` – oś czasu nad odtwarzaczem (widoczna po „🎬 Reżyseruj”): `createTimeline(ctx, { utwor, dane, oryginal, song,
   duration })` → `{ stateTrack, moments, track(id), dane, visible, dispose, … }`. Pasy: sceny, kamera (rejestruje ją reżyser),
-  momenty, ścieżki stanu, tekst i beaty.
+  momenty, ścieżki stanu, tekst i beaty. Każda ścieżka w dwóch rzędach: nagłówek, pod nim bloki / znaczniki.
+  - Widok: kółko nad ścieżkami powiększa wokół kursora (najwyżej 2 s na całą szerokość), Shift + kółko przewija,
+    „↔ całość” wraca; widok idzie za czasem (gdy „teraz” wyjdzie poza widok, przeskakuje), przeżywa przebudowę (`widoki`).
   - Ścieżka stanu: `stateTrack({ id, label, values, start, keys, extra, colors, choice, insertKey, onChange })` → `at(t)` =
     { value, prev, mark }; znacznik { t, wartosc, …extra } obowiązuje do następnego; to samo w tym miejscu drugi raz = usunięcie.
   - Momenty: `timeline.moments([{ key, label, t, scena? }])` → { klucz: sekundy }; stały zestaw z kodu (✕ / Delete = wartość
     z kodu, podpowiedź pokazuje wartość z kodu), sekcja `momenty`. Po puszczeniu przesuniętego momentu – `ctx.rebuild`.
+    Pas w jednym rzędzie: kreska w kolorze gagu / sceny (początek klucza), napis tylko gdy mieści się do następnego
+    momentu (zaznaczony – w całości); przy gęstych momentach – powiększenie.
   - Jedna historia (Ctrl+Z), Delete usuwa zaznaczony znacznik, klik = zaznacz + skocz, przeciąganie dociąga do beatu
     (Shift – bez), inspektor (czas, pola, ◀ beat ▶). Stan i historia przeżywają przebudowę (`pamiec`).
   - „zamroź obecną” → `dane/oryginal/os.json` (tylko gdy użytkownik chce), „przywróć zamrożoną” (można cofnąć).
@@ -46,7 +50,9 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   `momentsOf(id, MOMENTY)` / `momentValues(MOMENTY, over)` – momenty modułu (`MOMENTY = { nazwa: { t, label } }`).
 - `rezyser.js` – `createDirector(ctx, { timeline, scenes, shots, fallback, direct })`: jedyna kamera teledysku. Ujęcia
   { t, pos, look, fov, move, scena? } łączone krzywą PCHIP (move: smooth / stop / cut), liczone tylko z ujęć widocznej
-  sceny. Pauza → myszka → K zapisuje ujęcie, „⟲ nadpisz widokiem”, suwak fov. Scena z własną kamerą przejmuje widok w `view`.
+  sceny. Pauza → myszka → K zapisuje ujęcie (z wejściem wybranym na pasku osi: „wejście (K)”), „⟲ nadpisz widokiem”, suwak fov.
+  Na pasie ujęcie = blok do następnego ujęcia: podpis „wejście · obiektyw”, krawędź wg wejścia (cięcie – ostra czerwona,
+  płynnie – blok wyłania się z poprzedniego, zatrzymaj – podwójna żółta), dolny pasek w kolorze sceny. Scena z własną kamerą przejmuje widok w `view`.
   Pozycje w świecie – użytkownik nie chce przypinania ujęć do gagów.
 - `ustawienia.js` – `createSettings(ctx, { utwor, dane, oryginal })` → `{ folder, set, saved, fileFolder, dispose }`.
   `folder(id, nazwa, cel, { klucz: { label, min, max, step, options, kolor, przebuduj, onChange } }, { parent, onChange,
@@ -386,4 +392,4 @@ Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalani
 
 ## Skróty w przeglądarce (lista też pod „?”)
 Spacja – odtwarzaj/pauza · ←/→ – 2 s (Shift 0,1 s) · Home · S – PNG · R – nagrywanie WebM (start/stop) · H – sam obraz ·
-Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – ujęcie kamery · przeciąganie momentów (przebudowa) · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · Delete · Ctrl+Z
+Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – ujęcie kamery · przeciąganie momentów (przebudowa) · kółko – powiększ, Shift + kółko – przewiń · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · Delete · Ctrl+Z

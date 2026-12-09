@@ -13,6 +13,8 @@
 // Wspólny dla teledysków. Wywołania: pure-absurdity/klip.js, animations/21-fixthat-teledysk.js.
 
 export const MOVES = { smooth: 'płynnie', stop: 'zatrzymaj', cut: 'cięcie' };
+/** rodzaj wejścia nowych ujęć (wybór „wejście (K)” na pasku osi; przeżywa przebudowę teledysku) */
+const wybor = { move: 'smooth' };
 
 /** Monotoniczna styczna PCHIP w punkcie k (0 na końcach, przy zmianie kierunku i przy "stop"). */
 function slope(ts, vs, k, flat) {
@@ -136,12 +138,24 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
     insert(t) {
       const i = all.findIndex((s) => Math.abs(s.t - t) < 0.05 && sceneOf(s) === scenes?.shown);
       if (i >= 0) return (all[i] = fromView(t, all[i].move));
-      const s = fromView(t);
+      const s = fromView(t, wybor.move);
       all.push(s);
       return s;
     },
     markColor: (m) => (m.scena && scenes ? scenes.colorOf(m.scena) : null),
     fields: [{ key: 'move', label: 'wejście', options: MOVES }],
+    choice: {
+      label: 'wejście (K)',
+      options: MOVES,
+      get value() {
+        return wybor.move;
+      },
+      set value(v) {
+        wybor.move = v;
+      },
+    },
+    /** podpis bloku ujęcia na pasie (od ujęcia do następnego) */
+    blockText: (m) => `${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
     actions: [
       {
         label: '⟲ nadpisz widokiem',

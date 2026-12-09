@@ -19,6 +19,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const NEAR = 0.05; // s – znacznik „w tym samym miejscu”
 // stan osi na czas przebudowy teledysku (ta sama strona): dane, historia cofania, zamrożona wersja – klucz: utwór
 const pamiec = new Map();
+// widok osi (powiększenie kółkiem myszy): { v0, span } w sekundach – klucz: utwór, przeżywa przebudowę
+const widoki = new Map();
+const MIN_SPAN = 2; // s – największe przybliżenie
+// kolory momentów wg gagu / sceny (początek klucza przed kropką)
+const MOM_COLORS = ['#b8e986', '#ffd166', '#8cbeff', '#ff8fa3', '#c3a6ff', '#7fe0d0', '#ffb37a', '#e8e8e8', '#f4a6ff', '#a6d1ff'];
 const PALETTE = ['#4a6aa0', '#c9963c', '#ff6a2a', '#5fa86a', '#9a6ad0', '#d05a8a', '#3fa0a8', '#a8a040', '#7a7a90'];
 
 /**
@@ -321,6 +326,8 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
       <div class="os-tools">
         <label title="wstawianie i przeciąganie dociąga do najbliższego beatu (przeciąganie z Shiftem – bez dociągania)"><input type="checkbox" data-o="snap"> na beat</label>
         <button data-a="undo" title="cofnij (Ctrl+Z)">↶ cofnij</button>
+        <button data-a="fit" title="cała piosenka (kółko myszy nad ścieżkami – powiększ, Shift + kółko – przewiń)">↔ całość</button>
+        <span class="os-zoom"></span>
         <span class="os-choices"></span>
         <span class="os-extra"></span>
         <span class="os-spacer"></span>
@@ -339,19 +346,62 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
     const extraEl = el.querySelector('.os-extra');
     el.querySelector('[data-o=snap]').checked = opts.snap;
     el.querySelector('[data-a=restore]').disabled = !frozen;
-    const pct = (t) => `${(Math.max(0, Math.min(duration, t)) / duration) * 100}%`;
+    const zoomEl = el.querySelector('.os-zoom');
+    // widok: okno [v0, v0 + span] s; pct – punkt (poza widokiem wypada za krawędź), pctC – kraniec bloku przycięty do
+    // widoku (napis bloku zaczętego przed widokiem zostaje w kadrze)
+    let { v0, span } = widoki.get(utwor) ?? { v0: 0, span: duration };
+    const pct = (t) => `${((t - v0) / span) * 100}%`;
+    const pctC = (t) => pct(Math.max(v0, Math.min(v0 + span, t)));
+    const inView = (a, b = a) => b >= v0 && a <= v0 + span;
 
-    // linijki tekstu i beaty (stałe)
+    // linijki tekstu i beaty
     const textLane = document.createElement('div');
     textLane.className = 'os-lane os-text';
-    textLane.innerHTML = `<span class="os-label">tekst</span>${LINES.map(
-      (l) => `<i style="left:${pct(l.start)};width:calc(${pct(l.end)} - ${pct(l.start)})" title="${esc(fmt(l.start))} · ${esc(l.text)}">${esc(l.text)}</i>`,
-    ).join('')}`;
     const beatLane = document.createElement('div');
     beatLane.className = 'os-lane os-beats';
-    beatLane.innerHTML = `<span class="os-label">beaty</span>${BEATS.filter((b) => b <= duration)
-      .map((b, i) => `<i class="${i % 4 === 0 ? 'bar' : ''}" style="left:${pct(b)}"></i>`)
-      .join('')}`;
+    function renderFixed() {
+      textLane.innerHTML = `<span class="os-label">tekst</span><div class="os-in">${LINES.filter((l) => inView(l.start, l.end))
+        .map((l) => `<i style="left:${pctC(l.start)};width:calc(${pctC(l.end)} - ${pctC(l.start)})" title="${esc(fmt(l.start))} · ${esc(l.text)}">${esc(l.text)}</i>`)
+        .join('')}</div>`;
+      beatLane.innerHTML = `<span class="os-label">beaty</span>${BEATS.map((b, i) => (b <= duration && inView(b) ? `<i class="${i % 4 === 0 ? 'bar' : ''}" style="left:${pct(b)}"></i>` : ''))
+        .join('')}`;
+    }
+    function renderAll() {
+      renderFixed();
+      tracks.forEach((x) => renderLane(x));
+      headEl.style.left = pct(clock.time);
+      const zoomed = span < duration - 1e-6;
+      zoomEl.textContent = zoomed ? `widok ${fmt(v0)}–${fmt(v0 + span)}` : '';
+      el.querySelector('[data-a=fit]').disabled = !zoomed;
+    }
+    /** nowy widok (przycięty do piosenki) */
+    function setView(a, s) {
+      s = Math.min(duration, Math.max(MIN_SPAN, s));
+      a = Math.min(duration - s, Math.max(0, a));
+      if (Math.abs(a - v0) < 1e-6 && Math.abs(s - span) < 1e-6) return;
+      v0 = a;
+      span = s;
+      widoki.set(utwor, { v0, span });
+      renderAll();
+    }
+    // kółko nad ścieżkami: powiększenie wokół kursora; Shift + kółko (albo przewijanie w bok) – przesuwanie widoku
+    lanesEl.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const r = lanesEl.getBoundingClientRect();
+        const horiz = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+        if (horiz) return setView(v0 + (e.shiftKey ? e.deltaY : e.deltaX) * 0.001 * span, span);
+        const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        const tc = v0 + fx * span;
+        const s = Math.min(duration, Math.max(MIN_SPAN, span * Math.exp(e.deltaY * 0.0015)));
+        setView(tc - fx * s, s);
+      },
+      { passive: false },
+    );
+    // napisy momentów zależą od szerokości w pikselach (też pierwsze pokazanie osi)
+    const ro = new ResizeObserver(() => renderAll());
+    ro.observe(lanesEl);
 
     function build() {
       lanesEl.querySelectorAll('.os-lane').forEach((l) => l.remove());
@@ -363,6 +413,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
         lanesEl.insertBefore(tr.lane, headEl);
         renderLane(tr);
       }
+      renderFixed();
       lanesEl.insertBefore(textLane, headEl);
       lanesEl.insertBefore(beatLane, headEl);
       // wybór wartości do wstawienia (np. ruch diwy na M) i narzędzia ścieżek (np. obiektyw kamery)
@@ -394,29 +445,53 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
       const lane = tr.lane;
       if (!lane) return;
       const hint = keyHint(tr);
-      let html = `<span class="os-label">${esc(tr.label)}${hint ? ` <kbd>${esc(hint)}</kbd>` : ''}</span>`;
+      // dwa rzędy: nagłówek ścieżki, pod nim bloki / znaczniki (.os-in)
+      let html = `<span class="os-label">${esc(tr.label)}${hint ? ` <kbd>${esc(hint)}</kbd>` : ''}</span><div class="os-in">`;
       const ms = tr.marks;
       if (tr.kind === 'stan') {
         const s0 = tr.startLabel();
         if (s0 != null && (!ms.length || ms[0].t > 0))
-          html += `<b class="os-seg start" style="left:0;width:${pct(ms[0]?.t ?? duration)};--c:${tr.startColor()}">${esc(s0)}</b>`;
+          if (inView(0, ms[0]?.t ?? duration))
+            html += `<b class="os-seg start" style="left:${pctC(0)};width:calc(${pctC(ms[0]?.t ?? duration)} - ${pctC(0)});--c:${tr.startColor()}">${esc(s0)}</b>`;
         ms.forEach((m, i) => {
           const t1 = ms[i + 1]?.t ?? duration;
+          if (!inView(m.t, t1)) return;
           const sel = selected?.m === m ? ' sel' : '';
-          const edge = tr.edges ? `<u class="os-edge" data-i="${i}" title="przeciągnij sam początek"></u>` : '';
-          html += `<b class="os-seg${sel}" data-i="${i}" style="left:${pct(m.t)};width:calc(${pct(t1)} - ${pct(m.t)});--c:${tr.colorOf(m.wartosc)}" title="${fmt(m.t)} · ${esc(tr.text(m))}">${edge}${esc(tr.text(m))}</b>`;
+          const edge = tr.edges && m.t >= v0 ? `<u class="os-edge" data-i="${i}" title="przeciągnij sam początek"></u>` : '';
+          html += `<b class="os-seg${sel}" data-i="${i}" style="left:${pctC(m.t)};width:calc(${pctC(t1)} - ${pctC(m.t)});--c:${tr.colorOf(m.wartosc)}" title="${fmt(m.t)} · ${esc(tr.text(m))}">${edge}${esc(tr.text(m))}</b>`;
         });
       } else if (tr.kind === 'moment') {
-        // dwa rzędy na zmianę; opis kończy się przed następnym momentem w swoim rzędzie (pełna nazwa w podpowiedzi)
+        // jeden rząd; napis tylko tam, gdzie mieści się do następnego momentu (zaznaczony – zawsze w całości,
+        // pełna nazwa też w podpowiedzi); kolor wg gagu / sceny (początek klucza)
         const order = ms.map((m, i) => i).sort((p, q) => ms[p].t - ms[q].t);
+        const groups = new Map();
+        for (const m of ms) {
+          const g = m.key.split('.')[0];
+          if (!groups.has(g)) groups.set(g, MOM_COLORS[groups.size % MOM_COLORS.length]);
+        }
+        const W = lanesEl.clientWidth;
         order.forEach((i, k) => {
           const m = ms[i];
+          if (!inView(m.t)) return;
           const sel = selected?.m === m ? ' sel' : '';
-          const row = k % 2;
-          const t2 = k + 2 < order.length ? ms[order[k + 2]].t : duration;
-          const tip = `${fmt(m.t)} · ${esc(tr.text(m))}`;
-          html += `<i class="os-mom-l r${row}" style="left:${pct(m.t)};width:calc(${pct(t2)} - ${pct(m.t)} - 4px)">${esc(m.label)}</i>`;
-          html += `<b class="os-mom r${row}${sel}" data-i="${i}" style="left:${pct(m.t)}" title="${tip}"></b>`;
+          const c = groups.get(m.key.split('.')[0]);
+          const tN = Math.min(v0 + span, k + 1 < order.length ? ms[order[k + 1]].t : duration);
+          const room = ((tN - m.t) / span) * W - 8;
+          if (sel || room >= 34)
+            html += `<i class="os-mom-l${sel}" style="left:${pct(m.t)};${sel ? '' : `max-width:${Math.floor(room)}px;`}--c:${c}">${esc(m.label)}</i>`;
+          html += `<b class="os-mom${sel}" data-i="${i}" style="left:${pct(m.t)};--c:${c}" title="${fmt(m.t)} · ${esc(tr.text(m))}"></b>`;
+        });
+      } else if (tr.kind === 'kamera') {
+        // ujęcie = blok do następnego ujęcia; kolor i lewa krawędź = rodzaj wejścia (cięcie / płynnie / zatrzymaj),
+        // dolny pasek w kolorze sceny, gdy ujęcie należy do innej sceny niż startowa
+        ms.forEach((m, i) => {
+          const t1 = ms[i + 1]?.t ?? duration;
+          if (!inView(m.t, t1)) return;
+          const sel = selected?.m === m ? ' sel' : '';
+          const c = tr.markColor?.(m);
+          const txt = tr.blockText?.(m) ?? '';
+          const cls = m.t >= v0 ? m.move ?? 'smooth' : 'smooth'; // blok zaczęty przed widokiem – bez krawędzi wejścia
+          html += `<b class="os-seg os-shot ${cls}${sel}${c ? ' alt' : ''}" data-i="${i}" style="left:${pctC(m.t)};width:calc(${pctC(t1)} - ${pctC(m.t)})${c ? `;--s:${c}` : ''}" title="${fmt(m.t)} · ${esc(tr.text?.(m) ?? '')}">${esc(txt)}</b>`;
         });
       } else {
         ms.forEach((m, i) => {
@@ -425,13 +500,13 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
           html += `<b class="os-key ${m.move ?? ''}${sel}${c ? ' alt' : ''}" data-i="${i}" style="left:${pct(m.t)}${c ? `;--c:${c}` : ''}" title="${fmt(m.t)} · ${esc(tr.text?.(m) ?? '')}"></b>`;
         });
       }
-      lane.innerHTML = html;
+      lane.innerHTML = html + '</div>';
     }
 
     function renderInspector() {
       if (!selected || !selected.tr.marks.includes(selected.m)) {
         selected = null;
-        insEl.innerHTML = `<span class="os-hint">Kliknij znacznik, żeby go edytować · przeciągnij, żeby przesunąć (Shift – bez dociągania) · klawisze ścieżek wstawiają znacznik w bieżącej chwili</span>`;
+        insEl.innerHTML = `<span class="os-hint">Kliknij znacznik, żeby go edytować · przeciągnij, żeby przesunąć (Shift – bez dociągania) · klawisze ścieżek wstawiają znacznik w bieżącej chwili · kółko – powiększ, Shift + kółko – przewiń</span>`;
         return;
       }
       const { tr, m } = selected;
@@ -451,7 +526,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
     // ---------------------------------------------------------------- myszka na ścieżkach
     const tAtX = (x) => {
       const r = lanesEl.getBoundingClientRect();
-      return (Math.min(r.width, Math.max(0, x - r.left)) / r.width) * duration;
+      return v0 + (Math.min(r.width, Math.max(0, x - r.left)) / r.width) * span;
     };
     let drag = null; // { tr, m, moved, before }
     lanesEl.addEventListener('pointerdown', (e) => {
@@ -515,6 +590,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.a === 'undo') undo();
+      else if (b.dataset.a === 'fit') setView(0, duration);
       else if (b.dataset.a === 'restore') restoreFrozen();
       else if (b.dataset.a === 'freeze') freeze();
       else if (selected) {
@@ -561,6 +637,8 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
     const tick = () => {
       raf = requestAnimationFrame(tick);
       if (!visible) return;
+      // widok idzie za czasem: gdy „teraz” wyjdzie poza widok (granie, przewijanie), widok przeskakuje (teraz na 10%)
+      if (!drag && (clock.time < v0 || clock.time > v0 + span)) setView(clock.time - 0.1 * span, span);
       head.style.left = pct(clock.time);
     };
     raf = requestAnimationFrame(tick);
@@ -575,6 +653,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
       status: (s) => (statusEl.textContent = s),
       dispose() {
         cancelAnimationFrame(raf);
+        ro.disconnect();
         el.remove();
       },
     };
