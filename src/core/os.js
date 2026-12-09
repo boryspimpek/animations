@@ -3,7 +3,8 @@
 //
 // Ścieżka = lista znaczników { t, … } (t – sekundy od początku utworu, zawsze w pliku). Rodzaje:
 //   stan   – „od chwili t obowiązuje wartość” (styl, moc dęciaków, ruch diwy); przed pierwszym znacznikiem – start;
-//   kamera – ujęcia reżysera (pozycja, punkt patrzenia, obiektyw, ruch) – src/core/rezyser.js.
+//   kamera – ujęcia reżysera (pozycja, punkt patrzenia, obiektyw, ruch) – src/core/rezyser.js;
+//   sceny  – ścieżka stanu w osobnej sekcji pliku (src/core/sceny.js): blok sceny = od znacznika do następnego.
 // Wspólne narzędzia: wstaw w bieżącej chwili (klawisz ścieżki; dociąganie do beatu przy wstawianiu), przeciągnij
 // (dociąga do beatu, z Shiftem bez dociągania), ◀ ▶ o beat, ✕ / Delete usuń, Ctrl+Z cofnij (jedna historia dla całej
 // osi), kliknięcie znacznika = skok do niego. Pod ścieżkami podgląd tekstu (linijki) i siatka beatów.
@@ -36,7 +37,9 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
   /**
    * Ścieżka ogólna. def: { id, label, keys: { kod klawisza: wartość }, get() → dane do pliku, set(dane),
    *   marks (tablica znaczników – ta sama, którą trzyma def), insert(t, wartość), fields: [{ key, label, options }],
-   *   actions: [{ label, title, run(m) }], draw(lane), onChange(), tools(el) }
+   *   actions: [{ label, title, run(m) }], draw(lane), onChange(), tools(el),
+   *   root – klucz w pliku zamiast stan.<id> (np. 'sceny'), markColor(m) – kolor obwódki znacznika,
+   *   drag: { begin(m, edge) → stan, move(stan, t) } – własne przeciąganie (np. blok sceny razem z ujęciami) }
    */
   function addTrack(def) {
     const tr = def; // bez kopiowania – getter marks musi zostać żywy
@@ -51,10 +54,12 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
    * znacznikiem (null = brak), keys – { kod: wartość } (wstawienie), extra – dodatkowe pola w inspektorze
    * ([{ key, label, options, empty, insert() }], wartość '' = brak pola), choice – { label, value } wybór wartości do wstawienia
    * (np. ruch na M, klawisz insertKey), tools(el) – własne kontrolki na pasku osi.
-   * onChange(track) – po każdej zmianie. Zwraca { at(t) → { value, prev, mark, i }, marks, start }.
+   * onChange(track) – po każdej zmianie. root – sekcja pliku zamiast stan.<id>, drag – jak w addTrack,
+   * edges – segmenty mają uchwyt na lewej krawędzi (przeciąga sam początek, a nie cały segment).
+   * Zwraca { at(t) → { value, prev, mark, i }, marks, start }.
    */
-  function stateTrack({ id, label, values, start = null, keys = {}, extra = [], colors = {}, choice = null, insertKey = null, tools = null, onChange = () => {} }) {
-    const src = dane.stan?.[id] ?? {};
+  function stateTrack({ id, label, values, start = null, keys = {}, extra = [], colors = {}, choice = null, insertKey = null, tools = null, onChange = () => {}, root = null, drag = null, edges = false }) {
+    const src = (root ? dane[root] : dane.stan?.[id]) ?? {};
     const st = {
       marks: (src.znaczniki ?? []).filter((m) => m && values[m.wartosc] != null && Number.isFinite(m.t)).map((m) => ({ ...m })),
       start: src.start != null && values[src.start] != null ? src.start : start,
@@ -67,6 +72,9 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
       id,
       label,
       kind: 'stan',
+      root,
+      drag,
+      edges,
       keys: keys2,
       get marks() {
         return st.marks;
@@ -192,6 +200,7 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
     const out = {};
     for (const tr of tracks) {
       if (tr.kind === 'kamera') out.kamera = tr.get();
+      else if (tr.root) out[tr.root] = tr.get();
       else (out.stan ??= {})[tr.id] = tr.get();
     }
     return out;
@@ -200,12 +209,11 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
   function serialize(d) {
     const list = (arr, ind) => (arr.length ? `[\n${arr.map((m) => `${ind}  ${JSON.stringify(m)}`).join(',\n')}\n${ind}]` : '[]');
     const parts = [];
+    const head = (s) => (s.start != null ? `"start": ${JSON.stringify(s.start)}, ` : '');
+    if (d.sceny) parts.push(`  "sceny": { ${head(d.sceny)}"znaczniki": ${list(d.sceny.znaczniki, '  ')} }`);
     if (d.kamera) parts.push(`  "kamera": ${list(d.kamera, '  ')}`);
     if (d.stan) {
-      const st = Object.entries(d.stan).map(([id, s]) => {
-        const head = s.start != null ? `"start": ${JSON.stringify(s.start)}, ` : '';
-        return `    ${JSON.stringify(id)}: { ${head}"znaczniki": ${list(s.znaczniki, '    ')} }`;
-      });
+      const st = Object.entries(d.stan).map(([id, s]) => `    ${JSON.stringify(id)}: { ${head(s)}"znaczniki": ${list(s.znaczniki, '    ')} }`);
       parts.push(`  "stan": {\n${st.join(',\n')}\n  }`);
     }
     return `{\n${parts.join(',\n')}\n}\n`;
@@ -231,7 +239,7 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
     if (!frozen) return;
     if (!confirm('Przywrócić zamrożoną wersję osi (ujęcia, style, znaczniki)? Można cofnąć.')) return;
     remember();
-    for (const tr of tracks) tr.set(tr.kind === 'kamera' ? frozen.kamera ?? [] : frozen.stan?.[tr.id] ?? { znaczniki: [] });
+    for (const tr of tracks) tr.set(tr.kind === 'kamera' ? frozen.kamera ?? [] : (tr.root ? frozen[tr.root] : frozen.stan?.[tr.id]) ?? { znaczniki: [] });
     selected = null;
     changedAll();
   }
@@ -292,7 +300,8 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
 
     function build() {
       lanesEl.querySelectorAll('.os-lane').forEach((l) => l.remove());
-      for (const tr of [...tracks].sort((p, q) => (q.kind === 'kamera') - (p.kind === 'kamera'))) {
+      const rank = (tr) => (tr.root === 'sceny' ? 0 : tr.kind === 'kamera' ? 1 : 2);
+      for (const tr of [...tracks].sort((p, q) => rank(p) - rank(q))) {
         tr.lane = document.createElement('div');
         tr.lane.className = `os-lane os-${tr.kind}`;
         tr.lane.dataset.id = tr.id;
@@ -339,12 +348,14 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
         ms.forEach((m, i) => {
           const t1 = ms[i + 1]?.t ?? duration;
           const sel = selected?.m === m ? ' sel' : '';
-          html += `<b class="os-seg${sel}" data-i="${i}" style="left:${pct(m.t)};width:calc(${pct(t1)} - ${pct(m.t)});--c:${tr.colorOf(m.wartosc)}" title="${fmt(m.t)} · ${esc(tr.text(m))}">${esc(tr.text(m))}</b>`;
+          const edge = tr.edges ? `<u class="os-edge" data-i="${i}" title="przeciągnij sam początek"></u>` : '';
+          html += `<b class="os-seg${sel}" data-i="${i}" style="left:${pct(m.t)};width:calc(${pct(t1)} - ${pct(m.t)});--c:${tr.colorOf(m.wartosc)}" title="${fmt(m.t)} · ${esc(tr.text(m))}">${edge}${esc(tr.text(m))}</b>`;
         });
       } else {
         ms.forEach((m, i) => {
           const sel = selected?.m === m ? ' sel' : '';
-          html += `<b class="os-key ${m.move ?? ''}${sel}" data-i="${i}" style="left:${pct(m.t)}" title="${fmt(m.t)} · ${esc(tr.text?.(m) ?? '')}"></b>`;
+          const c = tr.markColor?.(m);
+          html += `<b class="os-key ${m.move ?? ''}${sel}${c ? ' alt' : ''}" data-i="${i}" style="left:${pct(m.t)}${c ? `;--c:${c}` : ''}" title="${fmt(m.t)} · ${esc(tr.text?.(m) ?? '')}"></b>`;
         });
       }
       lane.innerHTML = html;
@@ -384,6 +395,7 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
         const m = tr.marks[+mi];
         selected = { tr, m };
         drag = { tr, m, moved: false, before: snapshot(), x0: e.clientX };
+        if (tr.drag) drag.state = tr.drag.begin(m, !!e.target.closest('.os-edge'));
         lanesEl.setPointerCapture(e.pointerId);
         tracks.forEach((x) => renderLane(x));
         renderInspector();
@@ -403,16 +415,28 @@ export function createTimeline(ctx, { utwor, dane = {}, oryginal = null, song, d
       if (drag.seek) return clock.seek(tAtX(e.clientX));
       if (!drag.moved && Math.abs(e.clientX - drag.x0) < 3) return;
       drag.moved = true;
-      drag.m.t = snapT(tAtX(e.clientX), e.shiftKey);
-      sortTrack(drag.tr);
-      drag.tr.onChange?.();
-      renderLane(drag.tr);
+      const t = snapT(tAtX(e.clientX), e.shiftKey);
+      if (drag.state) {
+        // własne przeciąganie (blok sceny z ujęciami) – może ruszać kilka ścieżek
+        drag.tr.drag.move(drag.state, t);
+        for (const x of tracks) {
+          sortTrack(x);
+          x.onChange?.();
+          renderLane(x);
+        }
+      } else {
+        drag.m.t = t;
+        sortTrack(drag.tr);
+        drag.tr.onChange?.();
+        renderLane(drag.tr);
+      }
       clock.seek(drag.m.t + 0.001);
     });
     const endDrag = () => {
       if (drag?.moved) {
         history.push(drag.before);
-        changed(drag.tr, { reseek: false });
+        if (drag.state) changedAll();
+        else changed(drag.tr, { reseek: false });
       }
       drag = null;
     };

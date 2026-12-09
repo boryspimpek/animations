@@ -1,19 +1,8 @@
-// Efekty przejścia stylu (ścieżka „styl” na osi czasu, klip.js) – fx: cut (cięcie), flicker, page; czas trwania FX_DUR:
-//  - mrugnięcie: styl przeskakuje kilka razy w nierównym rytmie jak zepsuty neon – flickerOn(p);
+// Przewrócenie strony – efekt przejścia stylu „page” (ścieżka „styl” na osi czasu, klip.js; cięcie i mrugnięcie
+// oraz czasy trwania są we wspólnym src/core/przejscia.js):
 //  - przewrócenie strony: przez kadr przechodzi zagięcie kartki; przed zagięciem stary styl, za nim nowy,
 //    na wierzchu odwrót przewracanej kartki (papier z prześwitującym, odbitym obrazem) i cień na nowej stronie.
 //    Scena renderuje się wtedy dwa razy: stary styl do bufora, nowy na ekran, na wierzch nakładka z maską.
-
-export const FX = { cut: 'cięcie', flicker: 'mrugnięcie', page: 'strona' };
-export const FX_DUR = { cut: 0, flicker: 0.3, page: 0.6 };
-
-/** mrugnięcie: [chwila 0…1, nowy styl?] – nierówny rytm, kończy na nowym */
-const FLICKER = [[0, 1], [0.14, 0], [0.26, 1], [0.36, 0], [0.47, 1], [0.6, 0], [0.68, 1]];
-export function flickerOn(p) {
-  let v = 1;
-  for (const [t, on] of FLICKER) if (p >= t) v = on;
-  return v === 1;
-}
 
 export function createPageFlip(THREE, renderer) {
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });

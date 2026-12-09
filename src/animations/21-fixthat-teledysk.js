@@ -1,5 +1,6 @@
 // Teledysk „Fix That”: klub THE TOKEN CLUB, diwa na scenie, muzyka, napisy, sceny pełnoekranowe.
-// Oś czasu (🎬 Reżyseruj, src/core/os.js, plik dane/os.json): ujęcia kamery (src/core/rezyser.js), moc dęciaków, ruchy diwy.
+// Oś czasu (🎬 Reżyseruj, src/core/os.js, plik dane/os.json): sceny (klub, zapalniczka, maszyna – src/core/sceny.js),
+// ujęcia kamery (src/core/rezyser.js), moc dęciaków, ruchy diwy.
 // Parametry w adresie (do zrzutów): #21-fixthat-teledysk?diwa=0&muzyka=0&ruch=jazz&napisy=0
 import { createScreen } from '../teledyski/fix-that/ekran.js';
 import { createPipeline } from '../teledyski/fix-that/obraz.js';
@@ -13,6 +14,7 @@ import { createZapalniczka } from '../teledyski/fix-that/sceny/zapalniczka.js';
 import { createMaszyna } from '../teledyski/fix-that/sceny/maszyna.js';
 import { createDirector } from '../core/rezyser.js';
 import { createTimeline } from '../core/os.js';
+import { createScenes, defineScene } from '../core/sceny.js';
 import os from '../teledyski/fix-that/dane/os.json';
 import osOryginal from '../teledyski/fix-that/dane/oryginal/os.json';
 import { asset } from '../core/tryb.js';
@@ -101,16 +103,30 @@ export default function setup(ctx) {
 
   const titles = createTitles(THREE, { club, KLUB, camera, scene, LINES, cues: buildCues({ LINES, wordTime, BEATS }) });
   club.noInk.push(...titles.noInk);
-  // sceny pełnoekranowe (poza klubem): w swoim oknie czasu renderują się zamiast klubu
-  const zapalniczka = createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS });
-  const maszyna = createMaszyna(THREE, { renderer, LINES, wordTime });
-  const cutaways = [zapalniczka, maszyna];
-  let cut = null;
   const pipe = createPipeline(THREE, { renderer, scene, camera, noInk: club.noInk, bloom: { strength: params.bloom, radius: 0.55, threshold: 1.4 } });
+
+  // ------------------------------------------------------------ sceny: klub (stały) i sceny pełnoekranowe w swoich blokach
+  const grainOf = { zapalniczka: () => params.ziarnoZapalniczka, maszyna: () => params.ziarnoMaszyna };
+  const withGrain = (id, s) => {
+    s.film.uniforms.uGrain.value = grainOf[id]();
+    return s;
+  };
+  const scenes = createScenes(ctx, {
+    timeline,
+    duration: SONG,
+    wylacz: () => !params.sceny,
+    shots: () => director.shots,
+    sceny: [
+      defineScene({ id: 'klub', label: 'klub', stala: true, build: () => ({ render: () => pipe.render() }) }),
+      defineScene({ id: 'zapalniczka', label: 'zapalniczka', build: () => withGrain('zapalniczka', createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS })) }),
+      defineScene({ id: 'maszyna', label: 'maszyna', build: () => withGrain('maszyna', createMaszyna(THREE, { renderer, LINES, wordTime })) }),
+    ],
+  });
 
   // ------------------------------------------------------------ reżyser kamery (ścieżka „kamera” na osi czasu)
   const director = createDirector(ctx, {
     timeline,
+    scenes,
     shots: os.kamera ?? [],
     fallback: osOryginal.kamera ?? [],
     direct(pos, look, fov) {
@@ -135,11 +151,7 @@ export default function setup(ctx) {
   fD.add(params, 'napisy').name('napisy').onChange((v) => !v && titles.update(-1));
   fD.add(params, 'sceny').name('sceny pełnoekranowe');
   const fC = gui.addFolder('Sceny pełnoekranowe');
-  const setGrain = () => {
-    zapalniczka.film.uniforms.uGrain.value = params.ziarnoZapalniczka;
-    maszyna.film.uniforms.uGrain.value = params.ziarnoMaszyna;
-  };
-  setGrain();
+  const setGrain = () => Object.keys(grainOf).forEach((id) => scenes.live(id) && withGrain(id, scenes.live(id)));
   fC.add(params, 'ziarnoZapalniczka', 0, 4, 0.05).name('ziarno – zapalniczka').onChange(setGrain);
   fC.add(params, 'ziarnoMaszyna', 0, 4, 0.05).name('ziarno – maszyna').onChange(setGrain);
   const fB = gui.addFolder('Sekcja dęta');
@@ -172,10 +184,10 @@ export default function setup(ctx) {
   const LAG = 0.11;
   const head = new THREE.Vector3();
   function update(t) {
-    cut = params.sceny ? cutaways.find((c) => c.active(t)) ?? null : null;
-    cut?.update(t);
+    scenes.update(t); // scena widoczna w chwili t (sceny pełnoekranowe liczą tu swój stan)
     club.update(t);
     if (!freeCam) director.update(t); // 🎥 wolna kamera: myszka zamiast ujęć
+    scenes.view(camera.position, controls.target, camera.fov, t); // scena z własną kamerą przejmuje widok
     // wejście świateł w intro: reflektory prowadzące gasną do LIGHTS_ON, potem trzask i pełne światło
     const lightK = THREE.MathUtils.clamp((t - LIGHTS_ON) / 0.08, 0, 1);
     club.follow.forEach((s) => (s.intensity = params.reflektory * lightK));
@@ -226,14 +238,14 @@ export default function setup(ctx) {
     },
     resize: (size) => {
       pipe.resize(size);
-      cutaways.forEach((c) => c.resize(size));
+      scenes.resize(size);
     },
-    render: () => (cut ? cut.render() : pipe.render()),
+    render: () => scenes.render(),
     dispose() {
       audio.dispose();
       timeline.dispose();
       pipe.dispose();
-      cutaways.forEach((c) => c.dispose());
+      scenes.dispose();
       titles.dispose();
       club.dispose();
       screen.dispose();

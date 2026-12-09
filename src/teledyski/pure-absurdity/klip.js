@@ -20,9 +20,11 @@ import { CAT, createCat } from './gagi/kot.js';
 import { CAT_DANCE, createCatDance } from './gagi/kot-taniec.js';
 import { createDirector } from '../../core/rezyser.js';
 import { createTimeline } from '../../core/os.js';
+import { createScenes, defineScene } from '../../core/sceny.js';
 import os from './dane/os.json';
 import osOryginal from './dane/oryginal/os.json';
-import { FX, FX_DUR, flickerOn, createPageFlip } from './przejscie-fx.js';
+import { createPageFlip } from './przejscie-fx.js';
+import { FX, FX_DUR, flickerOn } from '../../core/przejscia.js';
 import { createColorPanel } from './kolory.js';
 import { createDimensions } from './wymiary.js';
 import { HYDRANT, createHydrant } from './hydrant.js';
@@ -424,8 +426,16 @@ export function createClip(ctx) {
 
   // ---------------------------------------------------------------- oś czasu: kamera i przejścia stylu
   const timeline = createTimeline(ctx, { utwor: 'pure-absurdity', dane: os, oryginal: osOryginal, song: { BEATS, LINES, nearestBeat, beatIndex }, duration: SONG });
+  // sceny: całe Pure Absurdity to jedna długa scena „miasto” (pas „sceny” na osi – miejsce na wstawki)
+  const scenes = createScenes(ctx, {
+    timeline,
+    duration: SONG,
+    shots: () => director.shots,
+    sceny: [defineScene({ id: 'miasto', label: 'miasto', stala: true, build: () => ({ render: renderCity }) })],
+  });
   const director = createDirector(ctx, {
     timeline,
+    scenes,
     shots: os.kamera ?? [],
     fallback: osOryginal.kamera ?? [],
     direct: (pos, look, fov, o) => view.direct(pos, look, fov, o),
@@ -459,6 +469,24 @@ export function createClip(ctx) {
     const p = mark && dur > 0 && st < mark.t + dur ? (st - mark.t) / dur : null;
     return { styl: value, prev, fx, p };
   };
+  /** obraz miasta; w trakcie przewrócenia strony: stary styl do bufora, nowy na ekran, na wierzch zagięcie kartki */
+  function renderCity() {
+    if (!pageFx) return view.render();
+    const { from, to, p } = pageFx;
+    pageFlip.render({
+      p,
+      paper: 0xf1ede2, // odwrót kartki
+      ink: 0x14121f,
+      drawOld: () => {
+        setStyleQuiet(from);
+        ctx.renderer.render(scene, view.cam);
+      },
+      drawNew: () => {
+        setStyleQuiet(to);
+        view.render();
+      },
+    });
+  }
 
   return {
     audio,
@@ -479,6 +507,7 @@ export function createClip(ctx) {
     update(t) {
       const st = t % SONG;
       audio.update(st);
+      scenes.update(st);
       kit.tick(st);
       // styl z listy przejść (teledysk) + efekt przejścia: mrugnięcie (tu) albo przewrócenie strony (w render)
       const tr = styleAt(st);
@@ -609,26 +638,10 @@ export function createClip(ctx) {
       view.follow(target.set(hx + 2.2, 2.0, 0));
     },
     resize: (s) => view.resize(s),
-    render() {
-      if (!pageFx) return view.render();
-      // przewrócenie strony: stary styl do bufora, nowy na ekran, na wierzch zagięcie kartki
-      const { from, to, p } = pageFx;
-      pageFlip.render({
-        p,
-        paper: 0xf1ede2, // odwrót kartki
-        ink: 0x14121f,
-        drawOld: () => {
-          setStyleQuiet(from);
-          ctx.renderer.render(scene, view.cam);
-        },
-        drawNew: () => {
-          setStyleQuiet(to);
-          view.render();
-        },
-      });
-    },
+    render: () => scenes.render(),
     dispose() {
       audio.dispose();
+      scenes.dispose();
       timeline.dispose();
       pageFlip.dispose();
       colors.dispose();

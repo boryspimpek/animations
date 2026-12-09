@@ -1,6 +1,8 @@
 // Reżyser kamery: ujęcia kluczowe (czas + pozycja kamery + punkt patrzenia + obiektyw) połączone płynnym ruchem.
 //
-// Ujęcie = { t, pos, look, fov, move } – pozycja kamery i punkt patrzenia w świecie. Ujęcia są ścieżką „kamera” osi czasu
+// Ujęcie = { t, pos, look, fov, move, scena? } – pozycja kamery i punkt patrzenia w świecie sceny `scena` (bez pola –
+// scena startowa; src/core/sceny.js). Krzywa idzie tylko przez ujęcia sceny, którą właśnie widać, więc każdy świat
+// ma własny przejazd, a bloki innych scen go nie przerywają. Ujęcia są ścieżką „kamera” osi czasu
 // (src/core/os.js, plik dane/os.json): K zapisuje bieżący widok jako ujęcie, edycja i cofanie jak na innych ścieżkach.
 // Pusta lista ujęć → ujęcia z zamrożonej wersji (dane/oryginal/os.json).
 //
@@ -29,15 +31,17 @@ function slope(ts, vs, k, flat) {
  * @param ctx – kontekst animacji (THREE, camera, controls, clock)
  * @param timeline – createTimeline (src/core/os.js); shots – ujęcia z dane/os.json (pusta lista → fallback)
  * @param direct(pos, look, fov, { breathe }) – ustawia kamerę
+ * @param scenes – createScenes (sceny.js) albo null: widoczna scena (shown), startowa (main), kolor i nazwa sceny
  */
-export function createDirector(ctx, { timeline, shots: saved = [], fallback = [], direct }) {
+export function createDirector(ctx, { timeline, shots: saved = [], fallback = [], direct, scenes = null }) {
   const { THREE, camera, controls, clock } = ctx;
   const V = () => new THREE.Vector3();
 
   const r3 = (v) => Math.round(v * 1000) / 1000;
-  const copy = (s) => ({ t: s.t, pos: [...s.pos], look: [...s.look], fov: s.fov, move: s.move ?? 'smooth' });
-  let shots = (saved.length ? saved : fallback).map(copy).sort((a, b) => a.t - b.t);
-  let baseFov = shots[0]?.fov ?? 35;
+  const copy = (s) => ({ t: s.t, pos: [...s.pos], look: [...s.look], fov: s.fov, move: s.move ?? 'smooth', ...(s.scena ? { scena: s.scena } : {}) });
+  const sceneOf = (s) => s.scena ?? scenes?.main;
+  let all = (saved.length ? saved : fallback).map(copy).sort((a, b) => a.t - b.t);
+  let baseFov = all[0]?.fov ?? 35;
 
   // ---------------------------------------------------------------- ewaluacja
   const tmpPos = V();
@@ -50,8 +54,9 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
     look.set(...shot.look);
   }
 
-  /** Pozycja, punkt patrzenia i obiektyw kamery w chwili st. */
+  /** Pozycja, punkt patrzenia i obiektyw kamery w chwili st (w świecie widocznej sceny). */
   function evaluate(st) {
+    const shots = all.filter((s) => sceneOf(s) === scenes?.shown);
     const n = shots.length;
     if (!n) return null;
     let i = 0;
@@ -114,6 +119,7 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
     look: controls.target.toArray().map(r3),
     fov: r3(baseFov),
     move,
+    ...(scenes && scenes.shown !== scenes.main ? { scena: scenes.shown } : {}),
   });
   timeline.addTrack({
     id: 'kamera',
@@ -121,19 +127,20 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
     kind: 'kamera',
     keys: { KeyK: 'widok' },
     get marks() {
-      return shots;
+      return all;
     },
-    get: () => shots.map(copy),
+    get: () => all.map(copy),
     set(d) {
-      shots = (d ?? []).map(copy);
+      all = (d ?? []).map(copy);
     },
     insert(t) {
-      const i = shots.findIndex((s) => Math.abs(s.t - t) < 0.05);
-      if (i >= 0) return (shots[i] = fromView(t, shots[i].move));
+      const i = all.findIndex((s) => Math.abs(s.t - t) < 0.05 && sceneOf(s) === scenes?.shown);
+      if (i >= 0) return (all[i] = fromView(t, all[i].move));
       const s = fromView(t);
-      shots.push(s);
+      all.push(s);
       return s;
     },
+    markColor: (m) => (m.scena && scenes ? scenes.colorOf(m.scena) : null),
     fields: [{ key: 'move', label: 'wejście', options: MOVES }],
     actions: [
       {
@@ -141,11 +148,12 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
         title: 'bieżący widok kamery zamiast tego ujęcia (gdy stoisz w innej chwili – ujęcie przenosi się na nią)',
         run(m) {
           const v = fromView(Math.abs(clock.time - m.t) < 0.05 ? m.t : clock.time, m.move);
+          delete m.scena;
           Object.assign(m, v);
         },
       },
     ],
-    text: (m) => `ujęcie · ${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°`,
+    text: (m) => `ujęcie · ${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
     tools(el) {
       const lab = document.createElement('label');
       lab.title = 'obiektyw bieżącego widoku (zapisuje się w ujęciu przy K)';
@@ -172,7 +180,7 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
     update,
     evaluate,
     get shots() {
-      return shots;
+      return all;
     },
   };
 }

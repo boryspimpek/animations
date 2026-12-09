@@ -5,7 +5,8 @@
 // wers 16 pisze się już zwyczajnie (użytkownik odrzucił przewijanie, nożyczki i rozdarcie – za szybko, chaos).
 // Noir: przygaszona lampa z lewej (ostry cień, smuga z kurzem), reszta w mroku; z prawej cały czas
 // świeci bursztyn (ekran-głowa diwy poza kadrem). Otwarcie: całe biurko (telefon, filiżanka, stos kartek), klawisze
-// wciskają się same; kamera: pełny plan → plan średni → zbliżenie (czasy w T: hold, push, close0, close1).
+// wciskają się same. Kamera: ujęcia reżysera na osi czasu (ujęcia sceny „maszyna” w dane/os.json: pełny plan → plan
+// średni → zbliżenie, odjazd przy pustym rulonie); w scenie tylko jazda za wózkiem, gdy kamera jest blisko (view).
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toonGradient } from '../diwa-rurki.js';
 import { createPipeline } from '../obraz.js';
@@ -35,29 +36,8 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
   const L14 = LINES[14];
   const L15 = LINES[15];
   const L16 = LINES[16];
-  // ================= KAMERA – czasy w sekundach, jak w odtwarzaczu (muszą iść po kolei) =================
-  // Dla porównania: „Write” (początek wersu 13) = 57,8 s · „intense” kończy się 60,8 s · „What” = 62,3 s ·
-  // „Now make it shorter” (wers 15) = 64,0 s · „Sure.” (odpada kartka) = 65,4 s · koniec sceny = 70,9 s
-  const KAMERA = {
-    pojawienie: 56.5, // scena się zaczyna – szeroki kadr całego biurka
-    najazd1Start: 60.5, // szeroki kadr stoi do tej chwili, potem kamera rusza do planu średniego
-    najazd1Koniec: 61.5, // kamera staje w planie średnim (klawiatura + kartka)
-    najazd2Start: 63.9, // kamera rusza do zbliżenia
-    najazd2Koniec: 64.9, // kamera stoi blisko (do końca sceny)
-  };
-  const T = {
-    start: KAMERA.pojawienie,
-    end: LINES[17].start,
-    hold: KAMERA.najazd1Start,
-    push: KAMERA.najazd1Koniec,
-    close0: KAMERA.najazd2Start,
-    close1: KAMERA.najazd2Koniec,
-  };
-  {
-    const k = Object.entries(KAMERA);
-    for (let i = 1; i < k.length; i++)
-      if (k[i][1] < k[i - 1][1]) console.warn(`maszyna – KAMERA: ${k[i][0]} (${k[i][1]}) jest przed ${k[i - 1][0]} (${k[i - 1][1]})`);
-  }
+  // domyślny blok sceny (pas „sceny” na osi czasu wyznacza prawdziwy; przesłona otwiera się i zamyka na jego krańcach)
+  const T = { start: 56.5 };
   const glyphs = []; // { t, row, col, ch, red }
   let seed = 1;
   const R0 = 3; // pusta kartka nad tekstem
@@ -636,11 +616,6 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
 
   /** położenie kursora po znaku i (kolumna, wiersz); i = -1 – przed pierwszym */
   const posAfter = (i) => (i < 0 ? [0, 2 + R0] : [base[i].col + 1, base[i].row]);
-  const CAM = {
-    wide: { pos: new THREE.Vector3(0.02, 0.6, 1.08), look: new THREE.Vector3(-0.06, 0.13, -0.02) },
-    mid: { y: 0.43, z: 0.45, ly: 0.112, lz: 0.01 }, // plan średni (wersy 13–14): klawiatura i kartka naraz
-    work: { y: 0.35, z: 0.27, ly: 0.16, lz: -0.035 }, // zbliżenie do czytania: linia pisania duża
-  };
   const TAU_COL = 0.3; // s – wygładzenie ruchu wózka (też powrót karetki)
   const TAU_ROW = 0.3; // s – wygładzenie przesuwu kartki w górę
   /** wygładzony kursor w chwili tt: każdy skok to odpowiedź wykładnicza – ciągłe i liczone z czasu (przewijanie działa) */
@@ -658,7 +633,31 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
     return [c, r];
   };
 
-  function update(t) {
+  /**
+   * kamera z ujęć reżysera; blisko kartki (od planu średniego) jedzie w bok za wózkiem. Smuga lampy słabnie
+   * z przybliżeniem (odległość od punktu patrzenia: pełny plan → plan średni → zbliżenie) – nie zasnuwa tekstu.
+   */
+  let camX = 0;
+  const FOLLOW_Z = [1.08, 0.45]; // z kamery: pełny plan (bez jazdy) → plan średni (pełna jazda)
+  const DIST = [1.2, 0.543, 0.36]; // odległość kamera–punkt patrzenia: pełny plan, plan średni, zbliżenie
+  const _p = new THREE.Vector3();
+  const _l = new THREE.Vector3();
+  function view(pos, look, fov) {
+    const follow = clamp01((FOLLOW_Z[0] - pos.z) / (FOLLOW_Z[0] - FOLLOW_Z[1]));
+    camera.position.copy(_p.copy(pos).setX(pos.x + follow * camX));
+    camera.lookAt(_l.copy(look).setX(look.x + follow * camX));
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    const d = pos.distanceTo(look);
+    const e1 = clamp01((DIST[0] - d) / (DIST[0] - DIST[1]));
+    const e2 = clamp01((DIST[1] - d) / (DIST[1] - DIST[2]));
+    beamMat.uniforms.uK.value = 0.06 * (1 - 0.6 * e1) * (1 - e2);
+    beam.visible = e2 < 0.8;
+  }
+
+  function update(t, blok = { od: T.start, do: T.end }) {
     const nb = lastBefore(base, t);
     Object.assign(want, { b: nb, ring: t >= T.ring });
     const last = base[nb - 1];
@@ -702,38 +701,15 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
     upper.rotation.x = -fall * 1.9;
     upper.position.z = -fall * 0.02;
     upper.position.y = PAPER_H / 2 - cutPx * S - fall * fall * 0.08;
-    // kamera: przy kartce, lekki najazd; przy rulonie odjazd w górę (widać pusty rulon), potem wraca do linii pisania
-    const longK = sstep(LONG0, LONG1 + 0.3, t) * (1 - sstep(LONG1 + 0.4, LONG1 + 1.2, t));
-    // kamera częściowo za kartką (środek tekstu), żeby wiersze nie uciekały z kadru
-    // kamera idzie za wózkiem słabiej (i za wygładzonym) – kadr nie drga przy każdej literze
-    const camX = 0.5 * (carriage.position.x + (colX(COLS / 2) * S - PAPER_W / 2));
-    const drift = sstep(T.close1, T.cut, t); // bardzo powolny najazd w trakcie
-    const work = {
-      pos: new THREE.Vector3(camX + 0.015, CAM.work.y + longK * 0.08, CAM.work.z - 0.025 * drift + longK * 0.05),
-      look: new THREE.Vector3(camX, CAM.work.ly + longK * 0.07, CAM.work.lz),
-    };
-    const mid = {
-      pos: new THREE.Vector3(camX + 0.015, CAM.mid.y, CAM.mid.z),
-      look: new THREE.Vector3(camX, CAM.mid.ly, CAM.mid.lz),
-    };
-    // otwarcie: całe biurko w mroku (stoi do „Write”) → najazd do planu średniego (do „intense”) → stoi do „What”
-    // → dojazd do zbliżenia, gotowy na „Now make it shorter”
-    const ease2 = (k) => k * k * (3 - 2 * k); // podwójne wygładzenie – start i lądowanie bardzo miękkie
-    const e1 = ease2(sstep(T.hold, T.push, t));
-    const e2 = ease2(sstep(T.close0, T.close1, t));
-    camera.position.copy(CAM.wide.pos).lerp(mid.pos, e1).lerp(work.pos, e2);
-    camera.lookAt(CAM.wide.look.clone().lerp(mid.look, e1).lerp(work.look, e2));
-    camera.fov = 32;
-    camera.updateProjectionMatrix();
+    // kamera idzie za wózkiem (w view) słabiej (i za wygładzonym) – kadr nie drga przy każdej literze
+    camX = 0.5 * (carriage.position.x + (colX(COLS / 2) * S - PAPER_W / 2));
     // kurz w smudze
     updateDust(t);
-    beamMat.uniforms.uK.value = 0.06 * (1 - 0.6 * e1) * (1 - e2); // bliżej smuga słabnie – nie zasnuwa tekstu
-    beam.visible = e2 < 0.98;
     // stary film; przesłona na początku i końcu
     pipe.film.uniforms.uWeave.value = 1;
     pipe.film.uniforms.uFlicker.value = 1.4;
-    const open = sstep(T.start, T.start + 0.35, t);
-    const close = 1 - sstep(T.end - 0.3, T.end, t);
+    const open = sstep(blok.od, blok.od + 0.35, t);
+    const close = 1 - sstep(blok.do - 0.3, blok.do, t);
     pipe.film.uniforms.uIris.value = 1.15 * Math.min(open, close);
     pipe.film.uniforms.uIrisC.value = [0.5, 0.55];
     pipe.setTime(t);
@@ -743,9 +719,9 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
     T,
     scene,
     camera,
-    active: (t) => t >= T.start && t < T.end,
-    film: pipe.film, // uniformy filmu (ziarno, migotanie…) – suwaki w warsztacie
+    film: pipe.film, // uniformy filmu (ziarno, migotanie…) – suwaki w ⚙
     update,
+    view,
     render() {
       drawPage();
       pipe.render();

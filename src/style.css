@@ -122,3 +122,6 @@ body.os-on #os { display: block; }
 .os-beats i { position: absolute; top: 4px; bottom: 0; width: 1px; background: rgba(255, 255, 255, .18); }
 .os-beats i.bar { top: 0; background: rgba(255, 255, 255, .4); }
 .os-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ff4f6d; pointer-events: none; z-index: 3; }
+.os-key.alt { box-shadow: 0 0 0 2px var(--c); }
+.os-edge { position: absolute; left: -2px; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
+.os-lane[data-id=sceny] .os-seg { cursor: grab; }

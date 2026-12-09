@@ -44,14 +44,8 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   T.end = W(li + 1, 'hot') + 0.75; // kadr trzymany chwilę po końcu wersu
   T.wave = T.land + 0.25; // łapka w górze – macha nią, żeby ostygła (do końca sceny)
   if (T.reach < T.sign + 0.45) console.warn('zapalniczka – AKCJA.dotyk za wcześnie: nie zdąży przeczytać tabliczki', T);
-  // ================= KAMERA – czasy w sekundach, jak w odtwarzaczu (muszą iść po kolei) =================
-  // Dla porównania: scena od 18,65 s · pstryknięcia 19,34 / 19,76 / 20,13 / 20,57 · płomień 20,97 ·
-  // tabliczka HOT 21,97 · dotyk (AKCJA) 22,96 · „hot” 24,94 · koniec sceny ok. 25,7
-  const KAMERA = {
-    odjazdStart: 19.85, // do tej chwili zbliżenie na zapalniczkę (pierwsze pstryknięcia), potem odjazd
-    odjazdKoniec: 20.95, // kamera w planie ogólnym – tuż przed płomieniem
-  };
-  if (!(T.start < KAMERA.odjazdStart && KAMERA.odjazdStart < KAMERA.odjazdKoniec)) console.warn('zapalniczka – KAMERA: czasy nie idą po kolei', KAMERA);
+  // Kamera: ujęcia reżysera na osi czasu (pas „kamera”, ujęcia sceny „zapalniczka” w dane/os.json); tu tylko podskok
+  // kadru przy wystrzale (view). Blok sceny (od–do) – pas „sceny”; przesłona otwiera się i zamyka na jego krańcach.
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x101010);
@@ -745,23 +739,18 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   pipe.film.uniforms.uVig.value = 0.8;
   pipe.ink.uniforms.uThick.value = 1.8;
 
-  const CAM = {
-    close: { pos: v3(0.15, 0.84, 0.95), look: v3(0.08, 0.72, 0.33) }, // lekko z góry – od dołu oczy zasłaniały brwi // otwarcie: ciemna zapalniczka na tle białej twarzy z coraz bardziej zmarszczonymi brwiami
-    pos: v3(0.18, 0.86, 2.05), // plan ogólny – kawiarnia
-    look: v3(0.04, 0.68, 0.2),
-    fov: 33,
-  };
-  function update(t) {
-    // kamera: zbliżenie na zapalniczkę → odjazd do planu
-    // ogólnego (płomień wyskakuje już w nim) → lekki najazd do dotyku; przy wystrzale podskok kadru
-    const ease2 = (k) => k * k * (3 - 2 * k);
-    const out = ease2(sstep(KAMERA.odjazdStart, KAMERA.odjazdKoniec, t));
-    const wide = CAM.pos.clone().lerp(v3(0.12, 0.84, 1.75), sstep(KAMERA.odjazdKoniec, T.touch, t));
-    camera.position.copy(CAM.close.pos).lerp(wide, out);
-    const lookY = CAM.look.y + (t > T.launch && t < T.land ? 0.15 * Math.sin(((t - T.launch) / (T.land - T.launch)) * Math.PI) : 0);
-    camera.lookAt(_m.copy(CAM.close.look).lerp(_b.set(CAM.look.x, lookY, CAM.look.z), out));
-    camera.fov = CAM.fov;
-    camera.updateProjectionMatrix();
+  /** kamera z ujęć reżysera; przy wystrzale (od wyskoku do lądowania) kadr podskakuje */
+  const _v = new THREE.Vector3();
+  function view(pos, look, fov, t) {
+    camera.position.copy(pos);
+    const jump = t > T.launch && t < T.land ? 0.15 * Math.sin(((t - T.launch) / (T.land - T.launch)) * Math.PI) : 0;
+    camera.lookAt(_v.copy(look).setY(look.y + jump));
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+  }
+  function update(t, blok = { od: T.start, do: T.end }) {
     const P = pose(t);
     apply(P, t);
     if (P.lightCigar > 0) {
@@ -824,8 +813,8 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     drawSub(t);
     fitSub();
     // przesłona: otwiera się na starcie, zamyka na końcu (środek na gościu)
-    const open = sstep(T.start, T.start + 0.35, t);
-    const close = 1 - sstep(T.end - 0.32, T.end, t);
+    const open = sstep(blok.od, blok.od + 0.35, t);
+    const close = 1 - sstep(blok.do - 0.32, blok.do, t);
     pipe.film.uniforms.uIris.value = 1.15 * Math.min(open, close);
     pipe.film.uniforms.uIrisC.value = [0.5, 0.56];
     pipe.setTime(t);
@@ -835,9 +824,9 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     T,
     scene,
     camera,
-    active: (t) => t >= T.start && t < T.end,
-    film: pipe.film, // uniformy filmu (ziarno, migotanie…) – suwaki w warsztacie
+    film: pipe.film, // uniformy filmu (ziarno, migotanie…) – suwaki w ⚙
     update,
+    view,
     render: () => pipe.render(),
     resize(size) {
       camera.aspect = size.width / size.height;

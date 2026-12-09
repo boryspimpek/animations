@@ -24,6 +24,14 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
   Zapis całej osi do `dane/os.json` (`{ kamera: [...], stan: { <id>: { start?, znaczniki } } }`, jeden znacznik w wierszu);
   „zamroź obecną” → `dane/oryginal/os.json` (tylko gdy użytkownik chce), „przywróć zamrożoną” wstawia ją (można cofnąć).
   Zapis: jeden endpoint POST `/__dane/<utwor>/<plik>` (vite.config.js, lista `PLIKI`, bez przeładowania strony).
+- `src/core/sceny.js` – teledysk = ciąg scen: `createScenes(ctx, { timeline, sceny: [defineScene({ id, label, stala?, build })],
+  shots, wylacz, duration })`. Pas „🎞 sceny” (sekcja `sceny` w os.json: znaczniki { t, wartosc: id, wejscie? }, blok = do
+  następnego znacznika; przed pierwszym – pierwsza scena). Przeciągnięcie bloku przesuwa go razem z jego ujęciami, uchwyt
+  na lewej krawędzi – sam początek. Wejście: cięcie albo mrugnięcie (`src/core/przejscia.js`). Sceny budują się 1,5 s przed
+  blokiem i są zwalniane 0,5 s po nim (`stala` – od razu, na stałe). „🔁 zapętl scenę” na pasku osi. Reżyser liczy krzywą
+  tylko z ujęć widocznej sceny (ujęcie ma `scena`, bez pola = pierwsza scena) – każdy świat ma własny przejazd; K zapisuje
+  ujęcie w widocznej scenie (na osi z obwódką w kolorze sceny). Scena z własną kamerą przejmuje widok w `view(pos, look, fov, t)`.
+  Pure Absurdity: jedna scena „miasto”; Fix That: klub, zapalniczka, maszyna.
 
 
 ## Uruchomienie
@@ -163,7 +171,7 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
   T (przy otwartej osi) – przejście w bieżącej chwili (blueprint ↔ komiks, dociągane do beatu), efekt nowych przejść
   wybierany w pasku osi („efekt (T)”), zmiana efektu w inspektorze.
   Efekt przejścia na przełączenie (`fx`: cut / flicker = mrugnięcie 0,3 s / page = przewrócenie strony 0,6 s, `dur` nadpisuje
-  długość) – `przejscie-fx.js`; „strona” renderuje stary styl do bufora i nakłada shader z zagięciem kartki. Tekst na papierze: rola `typoInk` (kolor tuszu).
+  długość) – cięcie i mrugnięcie we wspólnym `src/core/przejscia.js`, strona w `przejscie-fx.js`; „strona” renderuje stary styl do bufora i nakłada shader z zagięciem kartki. Tekst na papierze: rola `typoInk` (kolor tuszu).
 Animacja: `11-pure-teledysk`.
 
 ## Teledysk „Fix That” – diwa AI (src/teledyski/fix-that/, animacja `21-fixthat-teledysk`)
@@ -206,8 +214,11 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   GUI: folder „Sekcja dęta” (bujanie, dmuchanie – siła, czary – częstość: tylko ataki / co 2 beaty / co beat / co pół
   beatu – czary pompują też na siatce beatów, gdy sekcja gra).
 - Intro: przejazd kamery jest w ujęciach reżysera (dawna lista `INTRO` usunięta razem z propozycją 07.12); reflektory wchodzą na beat `LIGHTS_ON` (~9,3 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
-- `sceny/*.js` – sceny pełnoekranowe poza klubem: własna scena, kamera i łańcuch obrazu; `{ T, active(t), update(t), render(),
-  resize, dispose, film }`, teledysk renderuje aktywną zamiast klubu (przełącznik „sceny pełnoekranowe”, `?sceny=0`).
+- `sceny/*.js` – sceny pełnoekranowe poza klubem: własna scena, kamera i łańcuch obrazu; `{ T, update(t, blok), view(pos, look,
+  fov, t), render(), resize, dispose, film }`. Kiedy je widać – bloki na pasie „sceny” osi czasu (`src/core/sceny.js`;
+  klub = scena stała, zapalniczka 18,653–25,693, maszyna 56,5–70,878); przesłona otwiera się i zamyka na krańcach bloku.
+  Kamera = ujęcia reżysera tej sceny (`scena` w ujęciu); w `view` scena dodaje tylko swój drobny ruch (przełącznik
+  „sceny pełnoekranowe”, `?sceny=0` – sam klub).
   Folder GUI „Sceny pełnoekranowe”: ziarno osobno dla zapalniczki i maszyny (domyślnie 0; adres `?ziarnoZap=…&ziarnoMasz=…`).
   `sceny/zapalniczka.js` (wersy 2–3, ok. 18,6–25,5 s): niemy film cz.-b. (FilmShader `uBW`, przesłona `uIris`, drganie
   `uWeave`, `uKeep` – ręczne podbarwianie: mocne i jasne kolory zostają, np. żółty płomień, czerwone HOT; kolor dobierać
@@ -224,7 +235,7 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   ciemniejsza tapeta; pstryknięcia = pomarańczowe iskry + ciepły błysk; po zapaleniu reflektor przygasa do 40%, a kadr prowadzi
   bursztynowe światło płomienia (`flameLight`, 0xff8a00, decay 0, zasięg 2 m – zostaje w cz.-b., jak bursztyn w maszynie).
   Kamera: zbliżenie z góry na jasną zapalniczkę na tle czarnego fraka (nad nią marszczące się brwi; od dołu oczy zasłaniały
-  brwi) → odjazd do planu ogólnego przed płomieniem; czasy w sekundach w bloku `KAMERA`, kadry w `CAM`, kamera w tReal.
+  brwi) → odjazd do planu ogólnego przed płomieniem → lekki najazd do dotyku (ujęcia na osi); w `view` podskok kadru przy wystrzale.
   Napis = plansza niemego kina (czarne pole, podwójna ramka, wachlarze, prosta szeryfowa) z własnym `normalMat`
   (`depthFunc: AlwaysDepth` – przy depthTest: false WebGL nie zapisuje głębi), inaczej kontur stolika przekreślał litery.
 - `sceny/maszyna.js` (wersy 13–16, ok. 55,8–71 s): maszyna do pisania pisze sama, taśma dwukolorowa – prośby
@@ -236,15 +247,15 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   wstecz, nożyczki i rozdarcie kartki (za szybko, nie wiadomo co się dzieje). Bez dźwigni czcionek (użytkownik: za dużo ruchu,
   i tak wiadomo, że to maszyna); klawisze wciskają się przy każdej literze.
   Wózek i przesuw kartki płynne, w pełnym klatkażu (`smoothCursor`: suma odpowiedzi wykładniczych na skoki kursora,
-  liczona z czasu); kamera idzie za wózkiem w 50%.
+  liczona z czasu); kamera idzie za wózkiem w 50% (w `view`, gdy jest bliżej niż pełny plan – według z kamery).
   Światło noir: lampa biurowa z lewej (SpotLight z cieniem, smuga = addytywny stożek w noInk, kurz = Points liczone z czasu;
   cień dźwigni i ramienia lampy wyłączony – padał na tekst; tył klosza zamknięty), hemi słabe. Lampa przygaszona (0,85),
   z prawej CAŁY CZAS bursztyn (`amber`, `amberWash`) – ekran-głowa diwy poza kadrem; uKeep go zostawia. Użytkownik zrezygnował
   z pulsowania bursztynu przy odpowiedziach AI – ten ciepły wygląd ma być stały.
-  Kamera (czasy w sekundach w bloku `KAMERA` na początku pliku – użytkownik woli sekundy niż słowa, kadry w `CAM`): pełny plan biurka (telefon-świecznik, filiżanka, stos kartek) od L13 − 2 s stoi do „Write”
-  (`T.hold`; użytkownik: wygląda świetnie, ma być czas się przyjrzeć) → najazd do planu średniego `CAM.mid` (klawisze-duchy
-  i kartka, w 1080p czytelne) do „intense” (`T.push`) → dojazd do zbliżenia `CAM.work` od „What” (L14) do „Now” (L15)
-  (`T.close0/close1`). Smuga słabnie z przybliżeniem. Zbliżenie bez klawiatury – inaczej tekst za mały i czerwień szarzeje. Pionowa kreska na kartce = rysa filmu (FilmShader), nie błąd.
+  Kamera (ujęcia sceny „maszyna” na osi czasu): pełny plan biurka (telefon-świecznik, filiżanka, stos kartek) od 56,5 s stoi do „Write”
+  (60,5; użytkownik: wygląda świetnie, ma być czas się przyjrzeć) → najazd do planu średniego (klawisze-duchy
+  i kartka, w 1080p czytelne) do 61,5 → dojazd do zbliżenia 63,9–64,9, powolny najazd do „Sure.”, odjazd w górę przy pustym
+  rulonie (67,25–68,9). Smuga słabnie z przybliżeniem (odległość kamera–punkt patrzenia, w `view`). Zbliżenie bez klawiatury – inaczej tekst za mały i czerwień szarzeje. Pionowa kreska na kartce = rysa filmu (FilmShader), nie błąd.
   Kolory maszyny: korpus grafitowy (na czarnym kontur ginął), gałki czarne, wałek ciemnoszary, jaśniejsza ściana; kontur 2,1. Bez dociskacza
   papieru (zasłaniał wiersze). Kartka rysowana przyrostowo
   w `render()` (pełne przerysowanie tylko przy skoku wstecz) i przycięta pod linią pisania (`clippingPlanes`).

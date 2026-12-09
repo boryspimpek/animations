@@ -89,8 +89,16 @@ export default defineScene({
    - usunięte: dety-panel.js, choreografia-panel.js, przejscia.js, pure-absurdity/rezyser.js, przełączniki paneli w ⚙
      (`?dety`, `?choreo`, `?przejscia`), propozycja choreografii; `LIGHTS_ON` zamrożone do 9,288 s;
    - na później (etap 3): ścieżka scen, „zapętl blok”.
-3. **Sceny:** `defineScene`, ścieżka scen z przejściami, reżyser w świecie aktywnej sceny, leniwe budowanie. Klub i miasto
-   jako długie sceny, zapalniczka i maszyna jako sceny (ich bloki `KAMERA`/`CAM` zamienione na ujęcia reżysera).
+3. ✅ **Sceny** (09.12; Pure bez zmian, w Fix That zmieniły się tylko najazdy w zapalniczce i maszynie – zwykłe „zatrzymaj”
+   zamiast podwójnego wygładzenia, wybór użytkownika): `defineScene`, ścieżka scen z przejściami, reżyser w świecie aktywnej
+   sceny, leniwe budowanie. Klub i miasto jako długie sceny, zapalniczka i maszyna jako sceny (ich bloki `KAMERA`/`CAM`
+   zamienione na ujęcia reżysera).
+   - `src/core/sceny.js` (pas „sceny”, sekcja `sceny` w os.json), `src/core/przejscia.js` (cięcie, mrugnięcie – wspólne ze stylem);
+   - ujęcie ma pole `scena`, krzywa reżysera tylko z ujęć widocznej sceny; scena dokłada swój ruch w `view` (podskok kadru,
+     jazda za wózkiem);
+   - przeciąganie bloku przesuwa jego ujęcia, uchwyt krawędzi – sam początek; „🔁 zapętl scenę”;
+   - na później: przenikanie i przewrócenie strony między scenami (sceny z EffectComposer nie umieją jeszcze renderować do
+     bufora), przesłona jako przejście (dziś własna przesłona filmu w scenach Fix That).
 4. **Momenty:** momenty scen Fix That i gagi Pure Absurdity jako znaczniki na osi.
 5. **Ustawienia, kolory, wygląd:** deklarowane ustawienia → foldery w ⚙ + zapis;
    kolory przez role w obu teledyskach; zestawy wyglądu łańcucha obrazu.
