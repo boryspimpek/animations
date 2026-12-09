@@ -1,16 +1,14 @@
 // Reżyser kamery: ujęcia kluczowe (czas + pozycja kamery + punkt patrzenia + obiektyw) połączone płynnym ruchem.
 //
-// Ujęcie = { t, pos, look, fov, move } – pozycja kamery i punkt patrzenia w świecie.
-// Backup (dane/kamera-oryginal.json) – zamrożona kopia ujęć autora z 07.12.2026; przycisk „przywróć backup” wstawia ją
-// zamiast bieżących ujęć (tylko ujęcia; można cofnąć). Pusty plik ujęć → też backup.
+// Ujęcie = { t, pos, look, fov, move } – pozycja kamery i punkt patrzenia w świecie. Ujęcia są ścieżką „kamera” osi czasu
+// (src/core/os.js, plik dane/os.json): K zapisuje bieżący widok jako ujęcie, edycja i cofanie jak na innych ścieżkach.
+// Pusta lista ujęć → ujęcia z zamrożonej wersji (dane/oryginal/os.json).
 //
 // Ruch między ujęciami: monotoniczna krzywa Hermite'a (PCHIP) dla każdej współrzędnej – przechodzi dokładnie
 // przez ujęcia, prędkość jest ciągła, a kamera nie "przestrzeliwuje". Rodzaj wejścia w ujęcie (move):
 //   smooth – płynny przejazd (domyślnie), stop – kamera wyhamowuje w ujęciu, cut – ostre cięcie (skok).
 //
-// Wspólny dla teledysków: każdy podaje swój plik ujęć (dane/kamera.json), adres zapisu (plugin w vite.config.js)
-// i klucz kopii w localStorage. Wywołania: pure-absurdity/rezyser.js, animations/21-fixthat-teledysk.js.
-import { AUTOR } from './tryb.js';
+// Wspólny dla teledysków. Wywołania: pure-absurdity/klip.js, animations/21-fixthat-teledysk.js.
 
 export const MOVES = { smooth: 'płynnie', stop: 'zatrzymaj', cut: 'cięcie' };
 
@@ -28,23 +26,17 @@ function slope(ts, vs, k, flat) {
 }
 
 /**
- * @param ctx – kontekst animacji (THREE, camera, controls, clock, container)
- * @param saved – zawartość dane/kamera.json ({ shots: [...] })
- * @param saveUrl – adres zapisu (POST, plugin w vite.config.js); lsKey – klucz kopii w localStorage
+ * @param ctx – kontekst animacji (THREE, camera, controls, clock)
+ * @param timeline – createTimeline (src/core/os.js); shots – ujęcia z dane/os.json (pusta lista → fallback)
  * @param direct(pos, look, fov, { breathe }) – ustawia kamerę
- * @param backup – zawartość dane/kamera-oryginal.json ({ shots: [...] }) – przycisk „przywróć backup” i pusty plik ujęć
  */
-export function createDirector(ctx, { saved, backup, saveUrl: SAVE_URL, lsKey: LS_KEY, direct }) {
+export function createDirector(ctx, { timeline, shots: saved = [], fallback = [], direct }) {
   const { THREE, camera, controls, clock } = ctx;
   const V = () => new THREE.Vector3();
 
   const r3 = (v) => Math.round(v * 1000) / 1000;
   const copy = (s) => ({ t: s.t, pos: [...s.pos], look: [...s.look], fov: s.fov, move: s.move ?? 'smooth' });
-  const fromBackup = () => (backup?.shots ?? []).map(copy);
-  let shots = ((saved?.shots?.length ? saved.shots : null) ?? loadLocal() ?? backup?.shots ?? []).map(copy);
-  sortShots();
-  const history = [];
-  let lastSt = 0;
+  let shots = (saved.length ? saved : fallback).map(copy).sort((a, b) => a.t - b.t);
   let baseFov = shots[0]?.fov ?? 35;
 
   // ---------------------------------------------------------------- ewaluacja
@@ -107,266 +99,80 @@ export function createDirector(ctx, { saved, backup, saveUrl: SAVE_URL, lsKey: L
   }
 
   function update(st, { breathe = 0 } = {}) {
-    lastSt = st;
     const e = evaluate(st);
     if (!e) return false;
     baseFov = e.fov;
     direct(e.pos, e.look, e.fov, { breathe });
-    panel.highlight(e.index);
     return true;
   }
 
-  // ---------------------------------------------------------------- edycja
-  function sortShots() {
-    shots.sort((a, b) => a.t - b.t);
-  }
-  function remember() {
-    history.push(JSON.stringify(shots));
-    if (history.length > 60) history.shift();
-  }
-
-  /** ujęcie z bieżącego widoku kamery w chwili st */
-  function shotFromView(st, move = 'smooth') {
-    const pos = camera.position.toArray().map(r3);
-    const look = controls.target.toArray().map(r3);
-    return { t: r3(st), pos, look, fov: r3(baseFov), move };
-  }
-
-  function addShot() {
-    const st = lastSt;
-    remember();
-    const near = shots.findIndex((s) => Math.abs(s.t - st) < 0.05);
-    if (near >= 0) shots[near] = shotFromView(st, shots[near].move);
-    else shots.push(shotFromView(st));
-    changed();
-  }
-
-  function overwrite(i) {
-    remember();
-    const s = shots[i];
-    // bieżący widok; gdy stoimy w innym czasie niż ujęcie, ujęcie przenosi się na bieżący czas
-    shots[i] = shotFromView(Math.abs(lastSt - s.t) < 0.05 ? s.t : lastSt, s.move);
-    changed();
-  }
-
-  function goTo(i) {
-    clock.paused = true;
-    clock.seek(shots[i].t);
-  }
-
-  function changed({ reseek = true } = {}) {
-    sortShots();
-    panel.render();
-    save();
-    if (reseek) clock.seek(clock.time);
-  }
-
-  // ---------------------------------------------------------------- zapis
-  let saveTimer = 0;
-  function save() {
-    if (!AUTOR) return; // strona: widz – nic się nie zapisuje
-    const json = serialize();
-    try {
-      localStorage.setItem(LS_KEY, json);
-    } catch {}
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-      try {
-        const r = await fetch(SAVE_URL, { method: 'POST', body: json, headers: { 'Content-Type': 'application/json' } });
-        panel.status(r.ok ? `zapisano w pliku ✓ (${shots.length} ujęć)` : 'błąd zapisu do pliku – kopia w przeglądarce');
-      } catch {
-        panel.status('brak serwera – kopia tylko w przeglądarce');
-      }
-    }, 250);
-  }
-  function serialize() {
-    const lines = shots.map((s) => '    ' + JSON.stringify(s));
-    return `{\n  "shots": [\n${lines.join(',\n')}\n  ]\n}\n`;
-  }
-  function loadLocal() {
-    if (!AUTOR) return null;
-    try {
-      const d = JSON.parse(localStorage.getItem(LS_KEY));
-      return d?.shots?.length ? d.shots : null;
-    } catch {
-      return null;
-    }
-  }
-
-  // ---------------------------------------------------------------- panel
-  const panel = createPanel();
-
-  function createPanel() {
-    const el = document.createElement('div');
-    el.className = 'rez-panel';
-    el.innerHTML = `
-      <div class="rez-head"><b>🎬 Reżyser kamery</b><button data-a="fold" title="zwiń">–</button></div>
-      <div class="rez-body">
-        <div class="rez-row">
-          <button data-a="add" class="rez-main" title="zapisz bieżący widok jako ujęcie (klawisz K)">＋ zapisz ujęcie <kbd>K</kbd></button>
-          <button data-a="undo" title="cofnij (Ctrl+Z)">↶ cofnij</button>
-          <button data-a="backup" title="zastąp wszystkie ujęcia kopią zapasową autora (07.12.2026)">przywróć backup</button>
-        </div>
-        <label class="rez-fov">obiektyw <input type="range" min="12" max="75" step="0.5" data-a="fov"><span></span></label>
-        <div class="rez-hint">Pauza (spacja) → ustaw kamerę myszką (lewy: obrót, prawy: przesuw, kółko: przybliżenie) → K.</div>
-        <div class="rez-list"></div>
-        <div class="rez-status"></div>
-      </div>`;
-    (ctx.container ?? document.body).appendChild(el);
-    const list = el.querySelector('.rez-list');
-    const fovIn = el.querySelector('[data-a=fov]');
-    const fovOut = el.querySelector('.rez-fov span');
-    const statusEl = el.querySelector('.rez-status');
-    let current = -1;
-
-    const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-    const opts = (dict, sel) =>
-      Object.entries(dict)
-        .map(([k, l]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${l}</option>`)
-        .join('');
-
-    function render() {
-      list.innerHTML = shots
-        .map(
-          (s, i) => `<div class="rez-shot${i === current ? ' on' : ''}" data-i="${i}">
-            <button data-a="go" title="skocz do ujęcia (${fmt(s.t)})">${i + 1}.</button>
-            <label class="rez-t" title="czas ujęcia w sekundach – wpisz albo strzałki (▲▼: 0,05 s, z Shiftem: 0,5 s)"><input type="number" data-a="t" min="0" step="0.05" value="${s.t.toFixed(2)}">s</label>
-            <select data-a="move" title="jak kamera wchodzi w to ujęcie">${opts(MOVES, s.move ?? 'smooth')}</select>
-            <button data-a="over" title="nadpisz bieżącym widokiem">⟲</button>
-            <button data-a="del" title="usuń">✕</button>
-          </div>`,
-        )
-        .join('');
-    }
-    function highlight(i) {
-      if (i === current) return;
-      current = i;
-      list.querySelectorAll('.rez-shot').forEach((r) => r.classList.toggle('on', +r.dataset.i === i));
-      const row = list.querySelector('.rez-shot.on');
-      if (row && !el.matches(':hover')) row.scrollIntoView({ block: 'nearest' });
-      fovIn.value = baseFov;
-      fovOut.textContent = `${Math.round(baseFov)}°`;
-    }
-
-    el.addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      const i = +b.closest('.rez-shot')?.dataset.i;
-      switch (b.dataset.a) {
-        case 'fold': el.classList.toggle('folded'); break;
-        case 'add': addShot(); break;
-        case 'undo': undo(); break;
-        case 'backup':
-          if (confirm('Zastąpić wszystkie ujęcia kopią zapasową (stan z 07.12.2026)? Kolory, ustawienia i przejścia stylu zostają. (można cofnąć)')) {
-            remember();
-            shots = fromBackup();
-            changed();
-          }
-          break;
-        case 'go': goTo(i); break;
-        case 'over': overwrite(i); break;
-        case 'del':
-          remember();
-          shots.splice(i, 1);
-          changed();
-          break;
-      }
-      b.blur();
-    });
-    // czas ujęcia: wpisanie (Enter / wyjście z pola) albo strzałki
-    function setTime(input) {
-      const i = +input.closest('.rez-shot').dataset.i;
-      const v = Math.max(0, r3(+input.value));
-      if (!Number.isFinite(v) || input.value === '' || v === shots[i].t) return void (input.value = shots[i].t.toFixed(2));
-      remember();
-      const shot = shots[i];
-      shot.t = v;
-      sortShots();
-      const j = shots.indexOf(shot);
-      if (j === i) {
-        // kolejność bez zmian – bez przebudowy listy, żeby pole nie traciło fokusu (strzałki można klikać seriami)
-        input.closest('.rez-shot').querySelector('[data-a=go]').title = `skocz do ujęcia (${fmt(v)})`;
-        save();
-        clock.seek(clock.time);
-      } else changed();
-    }
-    el.addEventListener('keydown', (e) => {
-      const input = e.target.closest('input[data-a=t]');
-      if (!input) return;
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        const d = (e.shiftKey ? 0.5 : 0.05) * (e.key === 'ArrowUp' ? 1 : -1);
-        input.value = Math.max(0, +input.value + d).toFixed(2);
-        setTime(input);
-      } else if (e.key === 'Enter') input.blur();
-      else if (e.key === 'Escape') {
-        input.value = shots[+input.closest('.rez-shot').dataset.i].t.toFixed(2);
-        input.blur();
-      }
-    });
-    el.addEventListener('change', (e) => {
-      const input = e.target.closest('input[data-a=t]');
-      if (input) return setTime(input);
-      const s = e.target.closest('select');
-      if (!s) return;
-      const i = +s.closest('.rez-shot').dataset.i;
-      remember();
-      shots[i].move = s.value;
-      changed();
-      s.blur();
-    });
-    fovIn.addEventListener('input', () => {
-      baseFov = +fovIn.value;
-      fovOut.textContent = `${Math.round(baseFov)}°`;
-      camera.fov = baseFov;
-      camera.updateProjectionMatrix();
-    });
-
-    render();
-    return {
-      el,
-      render,
-      highlight,
-      status: (s) => (statusEl.textContent = s),
-      set visible(v) {
-        el.style.display = v ? '' : 'none';
+  // ---------------------------------------------------------------- ścieżka „kamera” na osi czasu
+  /** ujęcie z bieżącego widoku kamery w chwili t */
+  const fromView = (t, move = 'smooth') => ({
+    t: r3(t),
+    pos: camera.position.toArray().map(r3),
+    look: controls.target.toArray().map(r3),
+    fov: r3(baseFov),
+    move,
+  });
+  timeline.addTrack({
+    id: 'kamera',
+    label: '🎥 kamera',
+    kind: 'kamera',
+    keys: { KeyK: 'widok' },
+    get marks() {
+      return shots;
+    },
+    get: () => shots.map(copy),
+    set(d) {
+      shots = (d ?? []).map(copy);
+    },
+    insert(t) {
+      const i = shots.findIndex((s) => Math.abs(s.t - t) < 0.05);
+      if (i >= 0) return (shots[i] = fromView(t, shots[i].move));
+      const s = fromView(t);
+      shots.push(s);
+      return s;
+    },
+    fields: [{ key: 'move', label: 'wejście', options: MOVES }],
+    actions: [
+      {
+        label: '⟲ nadpisz widokiem',
+        title: 'bieżący widok kamery zamiast tego ujęcia (gdy stoisz w innej chwili – ujęcie przenosi się na nią)',
+        run(m) {
+          const v = fromView(Math.abs(clock.time - m.t) < 0.05 ? m.t : clock.time, m.move);
+          Object.assign(m, v);
+        },
       },
-    };
-  }
-
-  function undo() {
-    const prev = history.pop();
-    if (!prev) return;
-    shots = JSON.parse(prev);
-    changed();
-  }
-
-  const onKey = (e) => {
-    if (panel.el.style.display === 'none' || e.target.closest('input, textarea, select')) return;
-    if (e.code === 'KeyK') addShot();
-    else if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      undo();
-    }
-  };
-  window.addEventListener('keydown', onKey);
+    ],
+    text: (m) => `ujęcie · ${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°`,
+    tools(el) {
+      const lab = document.createElement('label');
+      lab.title = 'obiektyw bieżącego widoku (zapisuje się w ujęciu przy K)';
+      lab.innerHTML = 'obiektyw <input type="range" min="12" max="75" step="0.5"><span></span>';
+      const inp = lab.querySelector('input');
+      const out = lab.querySelector('span');
+      const show = () => {
+        inp.value = baseFov;
+        out.textContent = `${Math.round(baseFov)}°`;
+      };
+      inp.addEventListener('input', () => {
+        baseFov = +inp.value;
+        out.textContent = `${Math.round(baseFov)}°`;
+        camera.fov = baseFov;
+        camera.updateProjectionMatrix();
+      });
+      inp.addEventListener('pointerenter', show);
+      show();
+      el.appendChild(lab);
+    },
+  });
 
   return {
     update,
     evaluate,
     get shots() {
       return shots;
-    },
-    get visible() {
-      return panel.el.style.display !== 'none';
-    },
-    set visible(v) {
-      panel.visible = v;
-    },
-    dispose() {
-      clearTimeout(saveTimer);
-      window.removeEventListener('keydown', onKey);
-      panel.el.remove();
     },
   };
 }

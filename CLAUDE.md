@@ -7,13 +7,23 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
   znaczniki z Audacity, wokal). Nie są budowane ani serwowane, nie ma ich w repozytorium (.gitignore). Nie zmieniaj ich.
 - `public/assets/<utwor>/<utwor>.mp3` – muzyka odtwarzana w przeglądarce (`/assets/<utwor>/<utwor>.mp3`).
 - `src/teledyski/<utwor>/` – kod teledysku, a w `dane/` jego pliki JSON (timings.json – robocza kopia timingów,
-  beaty z `scripts/beaty.py --utwor <utwor>`; plus pliki zapisywane z paneli, np. kamera.json, style.json, kolory.json).
+  beaty z `scripts/beaty.py --utwor <utwor>`; `os.json` – oś czasu: ujęcia kamery i ścieżki stanów, `oryginal/os.json` –
+  zamrożona wersja autora; Pure ma jeszcze kolory.json). os.json, oryginal/os.json i kolory.json to praca użytkownika – nie nadpisuj.
 - `src/animations/NN-<utwor>-<co>.js` – teledyski (karty na stronie startowej i przełącznik w górnym pasku); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That.
 - `src/core/`, `scripts/` – wspólne dla wszystkich teledysków (scena, nagrywanie, snap, render, beaty).
   `src/core/piosenka.js` – `createSong(timings, { url, wokal })`: beaty (przedłużone do końca utworu), `beatPos`/`beatTime`,
   `nearestBeat`/`beatIndex` (jedyne dociąganie – przy wstawianiu znaczników w panelach), słowa, linijki, `vocal(t)`, odtwarzacz;
   każdy teledysk ma swój `muzyka.js`, który tylko wywołuje createSong i eksportuje wynik.
   `scripts/obwiednia.py --utwor <utwor>` – głośność wokalu (ścieżka vocals z piosenki/) → `dane/wokal.json` (60/s).
+- `src/core/os.js` – oś czasu (edytor nad odtwarzaczem, widoczna przy „🎬 Reżyseruj”): `createTimeline(ctx, { utwor, dane,
+  oryginal, song, duration })` → `{ addTrack, stateTrack, insertAt, remember, snapT, visible, dispose }`. Pasy: kamera
+  (rejestruje ją `createDirector` z `src/core/rezyser.js`), ścieżki stanów (`stateTrack({ id, values, start, keys, extra,
+  colors, choice, insertKey, tools, onChange })` → `at(t)` = { value, prev, mark }; znacznik { t, wartosc, …extra } obowiązuje
+  do następnego; to samo w tym miejscu drugi raz = usunięcie), tekst (LINES) i beaty. Jedna historia (Ctrl+Z), Delete usuwa
+  zaznaczony znacznik, klik = zaznacz + skocz, przeciąganie dociąga do beatu (Shift – bez), inspektor (czas, pola, ◀ beat ▶).
+  Zapis całej osi do `dane/os.json` (`{ kamera: [...], stan: { <id>: { start?, znaczniki } } }`, jeden znacznik w wierszu);
+  „zamroź obecną” → `dane/oryginal/os.json` (tylko gdy użytkownik chce), „przywróć zamrożoną” wstawia ją (można cofnąć).
+  Zapis: jeden endpoint POST `/__dane/<utwor>/<plik>` (vite.config.js, lista `PLIKI`, bez przeładowania strony).
 
 
 ## Uruchomienie
@@ -22,9 +32,9 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
   gh-pages, root) → strona po ~1 min. Kod idzie na `main` osobno (commit + push). GitHub Actions na koncie zablokowane
   (billing, 07.12) – workflow `.github/workflows/pages.yml` tylko ręczny, na później.
   `base: '/animations/'` tylko przy build/preview (vite.config.js); pliki z public/ w kodzie przez `asset()` z `src/core/tryb.js`.
-- Autor vs widz (`AUTOR` w `src/core/tryb.js` = `import.meta.env.DEV`): w `npm run dev` panele zapisują do `dane/*.json`
-  (i kopii w localStorage); na stronie nic się nie zapisuje ani nie wczytuje z localStorage, brak „💾 zapisz kolory”,
-  w ⚙ jest „↺ wróć do oryginału” (przeładowanie = wersja autora). Nowy panel z zapisem: `if (!AUTOR) return;` w save/loadLocal.
+- Autor vs widz (`AUTOR` w `src/core/tryb.js` = `import.meta.env.DEV`): w `npm run dev` oś czasu i kolory zapisują do
+  `dane/*.json`; na stronie widz może edytować, ale nic się nie zapisuje (bez localStorage), brak „💾 zapisz kolory” i „zamroź
+  obecną”, w ⚙ jest „↺ wróć do oryginału” (przeładowanie = wersja autora).
 - `npm run dev` – serwer Vite (http://localhost:5173), hot reload po zapisie pliku.
 - `npm run build` – sprawdzenie, czy wszystko się kompiluje; `npm run preview` – zbudowana strona (http://localhost:4173/animations/).
 
@@ -34,7 +44,7 @@ Strona i `npm run dev` wyglądają tak samo (plan: `PLAN-strona.md`). Bez `#…`
 16:9 na całe okno, górny pasek (← start, przełącznik teledysków, 🎥 Wolna kamera, 🎬 Reżyseruj, ⚙ Ustawienia, ? skróty), dolny odtwarzacz
 (▶/❚❚, 🔊, czas, bieżąca linijka z `meta.markers`, oś czasu ze znacznikami ujęć kamery). Paski chowają się po 2,5 s bez
 ruchu myszki, gdy film gra i nic nie jest otwarte. Teledysk startuje zatrzymany w 0 (duży ▶ – kliknięcie pozwala grać muzyce).
-⚙ = lil-gui w `#settings` (tytuł „Ustawienia”), na końcu folder „Zrzut i nagranie” (main.js). Panele 🎬 stoją nad odtwarzaczem.
+⚙ = lil-gui w `#settings` (tytuł „Ustawienia”), na końcu folder „Zrzut i nagranie” (main.js). Oś czasu (🎬) stoi nad odtwarzaczem.
 
 ## Jak dodać animację
 1. Nowy plik `src/animations/NN-<utwor>-nazwa.js` (NN wg grupy piosenki). Pojawia się automatycznie na stronie, adres `#NN-…`.
@@ -49,7 +59,7 @@ ruchu myszki, gdy film gra i nic nie jest otwarte. Teledysk startuje zatrzymany 
        render() {},           // opcjonalnie – zamiast renderer.render (np. EffectComposer)
        dispose() {},          // opcjonalnie – sprzątanie rzeczy spoza sceny (composer, listenery, render targety)
        audio,                 // opcjonalnie – createAudioSync (przycisk 🔊 przełącza audio.enabled)
-       get directing() {}, set directing(v) {}, // opcjonalnie – panele reżysera (przycisk 🎬)
+       get directing() {}, set directing(v) {}, // opcjonalnie – oś czasu (przycisk 🎬, timeline.visible)
        get freeCam() {}, set freeCam(v) {},     // opcjonalnie – wolna kamera: reżyser odpuszcza, rządzi myszka (🎥, C)
        marks() {},            // opcjonalnie – [{ t }] znaczniki na osi czasu (ujęcia kamery)
      };
@@ -82,7 +92,7 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
   i disko.js (`windows.setOver`), klip.js wywołuje `city.flushWindows()` co klatkę. Style: **rysunek techniczny** (`blueprint`) i **komiks** (`komiks`),
   przełączane w trakcie klipu (przejścia stylu). Style papier i neon (oraz bloom) usunięte 09.12.
 - Kolory: panel „Kolory – <styl>” w GUI (`kolory.js`, kwadraciki z paletą), zapis → `dane/kolory.json`
-  (POST `/__kolory`), styl.js nadpisuje nim palety przy starcie. To plik użytkownika – nie nadpisuj go.
+  (POST `/__dane/pure-absurdity/kolory.json`), styl.js nadpisuje nim palety przy starcie. To plik użytkownika – nie nadpisuj go.
 - `wymiary.js` – oznaczenia rysunku technicznego na budynkach (łańcuch wymiarowy + koty ▼), budynki w `ARRANGE.wymiary`
   (`{ b, h, w, kota, zero }` – rysowane tylko podane oznaczenia; true = prawdziwa wartość, napis = własny tekst).
   Tabliczka rysunkowa (PURE ABSURDITY · 4:20 (APPROX.)) w prawym dolnym rogu – w kamera.js, przypięta do kamery.
@@ -130,14 +140,11 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
 - `gagi/kot-taniec.js` – ten sam kot w zakończeniu: czeka na płycie 35 (od 45 s; kot z intro wtedy znika), na „Pure” (L13) tańczy
   na tylnych łapach, „heavy” → obrót, „beat” → ta-da; gdy wyrastają drzwi, biegnie do nich i wskakuje beat przed bohaterem
   (przycinany płaszczyzną drzwi). Miejsce i czas: `ARRANGE.kotTaniec`.
-- `rezyser.js` – kamera reżyserowana (jedyna kamera teledysku; panel schowany, otwiera go „🎬 Reżyseruj” w górnym pasku;
-  sam mechanizm i panel we wspólnym `src/core/rezyser.js`): ujęcia kluczowe { t, pos, look, fov, move }
-  w `dane/kamera.json`, łączone krzywą PCHIP (move: smooth / stop / cut). Pozycje w świecie – użytkownik
-  nie chce przypinania ujęć do gagów.
-  Użytkownik edytuje w panelu (pauza → myszka → K); zapis przez POST `/__kamera` (plugin w vite.config.js, bez przeładowania).
-  Backup: `dane/kamera-oryginal.json` – zamrożona kopia ujęć autora z 07.12.2026 (NIE zmieniać, chyba że użytkownik poprosi
-  o nowy backup); przycisk „przywróć backup” w panelu wstawia ją (tylko ujęcia, można cofnąć), pusty plik ujęć → też backup.
-  Automatyczna propozycja `propose()` usunięta 07.12 (jest w historii gita). Kontekst ma `ctx.clock` (time, seek, paused).
+- Kamera reżyserowana (jedyna kamera teledysku; `createDirector` z `src/core/rezyser.js`, pas „kamera” na osi czasu,
+  widocznej po „🎬 Reżyseruj”): ujęcia kluczowe { t, pos, look, fov, move } w `dane/os.json` (`kamera`), łączone krzywą
+  PCHIP (move: smooth / stop / cut). Pozycje w świecie – użytkownik nie chce przypinania ujęć do gagów.
+  Użytkownik edytuje na osi (pauza → myszka → K, „⟲ nadpisz widokiem”, suwak fov). Zamrożona wersja: `dane/oryginal/os.json`
+  (ujęcia autora z 07.12.2026, NIE zmieniać, chyba że użytkownik poprosi). Kontekst ma `ctx.clock` (time, seek, paused).
 - Wspólny język miejsc z użytkownikiem (`numeracja.js`, tylko z adresu `?num=1` – nie ma go w ⚙):
   płyty chodnika 1, 2, 3… (1,5 m, płyta 1 = start bohatera, `slabX(n)`), budynki pierwszego rzędu B1, B2…,
   latarnie L1, L2… (co 4 płyty). Czas: sekundy albo słowo z tekstu. Układ gagów: blok `ARRANGE` w klip.js.
@@ -152,10 +159,9 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
   Strona instrukcji z wstawki L8 (ramka, siatka, nagłówek, fig. A/B, odwrót z kaczką, pieczątki) rysowana na canvasie
   w `strona-instrukcji.js` (miejsca w `PAGE`), kolor tuszu z roli `typoInk`, pieczątki `typoCoral`. Użytkownik odrzucił CRAZY STREAK i dymek nad
   głową (za dużo naraz) oraz mały napis „READIN' ALL THE NONSENSE”.
-- `przejscia.js` – panel „Przejścia stylu” (jak reżyser kamery): lista { t, styl } w `dane/style.json`
-  (POST `/__style`), styl wynika z czasu. T – przejście w bieżącej chwili (blueprint ↔ komiks, dociągane do beatu),
-  Panel włączany w ⚙ („panel przejść stylu (T)”, tuż pod wyborem stylu, adres `?przejscia=1`); T działa tylko, gdy jest włączony.
-  To plik użytkownika – nie nadpisuj go.
+- Przejścia stylu: ścieżka stanu `styl` na osi czasu (klip.js, `styleAt(t)`), znaczniki { t, wartosc, fx? } w `dane/os.json`.
+  T (przy otwartej osi) – przejście w bieżącej chwili (blueprint ↔ komiks, dociągane do beatu), efekt nowych przejść
+  wybierany w pasku osi („efekt (T)”), zmiana efektu w inspektorze.
   Efekt przejścia na przełączenie (`fx`: cut / flicker = mrugnięcie 0,3 s / page = przewrócenie strony 0,6 s, `dur` nadpisuje
   długość) – `przejscie-fx.js`; „strona” renderuje stary styl do bufora i nakłada shader z zagięciem kartki. Tekst na papierze: rola `typoInk` (kolor tuszu).
 Animacja: `11-pure-teledysk`.
@@ -189,12 +195,10 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   złote trąbka, saksofon i puzon lewitują na prawej części sceny, bokiem do widowni (czary w stronę diwy), zwarta grupa
   w jednej płaszczyźnie (użytkownik: nic nie wysunięte do przodu): trąbka tuż obok saksofonu, saks z prawej, puzon nad nimi. Kiedy grają: `dane/dety.json` (`python scripts/dety.py --utwor fix-that`
   – demucs htdemucs_6s, ścieżka „reszta” = dęciaki, rejestry: puzon nisko / saks środek / trąbka wysoko, głośność 30/s
-  + ataki; eksport `BRASS` w muzyka.js). KIEDY grają naprawdę – panel „Dęciaki – moc” (`dety-panel.js`, jak przejścia
-  stylu): znaczniki { t, moc: normal | mocno | bardzo } w `dane/dety-moc.json` (POST `/__fixthat-dety`, kopia w localStorage
-  `dety-moc-fixthat`) – to plik użytkownika, nie nadpisuj; moc trwa do następnego znacznika, przed pierwszym normal. Klawisze
-  1/2/3 wstawiają znacznik w bieżącej chwili (dociąganie do beatu), drugie to samo w tym miejscu usuwa; cofanie tylko
-  przyciskiem (Ctrl+Z ma reżyser). Panel: GUI „Sekcja dęta” → „panel mocy”, adres `?dety=1`. Zmiana od razu przez
-  `dety.setMarks(list)`. Pierwsza wersja przepisana z Audacity (`piosenki/fix-that/dety.txt`). Moc 1/2 × głośność rejestru,
+  + ataki; eksport `BRASS` w muzyka.js). KIEDY grają naprawdę – ścieżka stanu „dęciaki – moc” (`dety`) na osi czasu
+  (21-fixthat-teledysk.js): znaczniki { t, wartosc: normal | mocno | bardzo } w `dane/os.json`; moc trwa do następnego
+  znacznika, przed pierwszym normal. Klawisze 1/2/3 wstawiają znacznik w bieżącej chwili (dociąganie do beatu), drugie to samo
+  w tym miejscu usuwa. Zmiana od razu przez `dety.setMarks(list)` ({ t, moc }). Pierwsza wersja przepisana z Audacity (`piosenki/fix-that/dety.txt`). Moc 1/2 × głośność rejestru,
   wzrost mocy = wspólne dmuchnięcie całej sekcji.
   Grający podnosi czarę, czara rozdyma się na atakach, wentyle/klapy się wciskają, suwak puzonu jeździ, z czar lecą nutki
   (te same co z pianoli). Przy „normal” tylko lekko podskakują do beatu (lądują na beacie). Stemy demucsa nie są
@@ -273,19 +277,16 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   wersy 4–7 i 17–20 – każdy na osobnej karcie niemego kina (jak pytanie w refrenie); poza tym w zwrotkach grawlix na tv.
 - `scenariusz.md` – scenariusz teledysku (wersja robocza; ustalone: cenzura przekleństw jako gag, paleta czerń/złoto/czerwień,
   klub THE TOKEN CLUB, najpierw pusty klub – ludzie później).
-- Kamera: jedyna – reżyserowana, ten sam panel co w Pure Absurdity (`src/core/rezyser.js`), otwierany przełącznikiem
-  „🎬 Reżyseruj” w górnym pasku; ujęcia w `src/teledyski/fix-that/dane/kamera.json` (POST `/__fixthat-kamera`, kopia w localStorage
-  `kamera-fixthat`) – plik użytkownika, nie nadpisuj. Backup `dane/kamera-oryginal.json` jak w Pure Absurdity
-  (przycisk „przywróć backup”, pusty plik → backup). Wejście świateł z intro (`LIGHTS_ON`) działa zawsze.
+- Kamera: jedyna – reżyserowana, jak w Pure Absurdity (pas „kamera” na osi czasu, ujęcia w `dane/os.json`, zamrożona
+  wersja `dane/oryginal/os.json`). Wejście świateł z intro (`LIGHTS_ON` = 9,288 s) działa zawsze.
 - `ruchy.js` – ruchy 8-beatowe (śpiew, krążenie biodrami i fala ręką – oba przy mikrofonie, jazz hands, charleston, shimmy, wskazuje, pstrykanie, kankan, nie-nie palcem,
   piruet, wzruszenie ramion, ukłon, koniec) + stan ekranu do każdego; ruchy poza mikrofonem stoją na x = ±0,3,
   każdy zapętla się bez skoku (u 8 → 0). Piruet: `face` przez 2π, diwa liczy prędkość obrotu z zawiniętego kąta.
   `poseAt/screenAt(mode, b)`: mode = klucz ruchu (pętla), 'pokaz' albo choreografia [{ b, ruch }] (ruch od znacznika od początku,
   przenikanie 1 beat, przed pierwszym znacznikiem stoi w miejscu i pozie startowej pierwszego ruchu; `koniec` się nie zapętla).
-- `choreografia-panel.js` – panel „Choreografia diwy” (jak panel mocy dęciaków): znaczniki { t, ruch } w `dane/choreografia.json`
-  (POST `/__fixthat-choreo`, kopia w localStorage `choreo-fixthat`) – plik użytkownika, nie nadpisuj. Pusty plik → `PROPOZYCJA`
-  (wstępny układ pod tekst, przycisk „propozycja”). M wstawia wybrany ruch w bieżącej chwili (dociąganie do beatu).
-  W teledysku ruch domyślnie „choreografia (panel)”, panel: GUI „Diwa” → „panel choreografii”, adres `?choreo=1`.
+- Choreografia diwy: ścieżka stanu `diwa` na osi czasu, znaczniki { t, wartosc: ruch } w `dane/os.json` (teledysk zamienia
+  je na [{ b, ruch }]). M wstawia ruch wybrany w pasku osi („ruch (M)”) w bieżącej chwili (dociąganie do beatu).
+  W teledysku ruch domyślnie „choreografia (oś czasu)”.
 - `scena.js` – `toonify` i mikrofon węglowy (pierścień na wysokości maskownicy, nie zasłania ekranu).
 - Adres: `#21-fixthat-teledysk?ruch=jazz&diwa=0&muzyka=0&napisy=0&sceny=0`.
 
@@ -308,8 +309,8 @@ samej chwili. H.264 High yuv420p BT.709, AAC 320k 48 kHz, faststart. Surowe piks
 - Headless Chromium (Playwright, SwiftShader) robi zrzuty do `.snapshots/<id>-t<czas>.png` i wypisuje błędy/ostrzeżenia z konsoli.
 - Czas jest symulowany krokami 1/60 s przez `window.__stage.advanceTo(t)` – wynik deterministyczny, fizyka też działa.
 - Obejrzyj zrzuty (Read) i oceń kompozycję, kadr, światło, kolory; poprawiaj zanim oddasz animację użytkownikowi.
-- `--dane style.json=C:/ścieżka/test.json` podmienia plik z `dane/` teledysku tylko w przeglądarce zrzutów
-  (gdy nazwa się powtarza: `--dane pure-absurdity/dane/style.json=…`)
+- `--dane pure-absurdity/dane/os.json=C:/ścieżka/test.json` podmienia plik z `dane/` teledysku tylko w przeglądarce zrzutów
+  (os.json jest w obu teledyskach, więc z folderem utworu; unikalna nazwa wystarczy sama, np. `--dane kolory.json=…`)
   (zapisy `/__*` są wtedy blokowane) – testuj tak, zamiast ruszać pliki użytkownika.
 - Programowy renderer jest wolny: przy ciężkich scenach używaj mniejszego `--size` i niewielu klatek.
 
@@ -339,4 +340,4 @@ Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalani
 
 ## Skróty w przeglądarce (lista też pod „?”)
 Spacja – odtwarzaj/pauza · ←/→ – 2 s (Shift 0,1 s) · Home · S – PNG · R – nagrywanie WebM (start/stop) · H – sam obraz ·
-Esc – zamknij okienka · C – 🎥 wolna kamera · K – zapisz ujęcie (przy otwartym 🎬) · T – przejście stylu rysunek ↔ komiks (przy włączonym panelu przejść w ⚙)
+Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – ujęcie kamery · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · Delete · Ctrl+Z

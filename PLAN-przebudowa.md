@@ -80,8 +80,15 @@ export default defineScene({
    - usunięte nieużywane: style „papier” i „neon”, ruch „dramat”, suwak `?kroki`; jedna lista gagów zamiast `GAGS` + `IN_CLIP`;
    - beaty sięgają do końca utworu u źródła (`beaty.py` / `createSong`) zamiast trzech łatek;
    - jeden wspólny `nearestBeat` itp.
-2. **Rdzeń osi czasu:** model danych, ogólna ścieżka (znaczniki + stan), UI wielu ścieżek nad odtwarzaczem, jedna historia
-   cofania, jeden endpoint zapisu. Migracja kolejno: moc dęciaków → choreografia → przejścia stylu → kamera.
+2. ✅ **Rdzeń osi czasu** (09.12; obraz obu teledysków bez zmian): model danych, ogólna ścieżka (znaczniki + stan), UI
+   wielu ścieżek nad odtwarzaczem, jedna historia cofania, jeden endpoint zapisu. Migracja kolejno: moc dęciaków →
+   choreografia → przejścia stylu → kamera.
+   - `src/core/os.js` (`createTimeline`, `stateTrack`), `src/core/rezyser.js` bez własnego panelu (pas kamery na osi);
+   - dane: `dane/os.json` + zamrożona `dane/oryginal/os.json` zamiast kamera.json / kamera-oryginal.json / style.json /
+     dety-moc.json / choreografia.json i kopii w localStorage; endpoint `/__dane/<utwor>/<plik>`;
+   - usunięte: dety-panel.js, choreografia-panel.js, przejscia.js, pure-absurdity/rezyser.js, przełączniki paneli w ⚙
+     (`?dety`, `?choreo`, `?przejscia`), propozycja choreografii; `LIGHTS_ON` zamrożone do 9,288 s;
+   - na później (etap 3): ścieżka scen, „zapętl blok”.
 3. **Sceny:** `defineScene`, ścieżka scen z przejściami, reżyser w świecie aktywnej sceny, leniwe budowanie. Klub i miasto
    jako długie sceny, zapalniczka i maszyna jako sceny (ich bloki `KAMERA`/`CAM` zamienione na ujęcia reżysera).
 4. **Momenty:** momenty scen Fix That i gagi Pure Absurdity jako znaczniki na osi.

@@ -1,5 +1,5 @@
 {
-  "shots": [
+  "kamera": [
     {"t":0,"pos":[-3.386,1.15,2.079],"look":[-4.252,0.92,1.203],"fov":32,"move":"stop"},
     {"t":7.6,"pos":[1.64,2.285,6.441],"look":[-0.843,0.817,2.173],"fov":42,"move":"smooth"},
     {"t":12,"pos":[-0.218,1.08,2.405],"look":[0.043,1.712,-1.112],"fov":33,"move":"smooth"},
@@ -32,5 +32,68 @@
     {"t":104,"pos":[0.4,2.7,9],"look":[0,1.5,-1],"fov":40,"move":"cut"},
     {"t":116.178,"pos":[0.108,1.296,2.332],"look":[-0.025,1.312,-0.982],"fov":40,"move":"smooth"},
     {"t":122.565,"pos":[-2.573,3.232,5.615],"look":[-0.051,2.39,0.2],"fov":40,"move":"smooth"}
-  ]
+  ],
+  "stan": {
+    "dety": { "znaczniki": [
+      {"t":0.441,"wartosc":"mocno"},
+      {"t":3.251,"wartosc":"mocno"},
+      {"t":5.873,"wartosc":"bardzo"},
+      {"t":6.702,"wartosc":"normal"},
+      {"t":9.683,"wartosc":"mocno"},
+      {"t":11.767,"wartosc":"normal"},
+      {"t":13.2,"wartosc":"mocno"},
+      {"t":14.095,"wartosc":"normal"},
+      {"t":16.4,"wartosc":"mocno"},
+      {"t":17.322,"wartosc":"normal"},
+      {"t":26.02,"wartosc":"mocno"},
+      {"t":27.005,"wartosc":"normal"},
+      {"t":29.24,"wartosc":"mocno"},
+      {"t":30.209,"wartosc":"normal"},
+      {"t":32.44,"wartosc":"mocno"},
+      {"t":33.3,"wartosc":"normal"},
+      {"t":35.457,"wartosc":"mocno"},
+      {"t":37.454,"wartosc":"bardzo"},
+      {"t":58.1,"wartosc":"normal"},
+      {"t":70.96,"wartosc":"mocno"},
+      {"t":73.557,"wartosc":"mocno"},
+      {"t":74,"wartosc":"normal"},
+      {"t":77.54,"wartosc":"mocno"},
+      {"t":78.6,"wartosc":"normal"},
+      {"t":83.87,"wartosc":"bardzo"},
+      {"t":109.738,"wartosc":"mocno"}
+    ] },
+    "diwa": { "znaczniki": [
+      {"t":5.5,"wartosc":"uklon"},
+      {"t":8.475,"wartosc":"shimmy"},
+      {"t":9.288,"wartosc":"jazz"},
+      {"t":11.68,"wartosc":"spiew"},
+      {"t":15.42,"wartosc":"biodra"},
+      {"t":24.242,"wartosc":"fala"},
+      {"t":28.212,"wartosc":"jazz"},
+      {"t":31.417,"wartosc":"palec"},
+      {"t":34.644,"wartosc":"wzrusza"},
+      {"t":38,"wartosc":"piruet"},
+      {"t":40,"wartosc":"wskazuje"},
+      {"t":41.09,"wartosc":"wzrusza"},
+      {"t":42.84,"wartosc":"wskazuje"},
+      {"t":45.7,"wartosc":"charleston"},
+      {"t":47.43,"wartosc":"spiew"},
+      {"t":50.736,"wartosc":"wzrusza"},
+      {"t":52.361,"wartosc":"charleston"},
+      {"t":70.542,"wartosc":"fala"},
+      {"t":73.793,"wartosc":"spiew"},
+      {"t":76.7,"wartosc":"pstryk"},
+      {"t":79.83,"wartosc":"palec"},
+      {"t":83.87,"wartosc":"jazz"},
+      {"t":86.309,"wartosc":"spiew"},
+      {"t":90.326,"wartosc":"charleston"},
+      {"t":92.764,"wartosc":"biodra"},
+      {"t":95.991,"wartosc":"wzrusza"},
+      {"t":102.446,"wartosc":"charleston"},
+      {"t":109.75,"wartosc":"shimmy"},
+      {"t":112.72,"wartosc":"charleston"},
+      {"t":116.193,"wartosc":"kankan"},
+      {"t":120.609,"wartosc":"koniec"}
+    ] }
+  }
 }

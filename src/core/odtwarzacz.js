@@ -115,7 +115,7 @@ export function createPlayer(stage) {
   let overBar = false;
   const onMove = (e) => {
     lastMove = performance.now();
-    overBar = !!e.target.closest?.('.bar, #settings, #help, .rez-panel');
+    overBar = !!e.target.closest?.('.bar, #settings, #help');
   };
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerdown', onMove);

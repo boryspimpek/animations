@@ -1,6 +1,6 @@
 // Teledysk "Pure Absurdity": miasto + bohater + gagi na jednej osi czasu (czas piosenki).
-// Używany przez 11-pure-teledysk. Kamera: reżyserowana (ujęcia z panelu 🎬, dane/kamera.json).
-import { SONG, beat, beatPos, createAudioSync } from './muzyka.js';
+// Używany przez 11-pure-teledysk. Oś czasu (🎬 Reżyseruj, src/core/os.js, dane/os.json): ujęcia kamery i przejścia stylu.
+import { SONG, BEATS, LINES, beat, beatPos, nearestBeat, beatIndex, createAudioSync } from './muzyka.js';
 import { STYLES, STYLE_OPTIONS, createStyleKit } from './styl.js';
 import { createView } from './kamera.js';
 import { createHero, kf, ballFlight, paperBallGeometry } from './postac.js';
@@ -18,9 +18,11 @@ import { TITLE, createTitle } from './gagi/tytul.js';
 import { TYPO, createTypography } from './gagi/napisy.js';
 import { CAT, createCat } from './gagi/kot.js';
 import { CAT_DANCE, createCatDance } from './gagi/kot-taniec.js';
-import { createDirector } from './rezyser.js';
-import { createStyleTrack } from './przejscia.js';
-import { flickerOn, createPageFlip } from './przejscie-fx.js';
+import { createDirector } from '../../core/rezyser.js';
+import { createTimeline } from '../../core/os.js';
+import os from './dane/os.json';
+import osOryginal from './dane/oryginal/os.json';
+import { FX, FX_DUR, flickerOn, createPageFlip } from './przejscie-fx.js';
 import { createColorPanel } from './kolory.js';
 import { createDimensions } from './wymiary.js';
 import { HYDRANT, createHydrant } from './hydrant.js';
@@ -202,7 +204,6 @@ export function createClip(ctx) {
     groove: 1,
     muzyka: url.get('muzyka') !== '0',
     numeracja: url.get('num') === '1',
-    przejsciaPanel: url.get('przejscia') === '1', // panel „Przejścia stylu” (T dodaje przejście)
     hydrantGlowa: 1.9, // obrót głowy na wybuch hydrantu [rad] (kreskówkowo – ponad 90°)
   };
 
@@ -337,21 +338,13 @@ export function createClip(ctx) {
   const pageFlip = createPageFlip(THREE, ctx.renderer);
 
   // ---------------------------------------------------------------- GUI (⚙ Ustawienia)
-  // 🎬 Reżyseruj (przycisk w górnym pasku → directing) – panel ujęć kamery
+  // 🎬 Reżyseruj (przycisk w górnym pasku → directing) – oś czasu: ujęcia kamery i przejścia stylu (T)
   const styleCtl = gui.add(params, 'styl', STYLE_OPTIONS).name('styl').onChange(() => {
     applyStyle();
     colors.rebuild();
     guiStyle = params.styl;
   });
-  // panel „Przejścia stylu” (przejscia.js) – jak panele dęciaków i choreografii w Fix That
-  const styleTrackCtl = gui.add(params, 'przejsciaPanel').name('panel przejść stylu (T)').onChange((v) => (styleTrack.visible = v));
-  // T dodaje przejście rysunek techniczny ↔ komiks w panelu „Przejścia stylu” – gdy ten panel jest włączony
   const STYLE_PAIR = ['blueprint', 'komiks'];
-  const onStyleKey = (e) => {
-    if (e.target.closest('input, textarea, select') || e.repeat || e.code !== 'KeyT') return;
-    if (params.przejsciaPanel) styleTrack.add();
-  };
-  window.addEventListener('keydown', onStyleKey);
   // rozgrzewka: materiały obu stylów skompilowane z góry, żeby przełączenie w trakcie nie przycięło obrazu
   for (const k of STYLE_PAIR) {
     kit.apply(k);
@@ -363,7 +356,7 @@ export function createClip(ctx) {
   // zmiana od razu przemalowuje scenę, „zapisz kolory” → dane/kolory.json
   const colors = createColorPanel(gui, {
     styleKey: () => params.styl,
-    after: () => styleTrackCtl.domElement,
+    after: () => styleCtl.domElement,
     onChange: () => {
       kit.refresh();
       applyStyle();
@@ -429,12 +422,43 @@ export function createClip(ctx) {
 
   const target = new THREE.Vector3();
 
-  // ---------------------------------------------------------------- reżyser kamery
-  const director = createDirector(ctx, view);
+  // ---------------------------------------------------------------- oś czasu: kamera i przejścia stylu
+  const timeline = createTimeline(ctx, { utwor: 'pure-absurdity', dane: os, oryginal: osOryginal, song: { BEATS, LINES, nearestBeat, beatIndex }, duration: SONG });
+  const director = createDirector(ctx, {
+    timeline,
+    shots: os.kamera ?? [],
+    fallback: osOryginal.kamera ?? [],
+    direct: (pos, look, fov, o) => view.direct(pos, look, fov, o),
+  });
   let freeCam = false; // 🎥 wolna kamera (przycisk w górnym pasku, klawisz C)
-  director.visible = false;
-  const styleTrack = createStyleTrack(ctx, { defaultStyle: params.styl });
-  styleTrack.visible = params.przejsciaPanel;
+  // przejścia stylu: od znacznika obowiązuje styl; efekt przejścia (fx) zaczyna się w chwili t i trwa FX_DUR[fx] (albo dur).
+  // T – przejście w bieżącej chwili na drugi styl z pary (rysunek ↔ komiks), drugie T w tym samym miejscu usuwa.
+  const fxNew = { fx: '' }; // efekt dla nowo wstawianych przejść (pasek osi)
+  const styleTrack = timeline.stateTrack({
+    id: 'styl', label: '✏️ styl', values: Object.fromEntries(STYLE_PAIR.map((k) => [k, STYLES[k].label])), start: params.styl,
+    keys: { KeyT: () => (styleTrack.at(ctx.clock.time - 0.06).value === STYLE_PAIR[0] ? STYLE_PAIR[1] : STYLE_PAIR[0]) },
+    colors: { blueprint: '#3b5f9a', komiks: '#d0704a' },
+    extra: [{ key: 'fx', label: 'efekt', options: { flicker: FX.flicker, page: FX.page }, empty: FX.cut, insert: () => fxNew.fx }],
+    tools: (el) => {
+    const lab = document.createElement('label');
+    lab.title = 'efekt nowych przejść stylu (T)';
+    lab.innerHTML = `efekt (T) <select><option value="">${FX.cut}</option><option value="flicker">${FX.flicker}</option><option value="page">${FX.page}</option></select>`;
+    const sel = lab.querySelector('select');
+    sel.onchange = () => {
+      fxNew.fx = sel.value;
+      sel.blur();
+    };
+    el.appendChild(lab);
+    },
+  });
+  /** styl w chwili st: { styl, prev, fx, p } – p (0…1) tylko w trakcie efektu przejścia */
+  const styleAt = (st) => {
+    const { value, prev, mark } = styleTrack.at(st);
+    const fx = mark?.fx ?? 'cut';
+    const dur = mark ? (mark.dur ?? FX_DUR[fx] ?? 0) : 0;
+    const p = mark && dur > 0 && st < mark.t + dur ? (st - mark.t) / dur : null;
+    return { styl: value, prev, fx, p };
+  };
 
   return {
     audio,
@@ -446,10 +470,10 @@ export function createClip(ctx) {
       if (!freeCam) ctx.clock.seek(ctx.clock.time); // od razu wróć do ujęcia (też na pauzie)
     },
     get directing() {
-      return director.visible;
+      return timeline.visible;
     },
     set directing(v) {
-      director.visible = !!v;
+      timeline.visible = v;
     },
     marks: () => director.shots,
     update(t) {
@@ -457,7 +481,7 @@ export function createClip(ctx) {
       audio.update(st);
       kit.tick(st);
       // styl z listy przejść (teledysk) + efekt przejścia: mrugnięcie (tu) albo przewrócenie strony (w render)
-      const tr = styleTrack.stateAt(st);
+      const tr = styleAt(st);
       pageFx = null;
       if (tr) {
         let show = tr.styl;
@@ -604,10 +628,8 @@ export function createClip(ctx) {
       });
     },
     dispose() {
-      window.removeEventListener('keydown', onStyleKey);
       audio.dispose();
-      director.dispose();
-      styleTrack.dispose();
+      timeline.dispose();
       pageFlip.dispose();
       colors.dispose();
       dims.dispose();

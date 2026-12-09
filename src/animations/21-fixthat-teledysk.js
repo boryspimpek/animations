@@ -1,5 +1,5 @@
 // Teledysk „Fix That”: klub THE TOKEN CLUB, diwa na scenie, muzyka, napisy, sceny pełnoekranowe.
-// Kamera reżyserowana: ujęcia z panelu 🎬 „Reżyser kamery” (src/core/rezyser.js), plik dane/kamera.json.
+// Oś czasu (🎬 Reżyseruj, src/core/os.js, plik dane/os.json): ujęcia kamery (src/core/rezyser.js), moc dęciaków, ruchy diwy.
 // Parametry w adresie (do zrzutów): #21-fixthat-teledysk?diwa=0&muzyka=0&ruch=jazz&napisy=0
 import { createScreen } from '../teledyski/fix-that/ekran.js';
 import { createPipeline } from '../teledyski/fix-that/obraz.js';
@@ -7,15 +7,14 @@ import { buildDivaHose, dimsHose, PROP_DEF, toonGradient } from '../teledyski/fi
 import { createMic, toonify } from '../teledyski/fix-that/scena.js';
 import { createClub, KLUB } from '../teledyski/fix-that/klub.js';
 import { MOVES, poseAt, screenAt } from '../teledyski/fix-that/ruchy.js';
-import { SONG, BEATS, LINES, PIANO_NOTES, BRASS, beatPos, markers, vocal, wordAt, wordTime, createAudioSync } from '../teledyski/fix-that/muzyka.js';
+import { SONG, BEATS, LINES, PIANO_NOTES, BRASS, beatPos, nearestBeat, beatIndex, markers, vocal, wordAt, wordTime, createAudioSync } from '../teledyski/fix-that/muzyka.js';
 import { buildCues, createTitles } from '../teledyski/fix-that/napisy.js';
 import { createZapalniczka } from '../teledyski/fix-that/sceny/zapalniczka.js';
 import { createMaszyna } from '../teledyski/fix-that/sceny/maszyna.js';
 import { createDirector } from '../core/rezyser.js';
-import { createBrassTrack } from '../teledyski/fix-that/dety-panel.js';
-import { createChoreoTrack } from '../teledyski/fix-that/choreografia-panel.js';
-import savedShots from '../teledyski/fix-that/dane/kamera.json';
-import backupShots from '../teledyski/fix-that/dane/kamera-oryginal.json';
+import { createTimeline } from '../core/os.js';
+import os from '../teledyski/fix-that/dane/os.json';
+import osOryginal from '../teledyski/fix-that/dane/oryginal/os.json';
 import { asset } from '../core/tryb.js';
 
 export const meta = {
@@ -33,8 +32,8 @@ const D = KLUB.diva;
 const SH = KLUB.stageH;
 
 // Intro: pianino gra solo do ok. 5,5 s (wtedy wchodzi zespół), śpiew od 12,0 s. Przejazd kamery jest w ujęciach reżysera.
-const nearBeat = (t) => BEATS.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
-const LIGHTS_ON = nearBeat(9.3); // reflektory trafiają w scenę
+const LIGHTS_ON = 9.288; // [s] reflektory trafiają w scenę (na beacie)
+const MOC = { normal: 'normal', mocno: 'mocno', bardzo: 'bardzo mocno' };
 
 export default function setup(ctx) {
   const { THREE, scene, camera, controls, gui, renderer } = ctx;
@@ -44,13 +43,11 @@ export default function setup(ctx) {
   const maszynaGrainDefault = 0;
   const params = {
     diwa: url.get('diwa') !== '0',
-    // domyślnie ruchy z choreografii (panel „Choreografia diwy”, dane/choreografia.json); ?ruch=… – jeden ruch w pętli
+    // domyślnie ruchy ze ścieżki „diwa” na osi czasu (M wstawia ruch); ?ruch=… – jeden ruch w pętli
     ruch: MOVES[url.get('ruch')] || url.get('ruch') === 'pokaz' ? url.get('ruch') : 'choreo',
-    choreoPanel: url.get('choreo') === '1', // panel choreografii (M wstawia ruch)
     muzyka: url.get('muzyka') !== '0',
     napisy: url.get('napisy') !== '0',
     sceny: url.get('sceny') !== '0',
-    detyPanel: url.get('dety') === '1', // panel znaczników mocy dęciaków
     reflektory: 120,
     plama: 60,
     smugi: 0.04,
@@ -66,13 +63,27 @@ export default function setup(ctx) {
   };
 
   const club = createClub(THREE, { scene, renderer, pianoNotes: PIANO_NOTES, beatPos, brass: BRASS, beats: BEATS });
-  // moc dęciaków ze znaczników (panel „Dęciaki – moc”, dane/dety-moc.json)
-  const brassTrack = createBrassTrack(ctx, { onChange: (list) => club.dety.setMarks(list) });
-  club.dety.setMarks(brassTrack.list);
-  brassTrack.visible = params.detyPanel;
-  const choreo = createChoreoTrack(ctx);
-  choreo.visible = params.choreoPanel;
-  const moveMode = () => (params.ruch === 'choreo' ? choreo.track : params.ruch);
+  // ------------------------------------------------------------ oś czasu (🎬): kamera, moc dęciaków, ruchy diwy
+  const timeline = createTimeline(ctx, { utwor: 'fix-that', dane: os, oryginal: osOryginal, song: { BEATS, LINES, nearestBeat, beatIndex }, duration: SONG });
+  // moc dęciaków: od znacznika do następnego (przed pierwszym normal); 1 / 2 / 3 wstawia
+  const brassMarks = (tr) => club.dety.setMarks(tr.marks.map((m) => ({ t: m.t, moc: m.wartosc })));
+  const brass = timeline.stateTrack({
+    id: 'dety', label: '🎺 dęciaki', values: MOC, start: 'normal',
+    keys: { Digit1: 'normal', Digit2: 'mocno', Digit3: 'bardzo', Numpad1: 'normal', Numpad2: 'mocno', Numpad3: 'bardzo' },
+    colors: { normal: '#55556a', mocno: '#c9963c', bardzo: '#ff6a2a' },
+    onChange: brassMarks,
+  });
+  brassMarks(brass);
+  // ruchy diwy: od znacznika (od początku ruchu) do następnego; M wstawia ruch wybrany na pasku osi
+  let choreoTrack = [];
+  const choreoMarks = (tr) => (choreoTrack = tr.marks.map((m) => ({ b: beatPos(m.t), ruch: m.wartosc })));
+  const choreo = timeline.stateTrack({
+    id: 'diwa', label: '💃 diwa', values: Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [k, m.label])),
+    insertKey: 'KeyM', choice: { label: 'ruch (M)', value: 'jazz' },
+    onChange: choreoMarks,
+  });
+  choreoMarks(choreo);
+  const moveMode = () => (params.ruch === 'choreo' ? choreoTrack : params.ruch);
   const screen = createScreen(THREE);
   const AMBER = screen.uniforms.uTint.value.getHex();
   const toonGrad = toonGradient(THREE, [0.45, 0.75, 1]);
@@ -97,12 +108,11 @@ export default function setup(ctx) {
   let cut = null;
   const pipe = createPipeline(THREE, { renderer, scene, camera, noInk: club.noInk, bloom: { strength: params.bloom, radius: 0.55, threshold: 1.4 } });
 
-  // ------------------------------------------------------------ reżyser kamery (panel jak w Pure Absurdity)
+  // ------------------------------------------------------------ reżyser kamery (ścieżka „kamera” na osi czasu)
   const director = createDirector(ctx, {
-    saved: savedShots,
-    backup: backupShots,
-    saveUrl: '/__fixthat-kamera',
-    lsKey: 'kamera-fixthat',
+    timeline,
+    shots: os.kamera ?? [],
+    fallback: osOryginal.kamera ?? [],
     direct(pos, look, fov) {
       camera.position.copy(pos);
       controls.target.copy(look);
@@ -111,7 +121,6 @@ export default function setup(ctx) {
       camera.updateProjectionMatrix();
     },
   });
-  director.visible = false; // otwierany przyciskiem 🎬 Reżyseruj (directing)
   director.update(0);
   let freeCam = false; // 🎥 wolna kamera (przycisk w górnym pasku, klawisz C)
 
@@ -121,9 +130,8 @@ export default function setup(ctx) {
   // ------------------------------------------------------------ GUI
   const fD = gui.addFolder('Diwa');
   fD.add(params, 'diwa').name('na scenie').onChange((v) => (anchor.visible = v));
-  const moveOpts = { 'choreografia (panel)': 'choreo', 'pokaz (wszystko po kolei)': 'pokaz', ...Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [m.label, k])) };
+  const moveOpts = { 'choreografia (oś czasu)': 'choreo', 'pokaz (wszystko po kolei)': 'pokaz', ...Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [m.label, k])) };
   fD.add(params, 'ruch', moveOpts).name('ruch');
-  fD.add(params, 'choreoPanel').name('panel choreografii (M)').onChange((v) => (choreo.visible = v));
   fD.add(params, 'napisy').name('napisy').onChange((v) => !v && titles.update(-1));
   fD.add(params, 'sceny').name('sceny pełnoekranowe');
   const fC = gui.addFolder('Sceny pełnoekranowe');
@@ -142,8 +150,7 @@ export default function setup(ctx) {
     .onChange(() => club.dety.setMarks());
   fB.add(club.dety.params, 'nutki').name('nutki');
   fB.add(club.dety.group, 'visible').name('widoczna');
-  fB.add(params, 'detyPanel').name('panel mocy (1/2/3)').onChange((v) => (brassTrack.visible = v));
-  if (!params.detyPanel) fB.close();
+  fB.close();
   const fS = gui.addFolder('Światło i dym');
   fS.add(params, 'reflektory', 0, 400, 1).name('reflektory prowadzące').onChange((v) => club.follow.forEach((s) => (s.intensity = v)));
   fS.add(params, 'plama', 0, 120, 1).name('światło sceny').onChange((v) => (club.wash.intensity = v));
@@ -167,8 +174,6 @@ export default function setup(ctx) {
   function update(t) {
     cut = params.sceny ? cutaways.find((c) => c.active(t)) ?? null : null;
     cut?.update(t);
-    brassTrack.update(t);
-    choreo.update(t);
     club.update(t);
     if (!freeCam) director.update(t); // 🎥 wolna kamera: myszka zamiast ujęć
     // wejście świateł w intro: reflektory prowadzące gasną do LIGHTS_ON, potem trzask i pełne światło
@@ -209,10 +214,10 @@ export default function setup(ctx) {
       if (!freeCam) ctx.clock.seek(ctx.clock.time); // od razu wróć do ujęcia (też na pauzie)
     },
     get directing() {
-      return director.visible;
+      return timeline.visible;
     },
     set directing(v) {
-      director.visible = !!v;
+      timeline.visible = v;
     },
     marks: () => director.shots,
     update(t) {
@@ -226,9 +231,7 @@ export default function setup(ctx) {
     render: () => (cut ? cut.render() : pipe.render()),
     dispose() {
       audio.dispose();
-      director.dispose();
-      brassTrack.dispose();
-      choreo.dispose();
+      timeline.dispose();
       pipe.dispose();
       cutaways.forEach((c) => c.dispose());
       titles.dispose();

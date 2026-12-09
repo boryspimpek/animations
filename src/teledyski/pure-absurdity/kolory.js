@@ -1,5 +1,5 @@
 // Panel „Kolory”: kwadraciki z paletą dla najważniejszych kolorów bieżącego stylu.
-// Zmiana od razu przemalowuje scenę; „zapisz kolory” wpisuje je do dane/kolory.json (POST /__kolory,
+// Zmiana od razu przemalowuje scenę; „zapisz kolory” wpisuje je do dane/kolory.json (POST /__dane/pure-absurdity/kolory.json,
 // plugin w vite.config.js), skąd styl.js wczytuje je przy starcie.
 import { STYLES, DEFAULT_COLORS, palColor, setStyleColor } from './styl.js';
 import saved from './dane/kolory.json';
@@ -97,7 +97,7 @@ export function createColorPanel(gui, { styleKey, onChange, after = null }) {
     );
     const body = `{\n${lines.join(',\n')}\n}\n`;
     try {
-      const r = await fetch('/__kolory', { method: 'POST', body, headers: { 'Content-Type': 'application/json' } });
+      const r = await fetch('/__dane/pure-absurdity/kolory.json', { method: 'POST', body, headers: { 'Content-Type': 'application/json' } });
       saveBtn.name(r.ok ? '💾 zapisano w pliku ✓' : '💾 błąd zapisu – spróbuj jeszcze raz');
     } catch {
       saveBtn.name('💾 brak serwera – nie zapisano');

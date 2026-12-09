@@ -140,9 +140,9 @@ try {
     await page.route(`**/${name.includes('/') ? name : `dane/${name}`}*`, (route) =>
       route.fulfill({ contentType: 'application/javascript', body: `export default ${JSON.stringify(json)};` }),
     );
-  // zapisy z paneli (/__kamera, /__style, /__kolory) zablokowane – render nigdy nie rusza plików projektu
+  // zapisy z paneli (/__dane/…) zablokowane – render nigdy nie rusza plików projektu
   // (tylko te adresy – przechwytywanie przez Playwright spowalnia wysyłanie klatek)
-  for (const save of ['__kamera', '__style', '__kolory']) await page.route(`**/${save}`, (route) => route.fulfill({ body: 'ok' }));
+  await page.route('**/__dane/**', (route) => route.fulfill({ body: 'ok' }));
 
   await page.goto(`${url}#${id}`);
   await page.waitForFunction(() => window.__stage, null, { timeout: 30000 });
