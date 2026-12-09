@@ -5,6 +5,7 @@
 // Układ lokalny: podłoga y = 0, przód pianoli w stronę +z, szerokość ok. 1.4.
 
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { PALETA } from './paleta.js';
 
 const LO = 36; // C2
 const HI = 96; // C7 – 61 klawiszy; nuty spoza zakresu przenoszone o oktawy
@@ -67,14 +68,15 @@ export function createPianola(THREE, { notes = [], grad, beatPos = (t) => t / 0.
   const noInk = [];
   const textures = [];
   const M = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...o });
+  const kol = PALETA.pianola; // kolory ról (paleta.js, ⚙ → Kolory)
   const mat = {
-    wood: M(0x3d2414),
-    woodDark: M(0x2a140b),
-    gold: M(0xd2a645),
-    goldDark: M(0x8a6424),
-    white: M(0xf3ead6),
-    black: M(0x161111),
-    felt: M(0x7a1015),
+    wood: M(kol.wood),
+    woodDark: M(kol.woodDark),
+    gold: M(kol.gold),
+    goldDark: M(kol.goldDark),
+    white: M(kol.white),
+    black: M(kol.black),
+    felt: M(kol.felt),
     shade: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb460).multiplyScalar(1.7), side: THREE.DoubleSide }),
     bulb: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd090).multiplyScalar(3) }),
   };

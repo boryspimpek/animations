@@ -5,6 +5,7 @@
 // bark → (łokieć) → nadgarstek; nogi zaczepione przy rąbku sukienki, więc nigdy nie przebijają materiału.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { screenGeometry } from './ekran.js';
+import { PALETA } from './paleta.js';
 
 /** proporcje chibi (mnożniki): monitor-głowa, nogi, tułów, ręce */
 export const PROP_DEF = { glowa: 1, nogi: 1, tulow: 1, rece: 1 };
@@ -107,20 +108,21 @@ export function buildDivaHose(THREE, { prop = PROP_DEF, screen }) {
   const d = dimsHose(prop);
   const grad = toonGradient(THREE);
   const M = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...o });
+  const kol = PALETA.diwa; // kolory ról (paleta.js, ⚙ → Kolory)
   const mats = {
-    skin: M(0xd8d2ca),
-    stock: M(0xbfb8b0),
-    dress: M(0x303030),
-    fringe: M(0xc9c4bc),
-    glove: M(0xdedede),
-    shoe: M(0x121212),
-    case: M(0x4a403a),
-    bezel: M(0x0a0a0a),
-    knob: M(0xc8c2ba),
-    band: M(0x141414),
-    jewel: M(0xcfcfcf),
-    feather: M(0x9e9e9e, { side: THREE.DoubleSide }),
-    pearl: M(0xe4e0da),
+    skin: M(kol.skin),
+    stock: M(kol.stock),
+    dress: M(kol.dress),
+    fringe: M(kol.fringe),
+    glove: M(kol.glove),
+    shoe: M(kol.shoe),
+    case: M(kol.case),
+    bezel: M(kol.bezel),
+    knob: M(kol.knob),
+    band: M(kol.band),
+    jewel: M(kol.jewel),
+    feather: M(kol.feather, { side: THREE.DoubleSide }),
+    pearl: M(kol.pearl),
   };
   const mesh = (geo, mat, parent, cast = true) => {
     const m = new THREE.Mesh(geo, mat);

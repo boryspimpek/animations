@@ -6,6 +6,7 @@
 // Układ lokalny grupy: y = 0 to deski sceny, instrumenty w rzędzie wzdłuż x, czary w stronę +z (widowni).
 
 import { drawNote } from './pianola.js';
+import { PALETA } from './paleta.js';
 
 // miejsca instrumentów względem grupy (y – nad deskami): zwarta grupa w jednej płaszczyźnie – trąbka tuż obok
 // saksofonu (z lewej, niżej), saks stoi z prawej, puzon nad nimi
@@ -36,12 +37,13 @@ export function createBrass(THREE, { data, grad, beatPos = (t) => t / 0.4, beats
   const textures = [];
   const geos = [];
   const M = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...o });
+  const kol = PALETA.dety; // kolory ról (paleta.js, ⚙ → Kolory)
   const mat = {
-    gold: M(0xd8ac48, { side: THREE.DoubleSide }),
-    goldDark: M(0x8a6424, { side: THREE.DoubleSide }),
-    inside: M(0x4a3010, { side: THREE.BackSide }),
-    pearl: M(0xf3ead6),
-    black: M(0x161111),
+    gold: M(kol.gold, { side: THREE.DoubleSide }),
+    goldDark: M(kol.goldDark, { side: THREE.DoubleSide }),
+    inside: M(kol.inside, { side: THREE.BackSide }),
+    pearl: M(kol.pearl),
+    black: M(kol.black),
   };
   // w przebiegu konturu (obraz.js) zwykły MeshNormalMaterial rysuje tylko przednie ściany – wnętrze czar (cienka
   // powierzchnia) znikało i kontury rzeczy za instrumentem prześwitywały; dwustronny materiał normalnych zasłania je

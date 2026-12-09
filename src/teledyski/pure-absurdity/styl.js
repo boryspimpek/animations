@@ -1,7 +1,6 @@
 // Style wizualne teledysku. Obiekty rejestrujemy z "rolą" (np. 'building', 'hero'),
 // a styl decyduje o materiale, konturach, świetle i tle. Wybrany styl teledysku: rysunek techniczny (blueprint).
-// Kolory zmienione w panelu „Kolory” (kolory.js) są zapisane w dane/kolory.json i nadpisują te poniżej.
-import savedColors from './dane/kolory.json';
+// Kolory zmienione w ⚙ („Kolory – <styl>”, kolory.js) są w dane/ustawienia.json (sekcje kolory.<styl>) i nadpisują te poniżej.
 
 const HERO = {
   // wspólne role postaci – nadpisywane w stylach, gdzie trzeba
@@ -120,22 +119,25 @@ export function makeNeonTexture(THREE, text, { w = 256, h = 300, size = 0.72 } =
   return tex;
 }
 
-// ---------------------------------------------------------------- kolory z pliku (panel „Kolory”)
+// ---------------------------------------------------------------- kolory ról (⚙ „Kolory – <styl>”, dane/ustawienia.json)
 /** kolor z palety jako liczba (tablica → pierwszy element) */
 export const palColor = (v) => (Array.isArray(v) ? v[0] : v);
-/** domyślne kolory z kodu (przed nadpisaniem z pliku) – do „przywróć domyślne” */
-export const DEFAULT_COLORS = {};
-for (const [key, S] of Object.entries(STYLES))
-  DEFAULT_COLORS[key] = { ...Object.fromEntries(Object.entries(S.pal).map(([k, v]) => [k, palColor(v)])), edges: S.edges?.color };
-/** ustawia kolor roli w stylu (edges = linie rysunku); tablice kolorów zastępuje jednym kolorem */
+/** kolory z kodu (palety mogą być tablicami – np. budynki komiksu w kilku kolorach); edges = linie rysunku */
+const CODE_COLORS = Object.fromEntries(Object.entries(STYLES).map(([k, S]) => [k, structuredClone({ ...S.pal, edges: S.edges?.color })]));
+/** kolor roli z kodu (jeden, do panelu) */
+export const codeColor = (styleKey, role) => palColor(CODE_COLORS[styleKey][role]);
+/**
+ * ustawia kolor roli w stylu; kolor z kodu przywraca paletę z kodu (też tablicę), inny – zastępuje ją jednym kolorem.
+ * STYLES to obiekt modułu (przeżywa przebudowę teledysku), więc teledysk przy starcie wstawia wszystkie role od nowa.
+ */
 export function setStyleColor(styleKey, role, color) {
   const S = STYLES[styleKey];
+  const code = CODE_COLORS[styleKey][role];
+  const v = color == null || color === palColor(code) ? structuredClone(code) : color;
   if (role === 'edges') {
-    if (S.edges) S.edges.color = color;
-  } else S.pal[role] = color;
+    if (S.edges) S.edges.color = v;
+  } else if (v !== undefined) S.pal[role] = v;
 }
-for (const [key, colors] of Object.entries(savedColors ?? {}))
-  if (STYLES[key]) for (const [role, hex] of Object.entries(colors)) setStyleColor(key, role, parseInt(String(hex).replace('#', ''), 16));
 
 export const STYLE_OPTIONS = Object.fromEntries(Object.entries(STYLES).map(([k, s]) => [s.label, k]));
 

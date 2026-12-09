@@ -5,6 +5,34 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+/**
+ * Zestawy wyglądu łańcucha obrazu (⚙ → Obraz – <scena>: „wygląd” wstawia zestaw, suwaki go poprawiają; zapis
+ * w dane/ustawienia.json). kontur [px], poświata (bloom), ziarno, migotanie / rysy, winieta, czb – czerń i biel,
+ * podbarwianie – mocne kolory zostają w cz.-b. (uKeep), drganie klatki w okienku projektora (uWeave).
+ */
+export const WYGLADY = {
+  klub: { label: 'klub (kolor)', kontur: 1.6, poswiata: 0.55, ziarno: 0, migotanie: 3, winieta: 1, czb: 0, podbarwianie: 0, drganie: 0 },
+  niemy: { label: 'niemy film (cz.-b.)', kontur: 1.8, poswiata: 0.6, ziarno: 0, migotanie: 1.6, winieta: 0.8, czb: 1, podbarwianie: 1, drganie: 1 },
+  noir: { label: 'noir (cz.-b., gruby tusz)', kontur: 2.1, poswiata: 0.4, ziarno: 0, migotanie: 1.4, winieta: 0.8, czb: 1, podbarwianie: 1, drganie: 1 },
+};
+/** pola zestawu (bez nazwy) */
+export const lookValues = (key) => {
+  const { label: _, ...v } = WYGLADY[key];
+  return v;
+};
+/** wygląd w łańcuch obrazu */
+export function setLook(pipe, w) {
+  pipe.ink.uniforms.uThick.value = w.kontur;
+  pipe.bloom.strength = w.poswiata;
+  const u = pipe.film.uniforms;
+  u.uGrain.value = w.ziarno;
+  u.uFlicker.value = w.migotanie;
+  u.uVig.value = w.winieta;
+  u.uBW.value = w.czb;
+  u.uKeep.value = w.podbarwianie;
+  u.uWeave.value = w.drganie;
+}
+
 export const FilmShader = {
   uniforms: {
     tDiffuse: { value: null },

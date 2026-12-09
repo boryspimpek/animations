@@ -106,8 +106,14 @@ export default defineScene({
      bohatera liczona z momentów w `createClip`; Fix That: światła, dotyk, plama, kartka, rulon (jadą z blokiem sceny);
    - usunięte: martwe pola `window` gagów (po warsztatach), suwaki „neon: zapalenie” i „kot: wskakuje” (są momentami);
    - na później: momenty jako bloki od–do (np. hydrant kapie → wybuch), grupowanie momentów gagu przy dużej liczbie.
-5. **Ustawienia, kolory, wygląd:** deklarowane ustawienia → foldery w ⚙ + zapis;
-   kolory przez role w obu teledyskach; zestawy wyglądu łańcucha obrazu.
+5. ✅ **Ustawienia, kolory, wygląd** (09.12; obraz obu teledysków bez zmian):
+   - `src/core/ustawienia.js`: foldery ⚙ deklarowane z opisem kluczy, zapis różnicy względem kodu w `dane/ustawienia.json`,
+     „↺ z kodu” w każdym folderze, „Plik ustawień” (wszystko z kodu, przywróć / zamroź → `dane/oryginal/ustawienia.json`);
+   - wszystkie dotychczasowe foldery ⚙ obu teledysków są ustawieniami (przełączniki z adresu zostały w adresie);
+   - kolory: Pure – sekcje `kolory.<styl>` (kolory.json przeniesiony i usunięty), Fix That – role w `paleta.js` (klub, diwa,
+     pianola, dęciaki, mikrofon; zmiana przebudowuje teledysk, ⚙ zostaje otwarte);
+   - wygląd: zestawy `WYGLADY` w obraz.js (klub, niemy film, noir), ⚙ → Obraz → folder na scenę;
+   - na później: kolory scen pełnoekranowych jako role, zestawy wyglądu dla Pure (dziś bez łańcucha obrazu).
 6. **Na trzeci teledysk:** szablon pustego teledysku (muzyka, timingi, jedna scena, pusta oś); CLAUDE.md przepisany pod
    nowy układ.
 7. **Gizmo:** przesuwanie pozycji z ustawień myszką w 3D (strzałki na obiekcie).

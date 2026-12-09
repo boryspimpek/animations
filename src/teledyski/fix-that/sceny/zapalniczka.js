@@ -6,7 +6,7 @@
 // Gość w stylu gumowych rurek: ręce i nogi to rurki (makeHose) między punktami, dłoń może sięgnąć dowolnie daleko.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeHose, toonGradient } from '../diwa-rurki.js';
-import { createPipeline } from '../obraz.js';
+import { createPipeline, setLook, lookValues } from '../obraz.js';
 import { SERIF, cenzura } from '../napisy.js';
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -20,6 +20,9 @@ const spring = (x, f = 18, d = 6) => (x <= 0 ? 0 : 1 - Math.exp(-x * d) * Math.c
 
 // Momenty sceny (pas „⏱ momenty” na osi czasu; tu domyślne sekundy). Dla porównania: tabliczka HOT wyskakuje 21,97 ·
 // beaty: 22,18 / 22,57 / 22,965 / 23,38 / 23,80 / 24,24 · „hot” 24,94
+/** wygląd obrazu (zestaw z obraz.js): niemy film w czerni i bieli, płomień i HOT podbarwione */
+export const WYGLAD = 'niemy';
+
 export const MOMENTY = {
   dotyk: { t: 22.965, label: 'dotyk płomienia' }, // palec w płomieniu (na beacie); wcześniej niż ~22,9 nie zdąży kiwnąć nad tabliczką
 };
@@ -732,13 +735,7 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
 
   // ------------------------------------------------------------ czas
   const pipe = createPipeline(THREE, { renderer, scene, camera, noInk, bloom: { strength: 0.6, radius: 0.5, threshold: 1.25 } });
-  pipe.film.uniforms.uBW.value = 1;
-  pipe.film.uniforms.uKeep.value = 1;
-  pipe.film.uniforms.uWeave.value = 1;
-  pipe.film.uniforms.uGrain.value = 0; // nadpisuje suwak „ziarno” w ⚙ → Sceny pełnoekranowe
-  pipe.film.uniforms.uFlicker.value = 1.6;
-  pipe.film.uniforms.uVig.value = 0.8;
-  pipe.ink.uniforms.uThick.value = 1.8;
+  setLook(pipe, lookValues(WYGLAD)); // teledysk nakłada potem ⚙ → Obraz – zapalniczka
 
   /** kamera z ujęć reżysera; przy wystrzale (od wyskoku do lądowania) kadr podskakuje */
   const _v = new THREE.Vector3();
@@ -825,7 +822,7 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     T,
     scene,
     camera,
-    film: pipe.film, // uniformy filmu (ziarno, migotanie…) – suwaki w ⚙
+    pipe, // łańcuch obrazu (wygląd z ⚙ → Obraz)
     update,
     view,
     render: () => pipe.render(),

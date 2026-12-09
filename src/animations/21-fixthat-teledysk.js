@@ -3,20 +3,24 @@
 // ujęcia kamery (src/core/rezyser.js), moc dęciaków, ruchy diwy.
 // Parametry w adresie (do zrzutów): #21-fixthat-teledysk?diwa=0&muzyka=0&ruch=jazz&napisy=0
 import { createScreen } from '../teledyski/fix-that/ekran.js';
-import { createPipeline } from '../teledyski/fix-that/obraz.js';
+import { createPipeline, setLook, lookValues, WYGLADY } from '../teledyski/fix-that/obraz.js';
 import { buildDivaHose, dimsHose, PROP_DEF, toonGradient } from '../teledyski/fix-that/diwa-rurki.js';
 import { createMic, toonify } from '../teledyski/fix-that/scena.js';
 import { createClub, KLUB } from '../teledyski/fix-that/klub.js';
 import { MOVES, poseAt, screenAt } from '../teledyski/fix-that/ruchy.js';
 import { SONG, BEATS, LINES, PIANO_NOTES, BRASS, beatPos, nearestBeat, beatIndex, markers, vocal, wordAt, wordTime, createAudioSync } from '../teledyski/fix-that/muzyka.js';
 import { buildCues, createTitles } from '../teledyski/fix-that/napisy.js';
-import { createZapalniczka, MOMENTY as M_ZAP } from '../teledyski/fix-that/sceny/zapalniczka.js';
-import { createMaszyna, MOMENTY as M_MASZ } from '../teledyski/fix-that/sceny/maszyna.js';
+import { createZapalniczka, WYGLAD as WYGLAD_ZAP, MOMENTY as M_ZAP } from '../teledyski/fix-that/sceny/zapalniczka.js';
+import { createMaszyna, WYGLAD as WYGLAD_MASZ, MOMENTY as M_MASZ } from '../teledyski/fix-that/sceny/maszyna.js';
 import { createDirector } from '../core/rezyser.js';
 import { createTimeline } from '../core/os.js';
 import { createScenes, defineScene, momentsOf } from '../core/sceny.js';
+import { createSettings } from '../core/ustawienia.js';
+import { applyPalette, paletteFolders } from '../teledyski/fix-that/paleta.js';
 import os from '../teledyski/fix-that/dane/os.json';
 import osOryginal from '../teledyski/fix-that/dane/oryginal/os.json';
+import ustawienia from '../teledyski/fix-that/dane/ustawienia.json';
+import ustawieniaOryginal from '../teledyski/fix-that/dane/oryginal/ustawienia.json';
 import { asset } from '../core/tryb.js';
 
 export const meta = {
@@ -44,8 +48,6 @@ export default function setup(ctx) {
   const { THREE, scene, camera, controls, gui, renderer } = ctx;
   const url = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const num = (k, d) => (url.has(k) && !isNaN(+url.get(k)) ? +url.get(k) : d);
-  const zapalniczkaGrainDefault = 0;
-  const maszynaGrainDefault = 0;
   const params = {
     diwa: url.get('diwa') !== '0',
     // domyślnie ruchy ze ścieżki „diwa” na osi czasu (M wstawia ruch); ?ruch=… – jeden ruch w pętli
@@ -58,15 +60,15 @@ export default function setup(ctx) {
     smugi: 0.04,
     snop: 0.07,
     mgla: 0.035,
-    kontur: 1.6,
-    ziarno: 0, // ziarno filmu w klubie (⚙ → Obraz); sceny pełnoekranowe mają własne
-    migotanie: 3,
-    winieta: 1,
-    bloom: 0.55,
-    ziarnoZapalniczka: num('ziarnoZap', zapalniczkaGrainDefault),
-    ziarnoMaszyna: num('ziarnoMasz', maszynaGrainDefault),
   };
+  // wygląd obrazu każdej sceny (⚙ → Obraz – zestaw z obraz.js + poprawki); ?ziarnoZap=…&ziarnoMasz=… – ziarno z adresu
+  const obraz = { klub: lookValues('klub'), zapalniczka: lookValues(WYGLAD_ZAP), maszyna: lookValues(WYGLAD_MASZ) };
+  const urlGrain = { zapalniczka: num('ziarnoZap', null), maszyna: num('ziarnoMasz', null) };
+  const lookOf = (id) => ({ ...obraz[id], ...(urlGrain[id] != null ? { ziarno: urlGrain[id] } : {}) });
 
+  // ustawienia (⚙ → dane/ustawienia.json, tylko wartości różne od kodu); kolory ról przed budową sceny
+  const settings = createSettings(ctx, { utwor: 'fix-that', dane: ustawienia, oryginal: ustawieniaOryginal });
+  applyPalette(settings);
   const club = createClub(THREE, { scene, renderer, pianoNotes: PIANO_NOTES, beatPos, brass: BRASS, beats: BEATS });
   // ------------------------------------------------------------ oś czasu (🎬): kamera, moc dęciaków, ruchy diwy
   const timeline = createTimeline(ctx, { utwor: 'fix-that', dane: os, oryginal: osOryginal, song: { BEATS, LINES, nearestBeat, beatIndex }, duration: SONG });
@@ -110,12 +112,11 @@ export default function setup(ctx) {
 
   const titles = createTitles(THREE, { club, KLUB, camera, scene, LINES, cues: buildCues({ LINES, wordTime, BEATS }) });
   club.noInk.push(...titles.noInk);
-  const pipe = createPipeline(THREE, { renderer, scene, camera, noInk: club.noInk, bloom: { strength: params.bloom, radius: 0.55, threshold: 1.4 } });
+  const pipe = createPipeline(THREE, { renderer, scene, camera, noInk: club.noInk, bloom: { strength: obraz.klub.poswiata, radius: 0.55, threshold: 1.4 } });
 
   // ------------------------------------------------------------ sceny: klub (stały) i sceny pełnoekranowe w swoich blokach
-  const grainOf = { zapalniczka: () => params.ziarnoZapalniczka, maszyna: () => params.ziarnoMaszyna };
-  const withGrain = (id, s) => {
-    s.film.uniforms.uGrain.value = grainOf[id]();
+  const withLook = (id, s) => {
+    setLook(s.pipe, lookOf(id));
     return s;
   };
   const scenes = createScenes(ctx, {
@@ -126,8 +127,8 @@ export default function setup(ctx) {
     momenty: () => timeline.track('momenty')?.marks ?? [],
     sceny: [
       defineScene({ id: 'klub', label: 'klub', stala: true, build: () => ({ render: () => pipe.render() }) }),
-      defineScene({ id: 'zapalniczka', label: 'zapalniczka', build: () => withGrain('zapalniczka', createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, momenty: sceneMoments('zapalniczka') })) }),
-      defineScene({ id: 'maszyna', label: 'maszyna', build: () => withGrain('maszyna', createMaszyna(THREE, { renderer, LINES, wordTime, momenty: sceneMoments('maszyna') })) }),
+      defineScene({ id: 'zapalniczka', label: 'zapalniczka', build: () => withLook('zapalniczka', createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, momenty: sceneMoments('zapalniczka') })) }),
+      defineScene({ id: 'maszyna', label: 'maszyna', build: () => withLook('maszyna', createMaszyna(THREE, { renderer, LINES, wordTime, momenty: sceneMoments('maszyna') })) }),
     ],
   });
 
@@ -158,35 +159,63 @@ export default function setup(ctx) {
   fD.add(params, 'ruch', moveOpts).name('ruch');
   fD.add(params, 'napisy').name('napisy').onChange((v) => !v && titles.update(-1));
   fD.add(params, 'sceny').name('sceny pełnoekranowe');
-  const fC = gui.addFolder('Sceny pełnoekranowe');
-  const setGrain = () => Object.keys(grainOf).forEach((id) => scenes.live(id) && withGrain(id, scenes.live(id)));
-  fC.add(params, 'ziarnoZapalniczka', 0, 4, 0.05).name('ziarno – zapalniczka').onChange(setGrain);
-  fC.add(params, 'ziarnoMaszyna', 0, 4, 0.05).name('ziarno – maszyna').onChange(setGrain);
-  const fB = gui.addFolder('Sekcja dęta');
-  fB.add(club.dety.params, 'bujanie', 0, 2, 0.05).name('bujanie');
-  fB.add(club.dety.params, 'dmuchanie', 0, 3, 0.05).name('dmuchanie – siła');
-  fB.add(club.dety.params, 'czestosc', { 'tylko ataki z nagrania': 0, 'co 2 beaty': 0.5, 'co beat': 1, 'co pół beatu': 2 })
-    .name('czary – częstość')
-    .onChange(() => club.dety.setMarks());
-  fB.add(club.dety.params, 'nutki').name('nutki');
-  fB.add(club.dety.group, 'visible').name('widoczna');
-  fB.close();
-  const fS = gui.addFolder('Światło i dym');
-  fS.add(params, 'reflektory', 0, 400, 1).name('reflektory prowadzące').onChange((v) => club.follow.forEach((s) => (s.intensity = v)));
-  fS.add(params, 'plama', 0, 120, 1).name('światło sceny').onChange((v) => (club.wash.intensity = v));
-  fS.add(params, 'smugi', 0, 0.3, 0.005).name('smugi reflektorów').onChange((v) => club.followBeams.forEach((b) => (b.material.uniforms.uOpacity.value = v)));
-  fS.add(params, 'snop', 0, 0.3, 0.005).name('snop rzutnika').onChange((v) => (club.beams[club.beams.length - 1].material.uniforms.uOpacity.value = v));
-  fS.add(params, 'mgla', 0, 0.1, 0.001).name('mgła (dym w głąb)').onChange((v) => (scene.fog.density = v));
-  fS.add(club.rampa, 'szansa', 0, 1, 0.05).name('rampa – ile żarówek błyska na beat');
-  fS.add(club.rampa, 'blysk', 0, 2, 0.05).name('rampa – siła błysku');
-  fS.add(club.rampa, 'tlo', 0, 1, 0.05).name('rampa – jasność między błyskami');
-  const fO = gui.addFolder('Obraz');
-  fO.add(params, 'kontur', 0, 4, 0.05).name('kontur [px]').onChange((v) => (pipe.ink.uniforms.uThick.value = v));
-  fO.add(params, 'bloom', 0, 2, 0.01).name('poświata').onChange((v) => (pipe.bloom.strength = v));
-  fO.add(params, 'ziarno', 0, 3, 0.01).name('ziarno');
-  fO.add(params, 'migotanie', 0, 3, 0.01).name('migotanie / rysy');
-  fO.add(params, 'winieta', 0, 1.5, 0.01).name('winieta');
-  fO.close();
+  // ustawienia (⚙ → zapis do dane/ustawienia.json, tylko wartości różne od kodu)
+  settings.folder('dety', 'Sekcja dęta', club.dety, {
+    'params.bujanie': { label: 'bujanie', min: 0, max: 2, step: 0.05 },
+    'params.dmuchanie': { label: 'dmuchanie – siła', min: 0, max: 3, step: 0.05 },
+    'params.czestosc': {
+      label: 'czary – częstość',
+      options: { 'tylko ataki z nagrania': 0, 'co 2 beaty': 0.5, 'co beat': 1, 'co pół beatu': 2 },
+      onChange: () => club.dety.setMarks(),
+    },
+    'params.nutki': { label: 'nutki' },
+    'group.visible': { label: 'widoczna' },
+  });
+  settings.folder('swiatlo', 'Światło i dym', { params, rampa: club.rampa }, {
+    'params.reflektory': { label: 'reflektory prowadzące', min: 0, max: 400, step: 1, onChange: (v) => club.follow.forEach((s) => (s.intensity = v)) },
+    'params.plama': { label: 'światło sceny', min: 0, max: 120, step: 1, onChange: (v) => (club.wash.intensity = v) },
+    'params.smugi': { label: 'smugi reflektorów', min: 0, max: 0.3, step: 0.005, onChange: (v) => club.followBeams.forEach((b) => (b.material.uniforms.uOpacity.value = v)) },
+    'params.snop': { label: 'snop rzutnika', min: 0, max: 0.3, step: 0.005, onChange: (v) => (club.beams[club.beams.length - 1].material.uniforms.uOpacity.value = v) },
+    'params.mgla': { label: 'mgła (dym w głąb)', min: 0, max: 0.1, step: 0.001, onChange: (v) => (scene.fog.density = v) },
+    'rampa.szansa': { label: 'rampa – ile żarówek błyska na beat', min: 0, max: 1, step: 0.05 },
+    'rampa.blysk': { label: 'rampa – siła błysku', min: 0, max: 2, step: 0.05 },
+    'rampa.tlo': { label: 'rampa – jasność między błyskami', min: 0, max: 1, step: 0.05 },
+  });
+  // obraz: folder na scenę, „wygląd” wstawia zestaw z obraz.js (WYGLADY), suwaki go poprawiają
+  const fObraz = gui.addFolder('Obraz');
+  const LOOK_DEFS = {
+    kontur: { label: 'kontur [px]', min: 0, max: 4, step: 0.05 },
+    poswiata: { label: 'poświata', min: 0, max: 2, step: 0.01 },
+    ziarno: { label: 'ziarno', min: 0, max: 4, step: 0.01 },
+    migotanie: { label: 'migotanie / rysy', min: 0, max: 3, step: 0.01 },
+    winieta: { label: 'winieta', min: 0, max: 1.5, step: 0.01 },
+    czb: { label: 'czerń i biel', min: 0, max: 1, step: 0.01 },
+    podbarwianie: { label: 'podbarwianie (mocne kolory zostają)', min: 0, max: 1, step: 0.01 },
+    drganie: { label: 'drganie klatki', min: 0, max: 2, step: 0.01 },
+  };
+  const lookOptions = { '— własny —': '', ...Object.fromEntries(Object.entries(WYGLADY).map(([k, w]) => [w.label, k])) };
+  for (const id of ['klub', 'zapalniczka', 'maszyna']) {
+    const pick = { wyglad: '' };
+    let pickCtl = null;
+    const match = () => {
+      pick.wyglad = Object.keys(WYGLADY).find((k) => Object.entries(lookValues(k)).every(([f, v]) => Math.abs(obraz[id][f] - v) < 1e-9)) ?? '';
+      pickCtl?.updateDisplay();
+    };
+    const apply = () => {
+      const live = id === 'klub' ? pipe : scenes.live(id)?.pipe;
+      if (live) setLook(live, lookOf(id));
+      match();
+    };
+    const el = settings.folder(`obraz.${id}`, id, obraz[id], LOOK_DEFS, { parent: fObraz, onChange: apply });
+    pickCtl = el.add(pick, 'wyglad', lookOptions).name('wygląd').onChange((k) => {
+      if (k) for (const [f, v] of Object.entries(lookValues(k))) settings.set(`obraz.${id}`, f, v);
+    });
+    el.$children.prepend(pickCtl.domElement); // wybór zestawu na górze folderu
+    match();
+  }
+  setLook(pipe, lookOf('klub'));
+  paletteFolders(settings, gui);
+  settings.fileFolder();
 
   // ------------------------------------------------------------ czas
   const LAG = 0.11;
@@ -219,9 +248,6 @@ export default function setup(ctx) {
       club.aim(head.setY(SH + 0.6));
     }
     pipe.setTime(t);
-    pipe.film.uniforms.uGrain.value = params.ziarno;
-    pipe.film.uniforms.uFlicker.value = params.migotanie;
-    pipe.film.uniforms.uVig.value = params.winieta;
   }
 
   return {
@@ -252,6 +278,7 @@ export default function setup(ctx) {
     dispose() {
       audio.dispose();
       timeline.dispose();
+      settings.dispose();
       pipe.dispose();
       scenes.dispose();
       titles.dispose();

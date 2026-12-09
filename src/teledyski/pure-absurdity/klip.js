@@ -25,7 +25,10 @@ import os from './dane/os.json';
 import osOryginal from './dane/oryginal/os.json';
 import { createPageFlip } from './przejscie-fx.js';
 import { FX, FX_DUR, flickerOn } from '../../core/przejscia.js';
-import { createColorPanel } from './kolory.js';
+import { createColorPanel, applySavedColors } from './kolory.js';
+import { createSettings } from '../../core/ustawienia.js';
+import ustawienia from './dane/ustawienia.json';
+import ustawieniaOryginal from './dane/oryginal/ustawienia.json';
 import { createDimensions } from './wymiary.js';
 import { createHydrant } from './hydrant.js';
 import { createWindowDisco } from './disko.js';
@@ -268,6 +271,9 @@ export function createClip(ctx) {
     hydrantGlowa: 1.9, // obrót głowy na wybuch hydrantu [rad] (kreskówkowo – ponad 90°)
   };
 
+  // ustawienia (⚙ → dane/ustawienia.json, tylko wartości różne od kodu); kolory ról przed budową sceny
+  const settings = createSettings(ctx, { utwor: 'pure-absurdity', dane: ustawienia, oryginal: ustawieniaOryginal });
+  applySavedColors(settings);
   const kit = createStyleKit(THREE, ctx);
   const view = createView(ctx, kit);
 
@@ -425,9 +431,9 @@ export function createClip(ctx) {
   }
   applyStyle();
   const reseek = () => ctx.clock.seek(ctx.clock.time);
-  // kwadraciki z paletą (folder „Kolory – styl”, przebudowywany przy zmianie stylu, zawsze tuż pod wyborem stylu);
-  // zmiana od razu przemalowuje scenę, „zapisz kolory” → dane/kolory.json
-  const colors = createColorPanel(gui, {
+  // kwadraciki z paletą (foldery „Kolory – styl”, widoczny bieżącego stylu, tuż pod wyborem stylu);
+  // zmiana od razu przemalowuje scenę, zapis w dane/ustawienia.json
+  const colors = createColorPanel(settings, {
     styleKey: () => params.styl,
     after: () => styleCtl.domElement,
     onChange: () => {
@@ -436,60 +442,71 @@ export function createClip(ctx) {
       reseek(); // przelicz klatkę (też na pauzie)
     },
   });
-  const moveGui = gui.addFolder('Ruch: bohater i miasto').close();
-  moveGui.add(params, 'automat').name('automat luzu i kołysania');
-  moveGui.add(params, 'krzywaLuz', 0.5, 6, 0.1).name('automat: krzywa luzu').onChange(reseek);
-  moveGui.add(params, 'krzywaGroove', 0.5, 6, 0.1).name('automat: krzywa kołysania').onChange(reseek);
+  const moveGui = settings.folder('ruch', 'Ruch: bohater i miasto', params, {
+    automat: { label: 'automat luzu i kołysania' },
+    krzywaLuz: { label: 'automat: krzywa luzu', min: 0.5, max: 6, step: 0.1, onChange: reseek },
+    krzywaGroove: { label: 'automat: krzywa kołysania', min: 0.5, max: 6, step: 0.1, onChange: reseek },
+  });
+  // luz i kołysanie liczy automat (podgląd); bez automatu – ręcznie, bez zapisu
   moveGui.add(params, 'luz', 0, 1.5, 0.01).name('luz w chodzie').listen();
   moveGui.add(params, 'groove', 0, 2.5, 0.01).name('kołysanie miasta').listen();
-  const gagGui = gui.addFolder('Gagi').close();
-  gagGui.add(params, 'hydrantGlowa', 0, 2.8, 0.05).name('hydrant: obrót głowy').onChange(reseek);
-  const catGui = gagGui.addFolder('Kot na dachach').close();
+  const gagGui = settings.folder('gagi', 'Gagi', params, {
+    hydrantGlowa: { label: 'hydrant: obrót głowy', min: 0, max: 2.8, step: 0.05, onChange: reseek },
+  });
   const replanCat = () => {
     cat.replan();
     reseek();
   };
-  catGui.add(cat.params, 'krok', 0.15, 0.6, 0.01).name('krok [m / beat]').onChange(replanCat);
-  catGui.add(cat.params, 'skala', 0.5, 2.5, 0.05).name('wielkość').onChange((v) => {
-    catDance.params.skala = v;
-    reseek();
-  });
-  catGui.add(catDance.params, 'kierunek', -Math.PI, 0, 0.01).name('taniec: obrót do kamery').onChange(reseek);
+  settings.folder('kot', 'Kot na dachach', { kot: cat.params, taniec: catDance.params }, {
+    'kot.krok': { label: 'krok [m / beat]', min: 0.15, max: 0.6, step: 0.01, onChange: replanCat },
+    'kot.skala': {
+      label: 'wielkość', min: 0.5, max: 2.5, step: 0.05,
+      onChange: (v) => {
+        catDance.params.skala = v;
+        reseek();
+      },
+    },
+    'taniec.kierunek': { label: 'taniec: obrót do kamery', min: -Math.PI, max: 0, step: 0.01, onChange: reseek },
+  }, { parent: gagGui });
   // numeracja płyt / budynków / latarni – tylko z adresu (?num=1), wspólny język miejsc autora z Claude'em
   numbering.group.visible = params.numeracja;
 
   // światłocień budynków w komiksie (cienie pod gzymsami, we wnękach okien, gruby kontur)
   const cel = STYLES.komiks.cel;
-  const celGui = gui.addFolder('Światłocień komiksu').close();
   const celChange = () => {
     kit.refresh('komiks');
     applyStyle();
     ctx.clock.seek(ctx.clock.time);
   };
-  celGui.add(cel, 'on').name('włączony').onChange(celChange);
-  celGui.add(cel, 'shade', 0, 1, 0.01).name('cień gzymsu').onChange(celChange);
-  celGui.add(cel, 'okna', 0, 1, 0.01).name('cień w oknach').onChange(celChange);
-  celGui.addColor(cel, 'color').name('kolor cienia').onChange(celChange);
+  settings.folder('swiatlocien', 'Światłocień komiksu', cel, {
+    on: { label: 'włączony' },
+    shade: { label: 'cień gzymsu', min: 0, max: 1, step: 0.01 },
+    okna: { label: 'cień w oknach', min: 0, max: 1, step: 0.01 },
+    color: { label: 'kolor cienia', kolor: true },
+  }, { onChange: celChange });
 
   // odręczne kontury budynków w rysunku technicznym (styl.js, sketchMat); adres ?szkic=0 wyłącza
   const SK = STYLES.blueprint.sketch;
-  if (url.get('szkic') != null) SK.on = url.get('szkic') !== '0';
-  if (url.get('drzenie') != null) SK.boil = url.get('drzenie') !== '0';
   const skChange = () => {
     kit.refreshSketch();
     ctx.clock.seek(ctx.clock.time);
   };
-  const skGui = gui.addFolder('Szkic konturów (rysunek)').close();
-  skGui.add(SK, 'on').name('włączony').onChange(skChange);
-  skGui.add(SK, 'ext', 0, 0.5, 0.005).name('za narożnik [m]').onChange(skChange);
-  skGui.add(SK, 'off', 0, 0.15, 0.001).name('przesunięcie [m]').onChange(skChange);
-  skGui.add(SK, 'skew', 0, 0.15, 0.001).name('przekrzywienie [m]').onChange(skChange);
-  skGui.add(SK, 'boil').name('drżenie').onChange(skChange);
-  skGui.add(SK, 'fps', 1, 24, 1).name('drżenie: rysunki / s').onChange(skChange);
-  skGui.add(SK, 'ulica').name('też chodnik i ulica').onChange(skChange);
-  skGui.add(SK.okna, 'narozniki', 0, 1, 0.01).name('okna: za narożnik (×)').onChange(skChange);
-  skGui.add(SK.okna, 'sila', 0, 1, 0.01).name('okna: przesunięcia (×)').onChange(skChange);
+  settings.folder('szkic', 'Szkic konturów (rysunek)', SK, {
+    on: { label: 'włączony' },
+    ext: { label: 'za narożnik [m]', min: 0, max: 0.5, step: 0.005 },
+    off: { label: 'przesunięcie [m]', min: 0, max: 0.15, step: 0.001 },
+    skew: { label: 'przekrzywienie [m]', min: 0, max: 0.15, step: 0.001 },
+    boil: { label: 'drżenie' },
+    fps: { label: 'drżenie: rysunki / s', min: 1, max: 24, step: 1 },
+    ulica: { label: 'też chodnik i ulica' },
+    'okna.narozniki': { label: 'okna: za narożnik (×)', min: 0, max: 1, step: 0.01 },
+    'okna.sila': { label: 'okna: przesunięcia (×)', min: 0, max: 1, step: 0.01 },
+  }, { onChange: skChange });
+  // adres wygrywa z plikiem (zrzuty), bez zapisu
+  if (url.get('szkic') != null) SK.on = url.get('szkic') !== '0';
+  if (url.get('drzenie') != null) SK.boil = url.get('drzenie') !== '0';
   kit.refreshSketch();
+  settings.fileFolder();
 
   const target = new THREE.Vector3();
 
@@ -712,7 +729,7 @@ export function createClip(ctx) {
       scenes.dispose();
       timeline.dispose();
       pageFlip.dispose();
-      colors.dispose();
+      settings.dispose();
       dims.dispose();
       view.dispose();
       gags.forEach((g) => g.dispose());

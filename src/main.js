@@ -72,6 +72,13 @@ function load() {
   document.title = `${anim.title}`;
 }
 
+/** ścieżka folderu lil-gui po tytułach (np. „Kolory/diwa”) */
+const guiPath = (f) => {
+  const p = [];
+  for (let x = f; x?.parent; x = x.parent) p.unshift(x._title);
+  return p.join('/');
+};
+
 /**
  * Przebudowa teledysku w tej samej chwili (np. po przesunięciu momentu na osi czasu – src/core/os.js): ten sam czas,
  * pauza, oś czasu, wolna kamera i dźwięk; oś czasu sama pamięta swój stan i historię cofania.
@@ -80,8 +87,15 @@ function rebuild() {
   if (!current) return;
   const i = current.instance;
   const keep = { t: current.getTime(), paused: current.paused, directing: i.directing, freeCam: i.freeCam, audio: i.audio?.enabled };
+  // ⚙: otwarte foldery i przewinięcie panelu zostają (np. zmiana koloru, który przebudowuje teledysk)
+  const open = new Set(current.gui.foldersRecursive().filter((f) => !f._closed).map(guiPath));
+  const scroll = $('settings').scrollTop;
+  const shown = document.body.classList.contains('show-settings');
   load();
+  document.body.classList.toggle('show-settings', shown);
   if (!current) return;
+  current.gui.foldersRecursive().forEach((f) => open.has(guiPath(f)) && f.open());
+  $('settings').scrollTop = scroll;
   const n = current.instance;
   if ('directing' in n) n.directing = !!keep.directing;
   if ('freeCam' in n) n.freeCam = !!keep.freeCam;

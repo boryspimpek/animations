@@ -8,7 +8,8 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
 - `public/assets/<utwor>/<utwor>.mp3` – muzyka odtwarzana w przeglądarce (`/assets/<utwor>/<utwor>.mp3`).
 - `src/teledyski/<utwor>/` – kod teledysku, a w `dane/` jego pliki JSON (timings.json – robocza kopia timingów,
   beaty z `scripts/beaty.py --utwor <utwor>`; `os.json` – oś czasu: ujęcia kamery i ścieżki stanów, `oryginal/os.json` –
-  zamrożona wersja autora; Pure ma jeszcze kolory.json). os.json, oryginal/os.json i kolory.json to praca użytkownika – nie nadpisuj.
+  zamrożona wersja autora; `ustawienia.json` – ustawienia i kolory z ⚙, `oryginal/ustawienia.json` – zamrożone).
+  os.json, ustawienia.json i ich kopie w `oryginal/` to praca użytkownika – nie nadpisuj.
 - `src/animations/NN-<utwor>-<co>.js` – teledyski (karty na stronie startowej i przełącznik w górnym pasku); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That.
 - `src/core/`, `scripts/` – wspólne dla wszystkich teledysków (scena, nagrywanie, snap, render, beaty).
   `src/core/piosenka.js` – `createSong(timings, { url, wokal })`: beaty (przedłużone do końca utworu), `beatPos`/`beatTime`,
@@ -36,6 +37,15 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
   tylko z ujęć widocznej sceny (ujęcie ma `scena`, bez pola = pierwsza scena) – każdy świat ma własny przejazd; K zapisuje
   ujęcie w widocznej scenie (na osi z obwódką w kolorze sceny). Scena z własną kamerą przejmuje widok w `view(pos, look, fov, t)`.
   Pure Absurdity: jedna scena „miasto”; Fix That: klub, zapalniczka, maszyna.
+- `src/core/ustawienia.js` – „gdzie / ile / jaki kolor”: `createSettings(ctx, { utwor, dane, oryginal })` → `{ folder, set,
+  saved, fileFolder, dispose }`. `folder(id, nazwa, cel, { klucz: { label, min, max, step, options, kolor, przebuduj,
+  onChange } }, { parent, onChange, zastosowane })` – folder w ⚙ (klucz może być ścieżką `'params.mgla'`), wartość z kodu =
+  to, co jest w celu przy deklaracji (zapamiętana na czas przebudowy), na końcu folderu „↺ z kodu”. `dane/ustawienia.json`
+  = `{ <id folderu>: { <klucz>: wartość } }` – tylko wartości różne od kodu (kolory jako #rrggbb). `przebuduj` – zmiana
+  przebudowuje teledysk po puszczeniu (kolory materiałów budowanych raz); przebudowa zachowuje otwarte foldery ⚙.
+  `saved(id)` – wartości z pliku przed budową sceny (kolory: `zastosowane: true`). Folder „Plik ustawień” na końcu ⚙:
+  ↺ wszystko z kodu, przywróć zamrożone, zamroź obecne (tylko autor) → `dane/oryginal/ustawienia.json`.
+  Adres (`?szkic=0`, `?ziarnoZap=…`) wygrywa z plikiem i się nie zapisuje.
 
 
 ## Uruchomienie
@@ -44,9 +54,9 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
   gh-pages, root) → strona po ~1 min. Kod idzie na `main` osobno (commit + push). GitHub Actions na koncie zablokowane
   (billing, 07.12) – workflow `.github/workflows/pages.yml` tylko ręczny, na później.
   `base: '/animations/'` tylko przy build/preview (vite.config.js); pliki z public/ w kodzie przez `asset()` z `src/core/tryb.js`.
-- Autor vs widz (`AUTOR` w `src/core/tryb.js` = `import.meta.env.DEV`): w `npm run dev` oś czasu i kolory zapisują do
-  `dane/*.json`; na stronie widz może edytować, ale nic się nie zapisuje (bez localStorage), brak „💾 zapisz kolory” i „zamroź
-  obecną”, w ⚙ jest „↺ wróć do oryginału” (przeładowanie = wersja autora).
+- Autor vs widz (`AUTOR` w `src/core/tryb.js` = `import.meta.env.DEV`): w `npm run dev` oś czasu i ustawienia (z kolorami)
+  zapisują do `dane/*.json`; na stronie widz może edytować, ale nic się nie zapisuje (bez localStorage), brak „zamroź
+  obecną/obecne”, w ⚙ jest „↺ wróć do oryginału” (przeładowanie = wersja autora).
 - `npm run dev` – serwer Vite (http://localhost:5173), hot reload po zapisie pliku.
 - `npm run build` – sprawdzenie, czy wszystko się kompiluje; `npm run preview` – zbudowana strona (http://localhost:4173/animations/).
 
@@ -103,8 +113,10 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
   rysowane ciemnym tuszem (atrybut `aLit`, kolor roli `windowFrameLit`): stan ustawiają okna.js (`windows.setBlink`)
   i disko.js (`windows.setOver`), klip.js wywołuje `city.flushWindows()` co klatkę. Style: **rysunek techniczny** (`blueprint`) i **komiks** (`komiks`),
   przełączane w trakcie klipu (przejścia stylu). Style papier i neon (oraz bloom) usunięte 09.12.
-- Kolory: panel „Kolory – <styl>” w GUI (`kolory.js`, kwadraciki z paletą), zapis → `dane/kolory.json`
-  (POST `/__dane/pure-absurdity/kolory.json`), styl.js nadpisuje nim palety przy starcie. To plik użytkownika – nie nadpisuj go.
+- Kolory: foldery „Kolory – <styl>” w ⚙ (`kolory.js`, kwadraciki z paletą; widać folder bieżącego stylu), zapis przez
+  ustawienia → `dane/ustawienia.json`, sekcje `kolory.blueprint` / `kolory.komiks` (dawny kolory.json przeniesiony 09.12).
+  `applySavedColors` wstawia je w palety STYLES przed budową sceny; `setStyleColor` z kolorem z kodu przywraca paletę z kodu
+  (też tablicę – np. budynki komiksu w kilku kolorach). Pozostałe foldery ⚙ (ruch, gagi, kot, światłocień, szkic) też są ustawieniami.
 - `wymiary.js` – oznaczenia rysunku technicznego na budynkach (łańcuch wymiarowy + koty ▼), budynki w `ARRANGE.wymiary`
   (`{ b, h, w, kota, zero }` – rysowane tylko podane oznaczenia; true = prawdziwa wartość, napis = własny tekst).
   Tabliczka rysunkowa (PURE ABSURDITY · 4:20 (APPROX.)) w prawym dolnym rogu – w kamera.js, przypięta do kamery.
@@ -205,6 +217,11 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   rzutnik na końcu sali ze snopem (na nadprożu zamiast napisu klubu mechaniczny licznik tokenów przez cały klip, `KLUB.licznik`: 9 bębenków, od 0 wykładniczo do 999 999 999 na końcu piosenki; bębenek kręci się najwyżej `limit` cyfr/s (jedności, wyższe rzędy wolniej) – ponad limitem cyfry „w biegu”, żeby każdy rząd było widać), 13 stolików z lampkami i krzesłami, pianola, drzwi speakeasy z okienkiem; reflektory
   prowadzące (`aim(punkt)`), smugi z dymem (shader), mgła, kłęby dymu (sprite). Wymiary i miejsca w `KLUB`.
 - `obraz.js` – `createPipeline`: render → kontur (InkShader) → poświata → film (FilmShader); `noInk` – bez konturu.
+  Zestawy wyglądu `WYGLADY` (klub – kolor, niemy – cz.-b. zapalniczki, noir – maszyny; pola kontur, poswiata, ziarno, migotanie,
+  winieta, czb, podbarwianie, drganie), `setLook(pipe, w)`. ⚙ → Obraz: folder na scenę (klub, zapalniczka, maszyna) –
+  „wygląd” wstawia zestaw, suwaki go poprawiają (zapis w ustawieniach `obraz.<scena>`).
+- `paleta.js` – kolory ról Fix That (`PALETA`: klub, diwa, pianola, dety, mikrofon; moduły czytają je przy budowie),
+  ⚙ → Kolory → <grupa>, zapis `kolory.<grupa>` w ustawieniach, zmiana przebudowuje teledysk. Sceny pełnoekranowe – kolory w plikach scen.
 - `pianola.js` – `createPianola` (w klubie, miejsce `KLUB.pianola`): kreskówkowa pianola grająca sama – klawisze wg nut
   z `dane/pianino.json` (`python scripts/nuty.py --utwor fix-that` – przybliżone nuty pianina z mp3: onsety + CQT,
   eksport `PIANO_NOTES` w muzyka.js), skrzynia skacze/zgniata się na uderzeniach, klapa kłapie, rolka z dziurkami tych
@@ -229,7 +246,7 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   klub = scena stała, zapalniczka 18,653–25,693, maszyna 56,5–70,878); przesłona otwiera się i zamyka na krańcach bloku.
   Kamera = ujęcia reżysera tej sceny (`scena` w ujęciu); w `view` scena dodaje tylko swój drobny ruch (przełącznik
   „sceny pełnoekranowe”, `?sceny=0` – sam klub).
-  Folder GUI „Sceny pełnoekranowe”: ziarno osobno dla zapalniczki i maszyny (domyślnie 0; adres `?ziarnoZap=…&ziarnoMasz=…`).
+  Wygląd obrazu sceny: `WYGLAD` w pliku sceny (zestaw z obraz.js), poprawki w ⚙ → Obraz → <scena> (adres `?ziarnoZap=…&ziarnoMasz=…`).
   `sceny/zapalniczka.js` (wersy 2–3, ok. 18,6–25,5 s): niemy film cz.-b. (FilmShader `uBW`, przesłona `uIris`, drganie
   `uWeave`, `uKeep` – ręczne podbarwianie: mocne i jasne kolory zostają, np. żółty płomień, czerwone HOT; kolor dobierać
   głęboki, bo OutputPass robi tone mapping całego obrazu i jasne kolory blakną do bieli), gość z gumowymi rurkami sterowanymi punktami (`makeHose` z diwa-rurki.js;
@@ -333,7 +350,7 @@ samej chwili. H.264 High yuv420p BT.709, AAC 320k 48 kHz, faststart. Surowe piks
 - Czas jest symulowany krokami 1/60 s przez `window.__stage.advanceTo(t)` – wynik deterministyczny, fizyka też działa.
 - Obejrzyj zrzuty (Read) i oceń kompozycję, kadr, światło, kolory; poprawiaj zanim oddasz animację użytkownikowi.
 - `--dane pure-absurdity/dane/os.json=C:/ścieżka/test.json` podmienia plik z `dane/` teledysku tylko w przeglądarce zrzutów
-  (os.json jest w obu teledyskach, więc z folderem utworu; unikalna nazwa wystarczy sama, np. `--dane kolory.json=…`)
+  (os.json jest w obu teledyskach, więc z folderem utworu; unikalna nazwa wystarczy sama, np. `--dane wokal.json=…`)
   (zapisy `/__*` są wtedy blokowane) – testuj tak, zamiast ruszać pliki użytkownika.
 - Programowy renderer jest wolny: przy ciężkich scenach używaj mniejszego `--size` i niewielu klatek.
 

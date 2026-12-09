@@ -7,6 +7,7 @@
 import { toonGradient } from './diwa-rurki.js';
 import { createPianola } from './pianola.js';
 import { createBrass } from './dety.js';
+import { PALETA } from './paleta.js';
 
 export const KLUB = {
   stageH: 0.5,
@@ -42,17 +43,6 @@ export const KLUB = {
   ],
 };
 
-const C = {
-  gold: 0xd2a645,
-  goldDark: 0x8a6424,
-  red: 0xa0171b,
-  redDark: 0x5a0a0e,
-  black: 0x100d0c,
-  wall: 0x2a1c18,
-  wood: 0x4a2e1e,
-  cloth: 0xeadfc8,
-  warm: 0xffc47a,
-};
 
 // ------------------------------------------------------------ tekstury z canvasu
 function canvasTex(THREE, w, h, draw, repeat = null) {
@@ -203,6 +193,7 @@ export function createClub(THREE, { scene, renderer, pianoNotes = [], beatPos = 
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const K = KLUB;
+  const C = PALETA.klub; // kolory ról (paleta.js, ⚙ → Kolory)
   const group = new THREE.Group();
   scene.add(group);
   const grad = toonGradient(THREE, [0.4, 0.72, 1]);

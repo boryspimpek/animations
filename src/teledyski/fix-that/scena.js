@@ -1,4 +1,5 @@
 // Wspólne dla klubu (Fix That): płaskie cieniowanie (toonify) i mikrofon węglowy (pierścień na sprężynkach) na statywie.
+import { PALETA } from './paleta.js';
 
 export function toonify(THREE, root, gradientMap) {
   root.traverse((o) => {
@@ -21,8 +22,9 @@ export function disposeToon(root) {
 
 export function createMic(THREE, ringY) {
   const g = new THREE.Group();
-  const chrome = new THREE.MeshStandardMaterial({ color: 0x9c9c9c, metalness: 1, roughness: 0.32 });
-  const black = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.4 });
+  const kol = PALETA.mikrofon; // kolory ról (paleta.js, ⚙ → Kolory)
+  const chrome = new THREE.MeshStandardMaterial({ color: kol.chrome, metalness: 1, roughness: 0.32 });
+  const black = new THREE.MeshStandardMaterial({ color: kol.black, roughness: 0.4 });
   const add = (geo, mat) => {
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = true;

@@ -7,8 +7,8 @@ import path from 'node:path';
 // (<utwor> = folder w src/teledyski, <plik> z białej listy PLIKI). Zapis trafia do src/teledyski/<utwor>/dane/<plik>
 // i nie przeładowuje strony (inaczej każdy zapis resetowałby podgląd).
 //   os.json – oś czasu (ujęcia kamery, ścieżki stanu: src/core/os.js), oryginal/os.json – zamrożona wersja osi,
-//   kolory.json – kolory z panelu „Kolory” (Pure Absurdity, kolory.js)
-const PLIKI = ['os.json', 'oryginal/os.json', 'kolory.json'];
+//   ustawienia.json – ustawienia i kolory z ⚙ (src/core/ustawienia.js), oryginal/ustawienia.json – zamrożone
+const PLIKI = ['os.json', 'oryginal/os.json', 'ustawienia.json', 'oryginal/ustawienia.json'];
 const DANE = /\/src\/teledyski\/[\w-]+\/dane\/(.+)$/;
 
 function panelSaves() {

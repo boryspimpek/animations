@@ -9,7 +9,7 @@
 // średni → zbliżenie, odjazd przy pustym rulonie); w scenie tylko jazda za wózkiem, gdy kamera jest blisko (view).
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toonGradient } from '../diwa-rurki.js';
-import { createPipeline } from '../obraz.js';
+import { createPipeline, setLook, lookValues } from '../obraz.js';
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const sstep = (a, b, x) => {
@@ -30,6 +30,9 @@ const KEYROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM,.'];
 const ALIAS = { '!': '1', '"': '2', "'": '7', '?': '.', '—': '0', '-': '0', ';': 'L', ':': 'L' };
 
 // Momenty sceny (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
+/** wygląd obrazu (zestaw z obraz.js): noir, grubszy kontur – maszyna nie zlewa się z tłem; czerwień próśb zostaje */
+export const WYGLAD = 'noir';
+
 export const MOMENTY = {
   plama: { t: 62.27, label: 'plama po kawie' }, // tuż po „human” (L14)
   kartka: { t: 65.749, label: 'kartka odpada' }, // tuż po „Sure.” (L15)
@@ -606,11 +609,7 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime, momenty = {} }
 
   // ------------------------------------------------------------ czas
   const pipe = createPipeline(THREE, { renderer, scene, camera, noInk, bloom: { strength: 0.4, radius: 0.4, threshold: 1.3 } });
-  pipe.film.uniforms.uBW.value = 1;
-  pipe.film.uniforms.uKeep.value = 1;
-  pipe.film.uniforms.uGrain.value = 0; // nadpisuje suwak „ziarno” w ⚙ → Sceny pełnoekranowe
-  pipe.film.uniforms.uVig.value = 0.8;
-  pipe.ink.uniforms.uThick.value = 2.1; // grubszy kontur – maszyna nie zlewa się z tłem
+  setLook(pipe, lookValues(WYGLAD)); // teledysk nakłada potem ⚙ → Obraz – maszyna
   const lastBefore = (list, t) => {
     let lo = 0;
     let hi = list.length;
@@ -714,8 +713,6 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime, momenty = {} }
     // kurz w smudze
     updateDust(t);
     // stary film; przesłona na początku i końcu
-    pipe.film.uniforms.uWeave.value = 1;
-    pipe.film.uniforms.uFlicker.value = 1.4;
     const open = sstep(blok.od, blok.od + 0.35, t);
     const close = 1 - sstep(blok.do - 0.3, blok.do, t);
     pipe.film.uniforms.uIris.value = 1.15 * Math.min(open, close);
@@ -727,7 +724,7 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime, momenty = {} }
     T,
     scene,
     camera,
-    film: pipe.film, // uniformy filmu (ziarno, migotanie…) – suwaki w ⚙
+    pipe, // łańcuch obrazu (wygląd z ⚙ → Obraz)
     update,
     view,
     render() {
