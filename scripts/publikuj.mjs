@@ -32,4 +32,7 @@ git(`config user.name "${name}"`);
 git('add -A');
 git(`commit -q -m "Strona z ${rev}"`);
 git(`push -f "${remote}" gh-pages`);
+// repo w dist/ było tylko na czas wypchnięcia – bez niego VS Code nie pokazuje dist/ jako drugiego repozytorium
+// (z „Publish Branch”, którego nie wolno klikać)
+rmSync(path.join(dist, '.git'), { recursive: true, force: true });
 console.log('\nWypchnięte na gh-pages. Strona: https://boryspimpek.github.io/animations/ (aktualizacja ~1 min).');
