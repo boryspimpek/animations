@@ -22,7 +22,7 @@ const container = $('stage');
 $('cards').innerHTML = animations
   .map(
     (a) => `<a class="card" href="#${a.id}">
-      <div class="thumb"><img src="${BASE}assets/miniatury/${a.id}.jpg" alt="" loading="lazy"></div>
+      <div class="thumb"><img src="${BASE}assets/miniatury/${a.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></div>
       <div class="info"><h2>${a.title.replace(/ · teledysk$/, '')}</h2><div class="opis">${a.mod.meta?.opis ?? ''}</div></div>
     </a>`,
   )

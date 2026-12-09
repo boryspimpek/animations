@@ -114,8 +114,12 @@ export default defineScene({
      pianola, dęciaki, mikrofon; zmiana przebudowuje teledysk, ⚙ zostaje otwarte);
    - wygląd: zestawy `WYGLADY` w obraz.js (klub, niemy film, noir), ⚙ → Obraz → folder na scenę;
    - na później: kolory scen pełnoekranowych jako role, zestawy wyglądu dla Pure (dziś bez łańcucha obrazu).
-6. **Na trzeci teledysk:** szablon pustego teledysku (muzyka, timingi, jedna scena, pusta oś); CLAUDE.md przepisany pod
-   nowy układ.
+6. ✅ **Na trzeci teledysk** (09.12; obraz obu teledysków bez zmian):
+   - `npm run nowy -- --utwor <utwor>` (scripts/nowy.mjs, wzorce w `scripts/szablon/`): mp3, kopia timingów, puste dane
+     i oryginal/, muzyka.js, scena zastępcza `start` (kostka na beat, moment „śpiew”), teledysk z całym rdzeniem;
+     sprawdzony na próbnym utworze (karta, oś, K, ⚙, moment → przebudowa) i usunięty;
+   - karta bez miniatury nie pokazuje pustego obrazka;
+   - CLAUDE.md: rdzeń, nowy teledysk krok po kroku, kontrakt modułu; sekcje teledysków bez historii usuniętych plików.
 7. **Gizmo:** przesuwanie pozycji z ustawień myszką w 3D (strzałki na obiekcie).
 
 ## Ustalone 2026-12-08 (dawne „do decyzji”)
