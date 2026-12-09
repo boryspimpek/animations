@@ -4,10 +4,12 @@
 
 export function createSong(timings, { url, wokal = null } = {}) {
   const SONG = timings.duration;
-  const BEATS = timings.beats;
   const STRENGTH = timings.beat_strength ?? [];
-  const B0 = BEATS[0];
-  const PERIOD = (BEATS[BEATS.length - 1] - B0) / (BEATS.length - 1);
+  const B0 = timings.beats[0];
+  const PERIOD = (timings.beats.at(-1) - B0) / (timings.beats.length - 1);
+  // beaty z timings.json kończą się przed końcem utworu – przedłużone średnim odstępem do samego końca
+  const BEATS = [...timings.beats];
+  while (BEATS.at(-1) + PERIOD <= SONG) BEATS.push(BEATS.at(-1) + PERIOD);
 
   /** Linijki tekstu: { i, text, start, end, words: [{ word, start, end }] } */
   const LINES = timings.lines.map((l, i) => ({
@@ -30,6 +32,24 @@ export function createSong(timings, { url, wokal = null } = {}) {
       else hi = m;
     }
     return lo + (t - BEATS[lo]) / (BEATS[lo + 1] - BEATS[lo]);
+  }
+
+  /** Czas [s] dla pozycji w beatach (odwrotność beatPos; przed pierwszym i za ostatnim – średni odstęp). */
+  function beatTime(bp) {
+    const n = BEATS.length - 1;
+    if (bp <= 0) return B0 + bp * PERIOD;
+    if (bp >= n) return BEATS[n] + (bp - n) * PERIOD;
+    const i = Math.floor(bp);
+    return BEATS[i] + (bp - i) * (BEATS[i + 1] - BEATS[i]);
+  }
+
+  /** Beat najbliższy chwili t (czas beatu w s). */
+  const nearestBeat = (t) => BEATS[beatIndex(t)];
+  /** Numer beatu najbliższego chwili t. */
+  function beatIndex(t) {
+    let best = 0;
+    for (let i = 1; i < BEATS.length; i++) if (Math.abs(BEATS[i] - t) < Math.abs(BEATS[best] - t)) best = i;
+    return best;
   }
 
   /** bp – pozycja w beatach, pulse – uderzenie (1 na beacie, gaśnie), sway – kołysanie ±1 co beat, steps – co 2 beaty */
@@ -159,6 +179,9 @@ export function createSong(timings, { url, wokal = null } = {}) {
     LINES,
     beatPos,
     beat,
+    beatTime,
+    nearestBeat,
+    beatIndex,
     wordTime,
     wordAt,
     lineAt,

@@ -72,7 +72,7 @@ export function createMoon(THREE, kit, { view, t0 }) {
 
   // ---------------------------------------------------------------- rysowany okrąg
   const ring = add(new THREE.Mesh(geo(new THREE.RingGeometry(R0 - 0.035, R0 + 0.035, 4, 1, 0, 0.01)), null));
-  kit.reg(ring, 'ink', { edges: false, cast: false });
+  kit.reg(ring, 'ink', { edges: false });
   let lastP = -1;
   const setRing = (p) => {
     if (Math.abs(p - lastP) < 0.002) return;
@@ -87,7 +87,7 @@ export function createMoon(THREE, kit, { view, t0 }) {
     const c = new THREE.Mesh(geo(new THREE.RingGeometry(r * 0.72, r, 20)), null);
     c.position.set(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y)) + 0.01);
     c.lookAt(c.position.clone().multiplyScalar(2));
-    moon.add(kit.reg(c, 'crater', { edges: false, cast: false }));
+    moon.add(kit.reg(c, 'crater', { edges: false }));
     craters.push(c);
   }
 
@@ -97,7 +97,7 @@ export function createMoon(THREE, kit, { view, t0 }) {
   const labelTex = makeTextTexture(THREE, 'MOON (APPROX.)', { w: 1024, h: 160 });
   const text = new THREE.Mesh(geo(new THREE.PlaneGeometry(4.4, 0.66)), null);
   text.position.x = 2.2;
-  label.add(kit.reg(text, 'label', { edges: false, cast: false, map: labelTex }));
+  label.add(kit.reg(text, 'label', { edges: false, map: labelTex }));
   const dashes = add(new THREE.Group());
   const dashGeo = geo(new THREE.PlaneGeometry(0.16, 0.035));
   const L0 = new THREE.Vector2(1.12, 0.3);
@@ -107,7 +107,7 @@ export function createMoon(THREE, kit, { view, t0 }) {
     const u = (i + 0.5) / 3;
     d.position.set(L0.x + (L1.x - L0.x) * u, L0.y + (L1.y - L0.y) * u, 0);
     d.rotation.z = Math.atan2(L1.y - L0.y, L1.x - L0.x);
-    dashes.add(kit.reg(d, 'ink', { edges: false, cast: false }));
+    dashes.add(kit.reg(d, 'ink', { edges: false }));
   }
 
   // ---------------------------------------------------------------- spadająca gwiazda
@@ -119,7 +119,7 @@ export function createMoon(THREE, kit, { view, t0 }) {
     else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
   }
   const star = add(new THREE.Mesh(geo(new THREE.ShapeGeometry(starShape)), null));
-  kit.reg(star, 'moon', { edges: false, cast: false });
+  kit.reg(star, 'moon', { edges: false });
   // smuga: trójkąt od gwiazdy do tyłu, zanikający (własny materiał – kolor z palety stylu)
   const trailGeo = geo(new THREE.BufferGeometry());
   trailGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.22, 0, 0, -0.22, 0, -1, 0, 0], 3));
@@ -149,11 +149,6 @@ export function createMoon(THREE, kit, { view, t0 }) {
     /** bohater zerka w górę na księżyc i na gwiazdę */
     hero: (st) => ({ look: kf(st, LOOK) }),
     /** gag wyłączony: zwykły księżyc, bez cyrkla i gwiazdy */
-    idle() {
-      skyParts.forEach((o) => (o.visible = false));
-      moon.visible = true;
-      moon.scale.setScalar(1);
-    },
     update(st, b, G) {
       // księżyc: niewidoczny do wypełnienia, potem "wskakuje" i lekko pulsuje na beat
       const fu = clamp01((st - T_FILL) / 0.35);

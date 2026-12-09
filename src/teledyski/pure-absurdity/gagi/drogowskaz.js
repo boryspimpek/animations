@@ -4,13 +4,12 @@
 // L1 "happens": THIS WAY odrywa się i leci łukiem nad głową bohatera (2 obroty), HOME gubi śrubkę i zwisa,
 // reszta zwalnia. L1 "day": strzałka wbija się w chodnik i wskazuje w dół na zakopany skarb –
 // tuż przed "Two" (L2), kiedy zapala się neon.
-import { wordTime } from '../muzyka.js';
 import { kf } from '../postac.js';
 import { makeTextTexture } from '../styl.js';
 
-const T_SPIN = wordTime(0, 'away').start; // instrukcja właśnie wylądowała (lot kartki w klip.js kończy się w tej chwili)
-const T_DETACH = wordTime(1, 'happens').start;
-const T_LAND = wordTime(1, 'day').start;
+const T_SPIN = 15.496; // „away” (L0) – instrukcja właśnie wylądowała (lot kartki w klip.js kończy się w tej chwili)
+const T_DETACH = 17.208; // „happens” (L1)
+const T_LAND = 18.87; // „day” (L1)
 
 const LABELS = ['THIS WAY', 'HOME', 'LOGIC', 'THAT WAY'];
 const HEIGHTS = [2.45, 2.1, 1.75, 1.4];
@@ -33,7 +32,7 @@ function spin(t) {
 
 export const SIGNPOST = {
   label: 'Drogowskaz',
-  window: [wordTime(0, 'Logic').start - 1.0, T_LAND + 1.6],
+  window: [11.2, T_LAND + 1.6],
   times: { spin: T_SPIN, detach: T_DETACH, land: T_LAND },
 };
 
@@ -60,7 +59,7 @@ export function createSignpost(THREE, kit, { heroX, x = heroX(T_SPIN) + 0.3 }) {
     const l = new THREE.Mesh(geo(new THREE.PlaneGeometry(1.4, 0.22)), null);
     l.position.z = s * 0.03;
     if (s < 0) l.rotation.y = Math.PI;
-    plate.add(kit.reg(l, 'label', { edges: false, cast: false, map: plateTex }));
+    plate.add(kit.reg(l, 'label', { edges: false, map: plateTex }));
   }
 
   // strzałka: kształt od ogona (x = -0.12) do grota (x = 0.98)
@@ -83,7 +82,7 @@ export function createSignpost(THREE, kit, { heroX, x = heroX(T_SPIN) + 0.3 }) {
       const l = new THREE.Mesh(labelGeo, null);
       l.position.set(0.3, 0, s * 0.03);
       if (s < 0) l.rotation.y = Math.PI;
-      g.add(kit.reg(l, 'label', { edges: false, cast: false, map: tex }));
+      g.add(kit.reg(l, 'label', { edges: false, map: tex }));
     }
     return g;
   };

@@ -146,7 +146,6 @@ export function createSheet(THREE, kit, { view, t0, stampAt }) {
     groups: [],
     window: [t0 - 1, SONG],
     focus: new THREE.Vector3(),
-    idle: hideAll,
     update(st) {
       if (st < t0) return hideAll();
       const cam = view.cam;

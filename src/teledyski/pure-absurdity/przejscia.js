@@ -6,7 +6,7 @@
 // Efekt przejścia (fx): cut – cięcie, flicker – mrugnięcie jak zepsuty neon, page – przewrócenie strony
 // (przejscie-fx.js). Efekt zaczyna się w chwili t i trwa FX_DUR[fx] (albo dur z pliku).
 import saved from './dane/style.json';
-import { BEATS } from './muzyka.js';
+import { BEATS, nearestBeat, beatIndex } from './muzyka.js';
 import { STYLES } from './styl.js';
 import { AUTOR } from '../../core/tryb.js';
 
@@ -16,8 +16,6 @@ const PAIR = ['blueprint', 'komiks']; // T przełącza między tymi dwoma
 const r3 = (v) => Math.round(v * 1000) / 1000;
 export const FX = { cut: 'cięcie', flicker: 'mrugnięcie', page: 'strona' };
 const FX_DUR = { cut: 0, flicker: 0.3, page: 0.6 };
-const nearestBeat = (t) => BEATS.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
-const beatIndex = (t) => BEATS.indexOf(nearestBeat(t));
 
 /**
  * @param ctx – kontekst animacji (clock, container)

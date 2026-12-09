@@ -3,7 +3,6 @@
 // ręczne podbarwianie, uKeep), odpowiedzi AI na czarno. Na kartce tylko dialog z tekstu (użytkownik: wstawki = chaos).
 // Gagi bez czytania: „more human” = plama po kawie, „shorter” = górna część kartki odpada, „long” = pusty rulon;
 // wers 16 pisze się już zwyczajnie (użytkownik odrzucił przewijanie, nożyczki i rozdarcie – za szybko, chaos).
-// Ruch na dwójki (12 kl./s).
 // Noir: przygaszona lampa z lewej (ostry cień, smuga z kurzem), reszta w mroku; z prawej cały czas
 // świeci bursztyn (ekran-głowa diwy poza kadrem). Otwarcie: całe biurko (telefon, filiżanka, stos kartek), klawisze
 // wciskają się same; kamera: pełny plan → plan średni → zbliżenie (czasy w T: hold, push, close0, close1).
@@ -659,13 +658,12 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
     return [c, r];
   };
 
-  function update(tReal) {
-    const t = Math.floor(tReal * 12) / 12;
+  function update(t) {
     const nb = lastBefore(base, t);
     Object.assign(want, { b: nb, ring: t >= T.ring });
     const last = base[nb - 1];
-    // wózek w lewo z każdym znakiem, kartka w górę z każdym wierszem – płynnie, w pełnym klatkażu (nie na dwójki)
-    const [sc, sr] = smoothCursor(tReal);
+    // wózek w lewo z każdym znakiem, kartka w górę z każdym wierszem – płynnie (wygładzone skoki kursora)
+    const [sc, sr] = smoothCursor(t);
     const xLocal = (PX.margin + sc * PX.cw + PX.cw / 2) * S - PAPER_W / 2;
     carriage.position.x = -xLocal;
     sheet.position.y = (PX.top + (sr + 1) * PX.lh - PX.h / 2) * S;
@@ -705,12 +703,11 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
     upper.position.z = -fall * 0.02;
     upper.position.y = PAPER_H / 2 - cutPx * S - fall * fall * 0.08;
     // kamera: przy kartce, lekki najazd; przy rulonie odjazd w górę (widać pusty rulon), potem wraca do linii pisania
-    // kamera w prawdziwym czasie (nie na dwójki) – inaczej przejazdy szły schodkami
-    const longK = sstep(LONG0, LONG1 + 0.3, tReal) * (1 - sstep(LONG1 + 0.4, LONG1 + 1.2, tReal));
+    const longK = sstep(LONG0, LONG1 + 0.3, t) * (1 - sstep(LONG1 + 0.4, LONG1 + 1.2, t));
     // kamera częściowo za kartką (środek tekstu), żeby wiersze nie uciekały z kadru
     // kamera idzie za wózkiem słabiej (i za wygładzonym) – kadr nie drga przy każdej literze
     const camX = 0.5 * (carriage.position.x + (colX(COLS / 2) * S - PAPER_W / 2));
-    const drift = sstep(T.close1, T.cut, tReal); // bardzo powolny najazd w trakcie
+    const drift = sstep(T.close1, T.cut, t); // bardzo powolny najazd w trakcie
     const work = {
       pos: new THREE.Vector3(camX + 0.015, CAM.work.y + longK * 0.08, CAM.work.z - 0.025 * drift + longK * 0.05),
       look: new THREE.Vector3(camX, CAM.work.ly + longK * 0.07, CAM.work.lz),
@@ -722,24 +719,24 @@ export function createMaszyna(THREE, { renderer, LINES, wordTime }) {
     // otwarcie: całe biurko w mroku (stoi do „Write”) → najazd do planu średniego (do „intense”) → stoi do „What”
     // → dojazd do zbliżenia, gotowy na „Now make it shorter”
     const ease2 = (k) => k * k * (3 - 2 * k); // podwójne wygładzenie – start i lądowanie bardzo miękkie
-    const e1 = ease2(sstep(T.hold, T.push, tReal));
-    const e2 = ease2(sstep(T.close0, T.close1, tReal));
+    const e1 = ease2(sstep(T.hold, T.push, t));
+    const e2 = ease2(sstep(T.close0, T.close1, t));
     camera.position.copy(CAM.wide.pos).lerp(mid.pos, e1).lerp(work.pos, e2);
     camera.lookAt(CAM.wide.look.clone().lerp(mid.look, e1).lerp(work.look, e2));
     camera.fov = 32;
     camera.updateProjectionMatrix();
     // kurz w smudze
-    updateDust(tReal);
+    updateDust(t);
     beamMat.uniforms.uK.value = 0.06 * (1 - 0.6 * e1) * (1 - e2); // bliżej smuga słabnie – nie zasnuwa tekstu
     beam.visible = e2 < 0.98;
     // stary film; przesłona na początku i końcu
     pipe.film.uniforms.uWeave.value = 1;
     pipe.film.uniforms.uFlicker.value = 1.4;
-    const open = sstep(T.start, T.start + 0.35, tReal);
-    const close = 1 - sstep(T.end - 0.3, T.end, tReal);
+    const open = sstep(T.start, T.start + 0.35, t);
+    const close = 1 - sstep(T.end - 0.3, T.end, t);
     pipe.film.uniforms.uIris.value = 1.15 * Math.min(open, close);
     pipe.film.uniforms.uIrisC.value = [0.5, 0.55];
-    pipe.setTime(tReal);
+    pipe.setTime(t);
   }
 
   return {

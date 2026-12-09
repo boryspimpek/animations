@@ -4,7 +4,7 @@
 // Wszystko w rytmie: krok kota = 1 beat, przy krawędzi przyczaja się, odbija na beacie i ląduje na beacie.
 // Plan trasy liczy się z beatów (bez narastającego stanu), więc przewijanie osi czasu działa.
 // Ten sam kot wraca w zakończeniu (gagi/kot-taniec.js): tańczy na chodniku i wskakuje do drzwi.
-import { BEATS, BEAT_SEC, beatPos } from '../muzyka.js';
+import { beatPos, beatTime } from '../muzyka.js';
 
 export const CAT = { label: 'Czarny kot na dachach', window: [0, 16] }; // dokładne okno: gag.window (zależy od miasta)
 
@@ -13,14 +13,6 @@ export const smooth = (v) => {
   const u = clamp01(v);
   return u * u * (3 - 2 * u);
 };
-/** czas [s] dla pozycji w beatach (odwrotność beatPos) */
-export function timeAt(bp) {
-  const n = BEATS.length - 1;
-  if (bp <= 0) return BEATS[0] + bp * BEAT_SEC;
-  if (bp >= n) return BEATS[n] + (bp - n) * BEAT_SEC;
-  const i = Math.floor(bp);
-  return BEATS[i] + (bp - i) * (BEATS[i + 1] - BEATS[i]);
-}
 
 /**
  * Kot z prostych brył (patrzy w +x, łapy na y = 0). root – położenie i kierunek (rotation.y), cat – skala.
@@ -31,7 +23,7 @@ export function createCatRig(THREE, kit) {
   const geo = (g) => (geos.push(g), g);
   const part = (g, role = 'cat') => {
     const m = kit.reg(new THREE.Mesh(g, null), role, { edges: false });
-    if (role === 'cat') m.add(kit.reg(new THREE.Mesh(g, null), 'catRim', { edges: false, cast: false }));
+    if (role === 'cat') m.add(kit.reg(new THREE.Mesh(g, null), 'catRim', { edges: false }));
     return m;
   };
   const ellipsoid = (rx, ry, rz, seg = 14) => geo(new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7)).scale(rx, ry, rz));
@@ -231,7 +223,7 @@ export function createCat(THREE, kit, { buildings, b = 3, start = 0.2, wskok = 0
     segs = [];
     const P = params;
     let k = front.indexOf(numbered[Math.max(0, b - 1)] ?? numbered[0]);
-    let bp = Math.round(beatPos(P.start));
+    let bp = beatPos(P.start);
     // wejście: skok zza dachu (z tyłu budynku) na przednią krawędź
     let bd = front[k];
     let x = (P.wskok - 0.5) * (bd.w - 1.2);
@@ -277,7 +269,7 @@ export function createCat(THREE, kit, { buildings, b = 3, start = 0.2, wskok = 0
       roofs++;
     }
     const sitAt = segs[segs.length - 1].bp0;
-    win = [Math.max(0, timeAt(segs[0].bp0) - 0.8), timeAt(sitAt) + 3];
+    win = [Math.max(0, beatTime(segs[0].bp0) - 0.8), beatTime(sitAt) + 3];
   }
   plan();
 

@@ -1,6 +1,6 @@
 // Teledysk "Pure Absurdity": miasto + bohater + gagi na jednej osi czasu (czas piosenki).
 // Używany przez 11-pure-teledysk. Kamera: reżyserowana (ujęcia z panelu 🎬, dane/kamera.json).
-import { SONG, BEATS, beat, beatPos, wordTime, createAudioSync } from './muzyka.js';
+import { SONG, beat, beatPos, createAudioSync } from './muzyka.js';
 import { STYLES, STYLE_OPTIONS, createStyleKit } from './styl.js';
 import { createView } from './kamera.js';
 import { createHero, kf, ballFlight, paperBallGeometry } from './postac.js';
@@ -30,16 +30,14 @@ import { SHEET, createSheet } from './gagi/arkusz.js';
 
 export const STEP = 0.78; // długość kroku
 
-// ---------------------------------------------------------------- oś czasu bohatera
-// Intro: stoi i czyta. "Logic": rusza (na najbliższym beacie). "threw": rzuca instrukcję przez ramię.
-const T_LOGIC = wordTime(0, 'Logic').start;
-// stopa ląduje 1 beat po starcie, potem co 2 beaty – na beatach o parzystości LAND_BEAT (mocne uderzenia:
-// beat 31 = kick na "day of", ręczne znaczniki co 4 beaty: 31, 35, …). Start: pierwszy taki beat po "Logic".
-const LAND_BEAT = 31;
-let bpStart = Math.ceil(beatPos(T_LOGIC));
-if ((bpStart + 1 - LAND_BEAT) % 2 !== 0) bpStart++;
-const BP_START = bpStart;
-const T_THROW = wordTime(0, 'threw').start - 0.25;
+// ---------------------------------------------------------------- oś czasu bohatera (sekundy od początku utworu)
+// Intro: stoi i czyta. "Logic": przestaje czytać, rusza na T_WALK. "threw": rzuca instrukcję przez ramię.
+const T_LOGIC = 12.2; // „Logic” (L0) – podnosi wzrok znad kartki
+// start marszu: stopa ląduje 1 beat później, potem co 2 beaty (12,6715 s = beat 30 → lądowania na beatach
+// nieparzystych, mocnych: kick na "day of" = beat 31, ręczne znaczniki co 4 beaty: 31, 35, …)
+const T_WALK = 12.6715;
+const BP_START = beatPos(T_WALK);
+const T_THROW = 14.11; // tuż przed „threw” (L0)
 const THROW_LEN = 0.7;
 const T_RELEASE = T_THROW + THROW_LEN * 0.5;
 const { detach: T_DETACH, land: T_LAND, spin: T_SPIN } = SIGNPOST.times;
@@ -53,8 +51,8 @@ const FLY = (() => {
   const s = (Math.sqrt(h) + Math.sqrt(h + y0 - yL)) / FLY_LAND; // y0 + vy·T − a·T² = yL, wierzchołek łuku h nad y0
   return { y0, yL, a: s * s, vy: 2 * s * Math.sqrt(h), vx: -1.4, vz: 0.4 };
 })();
-const T_TWO = wordTime(2, 'Two').start;
-const T_RIGHT = wordTime(2, 'right').end;
+const T_TWO = 19.192; // „Two” (L2)
+const T_RIGHT = 22.418; // koniec „right”
 
 /** Liczba kroków i pozycja bohatera w chwili t (czas piosenki). */
 export const heroSteps = (t) => Math.max(0, (beatPos(t) - BP_START) / 2);
@@ -70,9 +68,7 @@ const LOOK = [
 // Tu ustawiamy, kiedy i gdzie dzieją się gagi, które da się przestawiać.
 /** pozycja latarni w siatce miejskich latarni (co 6 od x = 3) najbliższej podanemu x */
 const lampGrid = (x) => 3 + 6 * Math.round((x - 3) / 6);
-/** beat najbliższy chwili t */
-const nearestBeat = (t) => BEATS.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
-const T_IMPOSSIBLE = wordTime(10, 'Impossible?').start;
+const T_IMPOSSIBLE = 45.212; // „Impossible?” (L10)
 // Miejsca: płyty chodnika (slabX(n) – środek płyty n), budynki B1…, latarnie L1… – włącz „numeracja” w GUI.
 const ARRANGE = {
   // czarny kot: na początku wskakuje na dach B3 i idzie w lewo po dachach (B2, B1, dalsze), skoki na beatach.
@@ -86,28 +82,28 @@ const ARRANGE = {
   // hydrant przy krawężniku przed budynkiem b (numer B jak w numeracji; −1 = pierwszy na lewo od B1, −2 = następny…),
   // dx – przesunięcie od środka budynku [m], z – odległość od budynków (krawężnik ok. 1.2, latarnie 0.95)
   // przeciek [s]: kapie – pierwsze krople, cieknie – ciurkanie, pryska – pryska spod zakrętek na beaty,
-  // wybuch – kopułka wylatuje i bije fontanna (na najbliższym beacie); kot idący wtedy po dachu się płoszy
-  hydrant: { b: -1, dx: 0, z: 0.85, kapie: 3, cieknie: 8, pryska: 10, wybuch: 11.5 },
-  // dyskoteka w oknach: od [s] (domyślnie słowo "Impossible?") do [s] (null = do końca), dlugosc – ile beatów trwa
+  // wybuch – kopułka wylatuje i bije fontanna (11,4505 = beat); kot idący wtedy po dachu się płoszy
+  hydrant: { b: -1, dx: 0, z: 0.85, kapie: 3, cieknie: 8, pryska: 10, wybuch: 11.4505 },
+  // dyskoteka w oknach: od [s] (45,1443 = beat tuż przed „Impossible?”) do [s] (null = do końca), dlugosc – ile beatów trwa
   // jeden wzór (iskry → fala → piętra → błysk), kolory – paleta świecących okien
-  disko: { od: T_IMPOSSIBLE, do: null, dlugosc: 8, kolory: ['#ff4f6d', '#ffd166', '#6fd3ff', '#a5ff5c', '#b48cff'] },
+  disko: { od: 45.1443, do: null, dlugosc: 8, kolory: ['#ff4f6d', '#ffd166', '#6fd3ff', '#a5ff5c', '#b48cff'] },
   // życie w oknach (okna.js): pojedyncze okna zapalają się / gasną na beat – szansa, że okno w danej serii jest
-  // przełączone, seria = [min, max] beatów; od [s]. Zaglądania zza firanki: t [s] (dociągane do beatu),
+  // przełączone, seria = [min, max] beatów; od [s]. Zaglądania zza firanki: t [s] (na beatach),
   // dx – o ile [m] przed bohaterem szukać okna (budynek pierwszego rzędu), kto: 'ktos' albo 'kot', pietro: 1 (domyślnie) albo 2
   okna: {
     szansa: 0.05, seria: [2, 8], od: 0,
     zagladania: [
-      { t: 9.4, dx: 1.2, kto: 'ktos' },
-      { t: 23.6, dx: 1, kto: 'ktos' },
-      { t: 30.4, dx: 1.5, kto: 'kot' },
-      { t: 36.8, dx: 2, kto: 'ktos', pietro: 2 }, // pierwsze piętro zasłaniają kartki na sznurku
-      { t: 56.6, dx: 1.5, kto: 'ktos' },
+      { t: 9.4695, dx: 1.2, kto: 'ktos' },
+      { t: 23.6533, dx: 1, kto: 'ktos' },
+      { t: 30.5565, dx: 1.5, kto: 'kot' },
+      { t: 36.6463, dx: 2, kto: 'ktos', pietro: 2 }, // pierwsze piętro zasłaniają kartki na sznurku
+      { t: 56.5079, dx: 1.5, kto: 'ktos' },
     ],
   },
   // zakończenie: miasto okazuje się rysunkiem na arkuszu – rama arkusza rysuje się wokół kadru, strefy (A–D, 1–8),
   // tabliczka z rogu wjeżdża w róg ramy, NOBODY przekreślone, odcisk łapki kota; potem pieczątka (drzwi.pieczatka)
-  // od – beat startu (liczony od beatu, na którym bohater staje przed drzwiami: drzwi.stopBeat + od)
-  arkusz: { od: 9 },
+  // od – start [s] (66,3113 = beat, 9 beatów po zatrzymaniu przed drzwiami)
+  arkusz: { od: 66.3113 },
   // drogowskaz: płyta 4 (strzałki ruszają, gdy wyrzucona instrukcja spada)
   drogowskaz: { x: slabX(4) },
   // neon: zapala się (start migotania) – most i reszta gagu bez zmian
@@ -125,23 +121,24 @@ const ARRANGE = {
     { b: 8, h: false, kota: '4.20', w: false, zero: false },
   ],
   // szalona latarnia z tańczącym cieniem: latarnia przy budynku z neonem (bohater mija ją ok. 0:27)
-  cien: { lampX: () => lampGrid(neonHostX(heroX) - 2.4), t0: wordTime(4, 'No').start, danceBeats: 8 },
+  cien: { lampX: () => lampGrid(neonHostX(heroX) - 2.4), t0: 25.54 /* „No” (L4) */, danceBeats: 8 },
   // księżyc rysowany cyrklem + spadająca gwiazda (+8 beatów)
-  ksiezyc: { t0: wordTime(3, 'Same').start },
+  ksiezyc: { t0: 22.92 }, // „Same” (L3)
   // instrukcja wraca z wiatrem, bohater łapie ją, czyta, zgniata w kulkę i rzuca przed siebie (wyrzut w release)
-  // złapanie przed "readin’": na "half’s" (0:39,1) – na "readin’" (0:40,4) bohater już czyta (najazd kamery na kartkę);
-  // wyrzut kulki bez zmian: 2,8 s po "readin’" (0:43,2)
-  kulka: { catch: wordTime(8, 'half’s').start, release: wordTime(8, 'readin’').start + 2.8, stopSlab: 24 },
+  // złapanie przed "readin’": na "half’s" (39,135) – na "readin’" (40,381) bohater już czyta (najazd kamery na kartkę);
+  // wyrzut kulki 2,8 s po "readin’"
+  kulka: { catch: 39.135, release: 43.181, stopSlab: 24 },
   // przepaść: od połowy płyty 22, szerokość 6 płyt, otwiera się na beacie ok. 1 s przed "Impossible?"
-  przepasc: { x0: slabX(22), width: 6 * 1.5, t0: nearestBeat(T_IMPOSSIBLE - 1.0) },
+  przepasc: { x0: slabX(22), width: 6 * 1.5, t0: 44.3295 },
   // most: pierwsza deska ląduje pod stopą na "Impossible?", kolejne tuż przed stopą
   most: { t0: T_IMPOSSIBLE },
-  // zakończenie: bohater staje przed drzwiami na beacie 153 (0:62,7); drzwi wyrastają 4 kroki wcześniej
-  // pieczątka CERTIFIED ABSURD: na beacie najbliższym podanej chwili [s] (68,35 = beat 167, znacznik co 4 beaty)
-  drzwi: { stopBeat: 153, pieczatka: 68.35 },
-  // napis tytułowy przypięty do kamery: wchodzi od (na beat), od do zaczyna się rozpadać; y – wysokość (−1 dół … 1 góra ekranu)
-  tytul: { tekst: 'PURE ABSURD', pod: 'MUSIC VIDEO', od: 0.9, do: 4.6, y: 0.5, szer: 0.66 },
-  // kinetyczna typografia (gagi/napisy.js) – miejsca napisów; czasy biorą się ze śpiewanych słów
+  // zakończenie: bohater staje przed drzwiami [s] (62,6345 = beat, krok główny); drzwi wyrastają 4 kroki wcześniej
+  // pieczątka CERTIFIED ABSURD [s] (68,3549 = beat, znacznik co 4 beaty)
+  drzwi: { stop: 62.6345, pieczatka: 68.3549 },
+  // napis tytułowy przypięty do kamery: wchodzi od [s], od do [s] zaczyna się rozpadać (oba na beatach);
+  // y – wysokość (−1 dół … 1 góra ekranu)
+  tytul: { tekst: 'PURE ABSURD', pod: 'MUSIC VIDEO', od: 0.9231, do: 4.6045, y: 0.5, szer: 0.66 },
+  // kinetyczna typografia (gagi/napisy.js) – miejsca napisów; litery odsłaniają się w rytm śpiewanych słów
   napisy: {
     logic: { x: 1.1, z: -0.55 }, // L0 LOGIC: lewy koniec napisu, tylna krawędź liter (padają do tyłu, licem do góry)
     jezdnia: { x: 6.5 }, // L1: środek napisów na jezdni
@@ -150,13 +147,13 @@ const ARRANGE = {
     // L8: wstawka – strona instrukcji przed kamerą; wielkosc = część wysokości kadru, przyciemnienie sceny 0…1 (1 = osobna scena)
     instrukcja: { wielkosc: 0.78, przyciemnienie: 0.55 },
     puzzel: { x: 42.4, y: -0.85 }, // L12: puzzel w przekroju gruntu za przepaścią
-    // L13: litery na dachach (od budynku b; co się nie mieści, przechodzi na następny dach);
-    //   upchnij – całe słowo na jednym dachu, litery na zakładkę, wystaje – ile [m] mogą wyjść poza dach z każdej strony, skala – wielkość liter względem rozmiaru
+    // L13: litery na dachach (od budynku b; co się nie mieści, przechodzi na następny dach); od–do [s] – litery wstają
+    //   po kolei (słowa „Pure” i „absurdity”); upchnij – całe słowo na jednym dachu, litery na zakładkę, wystaje – ile [m] mogą wyjść poza dach z każdej strony, skala – wielkość liter względem rozmiaru
     dachy: {
       rozmiar: 1.1,
       slowa: [
-        { text: 'PURE', b: 11, slowo: 'Pure' },
-        { text: 'ABSURD', b: 12, slowo: 'absurdity', akcent: true, upchnij: true, wystaje: 0.6, skala: 0.85 },
+        { text: 'PURE', b: 11, od: 55.46, do: 55.733 },
+        { text: 'ABSURD', b: 12, od: 55.894, do: 56.71, akcent: true, upchnij: true, wystaje: 0.6, skala: 0.85 },
       ],
     },
   },
@@ -192,20 +189,6 @@ const T_FWD = K.release - FWD_LEN * 0.55;
 
 // reakcje na późniejsze gagi dokłada każdy gag sam (gag.hero(st) → { look, nod, turn, lean, thumb }), sumują się
 
-const THROW = { label: 'Rzut instrukcją przez ramię', window: [T_LOGIC - 1.0, T_RELEASE + 2.0] };
-const BALL = { label: 'Instrukcja wraca → zgniata → rzuca kulkę', window: [T_FLYIN - 1.0, K.release + 3.0] };
-export const GAGS = {
-  tytul: TITLE, rzut: THROW, kot: CAT, kotTaniec: CAT_DANCE, hydrant: HYDRANT, disko: DISCO, drogowskaz: SIGNPOST, neon: NEON, ksiezyc: MOON, cien: SHADOW_DANCE, samolot: PLANE, kulka: BALL,
-  przepasc: CHASM,
-  most: BRIDGE,
-  drzwi: DOOR,
-  okna: WINDOW_LIFE,
-  arkusz: SHEET,
-  ...TYPO,
-};
-/** Gagi włączone do teledysku. Pozostałe czekają na swoje miejsce w klipie. */
-export const IN_CLIP = ['tytul', 'kot', 'kotTaniec', 'hydrant', 'disko', 'drogowskaz', 'neon', 'ksiezyc', 'cien', 'samolot', 'przepasc', 'most', 'drzwi', 'okna', 'arkusz', ...Object.keys(TYPO)];
-
 export function createClip(ctx) {
   const { THREE, scene, gui } = ctx;
   const url = new URLSearchParams(location.hash.split('?')[1] ?? '');
@@ -220,8 +203,6 @@ export function createClip(ctx) {
     muzyka: url.get('muzyka') !== '0',
     numeracja: url.get('num') === '1',
     przejsciaPanel: url.get('przejscia') === '1', // panel „Przejścia stylu” (T dodaje przejście)
-    // przesunięcie kroków względem beatu [s]: + kroki później, − wcześniej (pozycja bohatera się nie zmienia)
-    krokiPrzes: +(url.get('kroki') ?? 0),
     hydrantGlowa: 1.9, // obrót głowy na wybuch hydrantu [rad] (kreskówkowo – ponad 90°)
   };
 
@@ -255,12 +236,11 @@ export function createClip(ctx) {
   city.group.add(numbering.group);
   // hydrant: budynek b liczony od B1 (ujemne – na lewo od B1); woda spada też na dachy pobliskich budynków
   const H = ARRANGE.hydrant;
-  const T_BURST = nearestBeat(H.wybuch);
+  const T_BURST = H.wybuch;
   // bohater na wybuch hydrantu odwraca głowę przez bliższe ramię (hydrant jest z tyłu, przy krawężniku),
   // wodzi wzrokiem za kopułką w górę, a tuż przed ruszeniem płynnie wraca głową do przodu
-  const T_WALK0 = BEATS[BP_START];
-  const BURST_TURN = [[T_BURST - 0.04, 0], [T_BURST + 0.2, 1], [T_LOGIC - 0.2, 1], [T_WALK0 + 0.05, 0]];
-  const BURST_LOOK = [[T_BURST + 0.05, 0], [T_BURST + 0.45, 0.55], [T_BURST + 0.9, 0.3], [T_LOGIC - 0.2, 0.25], [T_WALK0 + 0.05, 0]];
+  const BURST_TURN = [[T_BURST - 0.04, 0], [T_BURST + 0.2, 1], [T_LOGIC - 0.2, 1], [T_WALK + 0.05, 0]];
+  const BURST_LOOK = [[T_BURST + 0.05, 0], [T_BURST + 0.45, 0.55], [T_BURST + 0.9, 0.3], [T_LOGIC - 0.2, 0.25], [T_WALK + 0.05, 0]];
   const hydrant = (() => {
     const row = city.buildings.filter((bd) => !bd.far).sort((p, q) => p.g.position.x - q.g.position.x);
     const i1 = row.findIndex((bd) => bd.g.position.x >= -1);
@@ -283,13 +263,13 @@ export function createClip(ctx) {
   // most z neonu: deski wlatują pojedynczo – pierwsza pod stopę w chwili otwarcia przepaści, kolejne tuż przed stopą
   const bridge = createBridge(THREE, kit, { gap: { x0: P.x0, x1: P.x0 + P.width }, neon, heroX, t0: ARRANGE.most.t0 });
   const title = createTitle(THREE, { view, ...ARRANGE.tytul, focus: new THREE.Vector3(heroX(0), 1.6, 0) });
-  const door = createDoor(THREE, kit, { stopBeat: ARRANGE.drzwi.stopBeat, stampAt: ARRANGE.drzwi.pieczatka, heroX, heroSteps, STEP, view });
+  const door = createDoor(THREE, kit, { stop: ARRANGE.drzwi.stop, stampAt: ARRANGE.drzwi.pieczatka, heroX, heroSteps, STEP, view });
   ctx.renderer.localClippingEnabled = true; // bohater znika w progu drzwi
-  const sheet = createSheet(THREE, kit, { view, t0: BEATS[ARRANGE.drzwi.stopBeat + ARRANGE.arkusz.od], stampAt: door.times.stamp });
+  const sheet = createSheet(THREE, kit, { view, t0: ARRANGE.arkusz.od, stampAt: door.times.stamp });
   const KT = ARRANGE.kotTaniec;
   const cat = createCat(THREE, kit, { buildings: city.buildings, ...ARRANGE.kot, koniec: KT.pojawia, strach: T_BURST + 0.12 });
   const catDance = createCatDance(THREE, kit, {
-    x: slabX(KT.plyta) + KT.dx, z: KT.z, pojawia: KT.pojawia, kierunek: KT.kierunek, skala: ARRANGE.kot.skala, door, stopBeat: ARRANGE.drzwi.stopBeat,
+    x: slabX(KT.plyta) + KT.dx, z: KT.z, pojawia: KT.pojawia, kierunek: KT.kierunek, skala: ARRANGE.kot.skala, door, stop: ARRANGE.drzwi.stop,
   });
   const typo = createTypography(THREE, kit, {
     A: ARRANGE.napisy, city, gap: { x0: P.x0, x1: P.x0 + P.width }, chasmT0: P.t0, heroX, view,
@@ -297,7 +277,6 @@ export function createClip(ctx) {
   const gagObj = { tytul: title, kot: cat, kotTaniec: catDance, hydrant, disko: disco, drogowskaz: signpost, neon, samolot: planeGag, cien: dance, ksiezyc: moon, przepasc: chasm, most: bridge, drzwi: door, okna: windowLife, arkusz: sheet, ...typo };
   const gags = Object.values(gagObj);
   gags.forEach((g) => g.groups.forEach((o) => city.group.add(o)));
-  const isActive = (key) => IN_CLIP.includes(key);
 
   const hero = createHero(THREE, kit);
   hero.group.position.z = 0.1;
@@ -310,7 +289,7 @@ export function createClip(ctx) {
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.45, 24).rotateX(-Math.PI / 2), null);
   blob.position.y = 0.015;
   blob.scale.set(1.3, 1, 0.6);
-  city.group.add(kit.reg(blob, 'blob', { edges: false, cast: false }));
+  city.group.add(kit.reg(blob, 'blob', { edges: false }));
 
   // wyrzucona instrukcja
   const manual = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.55), null);
@@ -397,7 +376,6 @@ export function createClip(ctx) {
   moveGui.add(params, 'krzywaGroove', 0.5, 6, 0.1).name('automat: krzywa kołysania').onChange(reseek);
   moveGui.add(params, 'luz', 0, 1.5, 0.01).name('luz w chodzie').listen();
   moveGui.add(params, 'groove', 0, 2.5, 0.01).name('kołysanie miasta').listen();
-  moveGui.add(params, 'krokiPrzes', -0.2, 0.2, 0.005).name('kroki: przesunięcie [s]').onChange(reseek);
   const gagGui = gui.addFolder('Gagi').close();
   gagGui.add(params, 'hydrantGlowa', 0, 2.8, 0.05).name('hydrant: obrót głowy').onChange(reseek);
   gagGui.add(neon, 'lightAt', ARRANGE.neon.zapal - 1, ARRANGE.neon.zapal + 6, 0.01).name('neon: zapalenie [s]').onChange(reseek);
@@ -505,7 +483,7 @@ export function createClip(ctx) {
       const walking = st >= T_LOGIC ? 1 : 0;
       let hx = steps * STEP;
       // zakończenie: zatrzymanie, skręt do drzwi, wejście w głąb i zniknięcie w progu
-      const hm = isActive('drzwi') ? door.heroMotion(st) : null;
+      const hm = door.heroMotion(st);
       if (hm) hx = hm.x;
       hero.group.position.set(hx, 0, hm ? hm.z : 0.1);
       hero.group.rotation.y = hm ? hm.rotY : 0;
@@ -513,18 +491,16 @@ export function createClip(ctx) {
       door.clip.constant = hm && hm.inside ? 0.6 : 100;
       const throwP = (st - T_THROW) / THROW_LEN;
       const react = { look: kf(st, LOOK), nod: 0, turn: 0, lean: 0, thumb: 0 };
-      if (isActive('hydrant')) {
-        react.turn -= params.hydrantGlowa * kf(st, BURST_TURN);
-        react.look += kf(st, BURST_LOOK);
-      }
-      for (const [key, g] of Object.entries(gagObj)) {
-        if (!g.hero || !isActive(key)) continue;
+      react.turn -= params.hydrantGlowa * kf(st, BURST_TURN);
+      react.look += kf(st, BURST_LOOK);
+      for (const g of gags) {
+        if (!g.hero) continue;
         const r = g.hero(st);
         for (const k in r) react[k] += r[k];
       }
       const pose = {
         walk: walking,
-        phase: Math.PI * heroSteps(st - params.krokiPrzes),
+        phase: Math.PI * heroSteps(st),
         stride: STEP,
         nod: 0.18 * b.pulse * G * walking + react.nod,
         turn: react.turn,
@@ -551,8 +527,8 @@ export function createClip(ctx) {
       if (Math.abs(dance.lampX - hx) < Math.abs(best.x - hx)) dance.bulbWorld(light);
       else light.set(best.x, 2.98 + best.l.g.position.y, 0.23);
       // nad przepaścią cień nie ma na czym leżeć (chyba że na desce mostu)
-      const overVoid = isActive('przepasc') && chasm.isOpen(st, hx) && !(isActive('most') && bridge.covers(st, hx)) ? 0 : 1;
-      const attached = (isActive('cien') ? dance.attached(st) : 1) * overVoid;
+      const overVoid = chasm.isOpen(st, hx) && !bridge.covers(st, hx) ? 0 : 1;
+      const attached = dance.attached(st) * overVoid;
       const near = Math.max(0, 1 - Math.abs(light.x - hx) / 3.2);
       const inDoor = hm ? (hm.gone ? 0 : hm.inside ? 0.4 : 1) : 1;
       // komiks = dzień: latarnie nie rzucają cienia bohatera (kółko pod nogami zostaje; tańczący cień z L3 to osobny gag)
@@ -592,18 +568,14 @@ export function createClip(ctx) {
         const f = ballFlight(st - K.release, ballOpts);
         const bx = ballX0 + f.x;
         // gdy chodnik pod kulką odpadnie – leci w dół razem z nim
-        ball.position.set(bx, f.y - (isActive('przepasc') ? chasm.dropAt(st, bx) : 0), 0.3);
+        ball.position.set(bx, f.y - chasm.dropAt(st, bx), 0.3);
         ball.visible = ball.position.y > -60;
         ball.rotation.set(0, 0, f.roll);
       }
 
       // --- świat i gagi (miasto najpierw: gagi przypięte do budynków czytają ich bieżące kołysanie)
       city.update(st, b, G, hx + 2.2);
-      for (const [key, g] of Object.entries(gagObj)) {
-        if (isActive(key)) g.update(st, b, G);
-        else if (g.idle) g.idle();
-        else g.groups.forEach((o) => (o.visible = false));
-      }
+      for (const g of gags) g.update(st, b, G);
       dims.update(st, G);
       city.flushWindows(); // stan okien z migania / dyskoteki → kolor framug (rysunek techniczny)
 

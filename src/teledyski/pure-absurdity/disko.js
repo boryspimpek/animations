@@ -35,7 +35,7 @@ export function createWindowDisco(THREE, kit, { buildings, t0, t1 = Infinity, ko
   const off = new THREE.Color();
   const c = new THREE.Color();
   const WHITE = new THREE.Color(1, 1, 1);
-  const bp0 = Math.round(beatPos(t0)); // start na najbliższym beacie – zmiany wzorów wypadają na uderzenia
+  const bp0 = beatPos(t0); // zmiany wzorów co `dlugosc` beatów od startu
   const FLOOR = 1.1;
 
   return {
@@ -44,10 +44,6 @@ export function createWindowDisco(THREE, kit, { buildings, t0, t1 = Infinity, ko
     params,
     setPalette,
     window: [t0 - 1, Math.min(t1, t0 + 14)],
-    idle() {
-      sets.forEach((s) => (s.im.visible = false));
-      release();
-    },
     update(st) {
       const bp = beatPos(st);
       const on = bp >= bp0 && st < t1;

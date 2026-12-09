@@ -3,16 +3,15 @@
 // L2 "Two": zapala się z migotaniem. "five": tabliczka szarpie się, jakby chciała się obrócić.
 // 35 s, po L6 (samolocik przecina prawą nitkę): tabliczka opada na lewym zawiasie i kołysze się.
 // L7, ok. 0,85 s później: wraca do poziomu, obraca się i pokazuje "5"; neon odtąd mruga nierówno.
-import { wordTime } from '../muzyka.js';
 import { makeNeonTexture } from '../styl.js';
 
-const T_TWO = wordTime(2, 'Two').start;
-const T_FIVE = wordTime(2, 'five').start;
-const T_RIGHT = wordTime(2, 'right').end;
+const T_TWO = 19.192; // „Two” (L2)
+const T_FIVE = 20.49; // „five”
+const T_RIGHT = 22.418; // koniec „right”
 // samolocik przecina nitkę dopiero po napisach na sznurku (L6), żeby oba gagi nie walczyły o uwagę;
-// obrót na "5" zachowuje dawny odstęp od przecięcia ("thread" → "Half"), żeby tabliczka zdążyła opaść i się pokołysać
+// obrót na "5" ok. 0,85 s po przecięciu, żeby tabliczka zdążyła opaść i się pokołysać
 export const T_THREAD = 37.0;
-export const T_HALF = T_THREAD + (wordTime(7, 'Half').start - wordTime(6, 'thread').start);
+export const T_HALF = 37.845;
 
 export const NEON = {
   label: 'Neon „2 + 2 = 4”',
@@ -77,7 +76,7 @@ export function createNeon(THREE, kit, { host, lightAt = T_TWO - 0.05 }) {
     g.add(kit.reg(new THREE.Mesh(tileGeo, null), 'sign'));
     const m = new THREE.Mesh(letterGeo, null);
     m.position.z = 0.056;
-    g.add(kit.reg(m, 'neon', { edges: false, cast: false, map: makeNeonTexture(THREE, c) }));
+    g.add(kit.reg(m, 'neon', { edges: false, map: makeNeonTexture(THREE, c) }));
     tubes.push(m);
     roof.add(g);
     return g;
@@ -103,7 +102,7 @@ export function createNeon(THREE, kit, { host, lightAt = T_TWO - 0.05 }) {
     const m = new THREE.Mesh(digitGeo, null);
     m.position.set(0, -TH / 2, s * 0.04);
     if (s < 0) m.rotation.y = Math.PI;
-    flipper.add(kit.reg(m, 'neon', { edges: false, cast: false, map: tex }));
+    flipper.add(kit.reg(m, 'neon', { edges: false, map: tex }));
     digits.push(m);
   }
   // nitki zawieszone u góry (skalowanie y skraca je od dołu – kikut po przecięciu)
@@ -111,7 +110,7 @@ export function createNeon(THREE, kit, { host, lightAt = T_TWO - 0.05 }) {
   const threads = [0, TW].map((tx) => {
     const m = new THREE.Mesh(threadGeo, null);
     m.position.set(2.0 + tx, TOP, 0.15);
-    roof.add(kit.reg(m, 'ink', { edges: false, cast: false }));
+    roof.add(kit.reg(m, 'ink', { edges: false }));
     return m;
   });
 

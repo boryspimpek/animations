@@ -4,7 +4,7 @@
 // i przybijają się jak pieczątki co ¼ beatu, podtytuł wystukuje maszyna do pisania. Napis chwilę kiwa się w rytm,
 // a potem litery w przypadkowej kolejności odpadają i lecą w dół, linie się zwijają.
 // Stan liczony z czasu – przewijanie działa.
-import { BEATS, beat, beatPos } from '../muzyka.js';
+import { beat, beatPos, beatTime } from '../muzyka.js';
 
 export const TITLE = { label: 'Napis tytułowy na wstępie', window: [0, 7] };
 
@@ -13,7 +13,6 @@ const smooth = (x) => {
   const u = clamp01(x);
   return u * u * (3 - 2 * u);
 };
-const nearestBeat = (t) => BEATS.reduce((a, b, i) => (Math.abs(b - t) < Math.abs(BEATS[a] - t) ? i : a), 0);
 const hash = (n) => {
   const x = Math.sin(n * 91.7 + 13.1) * 43758.5453;
   return x - Math.floor(x);
@@ -25,11 +24,11 @@ const OUTLINE = '#0d0b1a';
 
 /**
  * view – kamera teledysku (view.cam, view.aspect); tekst / pod – napis i podtytuł;
- * od / do – kiedy wchodzi i kiedy zaczyna się rozpadać [s] (dociągane do beatu);
+ * od / do – kiedy wchodzi i kiedy zaczyna się rozpadać [s];
  * y – wysokość środka napisu (−1 dół ekranu … 1 góra), szer – szerokość napisu jako część ekranu;
  * kolory – { tekst, akcent, pod } (akcent = drugie słowo); focus – punkt dla kamery warsztatu
  */
-export function createTitle(THREE, { view, tekst = 'PURE ABSURD', pod = 'MUSIC VIDEO', od = 0.9, do: koniec = 4.6, y = 0.5, szer = 0.66, kolory = {}, focus }) {
+export function createTitle(THREE, { view, tekst = 'PURE ABSURD', pod = 'MUSIC VIDEO', od = 0.9231, do: koniec = 4.6045, y = 0.5, szer = 0.66, kolory = {}, focus }) {
   const col = { tekst: '#fff6e0', akcent: '#ff4f6d', pod: '#fff6e0', ...kolory };
   const params = { y, szer, krycie: 0.92 };
   const disposables = [];
@@ -146,8 +145,8 @@ export function createTitle(THREE, { view, tekst = 'PURE ABSURD', pod = 'MUSIC V
   }
 
   // ---------------------------------------------------------------- oś czasu (w beatach)
-  const B_IN = nearestBeat(od);
-  const B_OUT = nearestBeat(koniec);
+  const B_IN = beatPos(od);
+  const B_OUT = beatPos(koniec);
   const mainN = letters.filter((L) => L.main).length;
   const SUB_START = B_IN + 1 + mainN * 0.25 + 0.25; // po ostatniej literze napisu
   letters.forEach((L, i) => {
@@ -160,13 +159,7 @@ export function createTitle(THREE, { view, tekst = 'PURE ABSURD', pod = 'MUSIC V
   });
   [...letters].sort((a, b) => a.order - b.order).forEach((L, j) => (L.fall = B_OUT + j * 0.1));
   const B_LINES_OUT = B_OUT + 0.5;
-  const tAt = (bp) => {
-    const i = Math.floor(bp);
-    const f = bp - i;
-    const a = BEATS[Math.min(i, BEATS.length - 1)];
-    const b = BEATS[Math.min(i + 1, BEATS.length - 1)];
-    return a + (b - a) * f;
-  };
+  const tAt = beatTime;
   letters.forEach((L) => {
     L.tLand = tAt(L.land);
     L.tFall = tAt(L.fall);
@@ -179,9 +172,6 @@ export function createTitle(THREE, { view, tekst = 'PURE ABSURD', pod = 'MUSIC V
     focus,
     params,
     window: win,
-    idle() {
-      overlay.visible = false;
-    },
     update(st) {
       const cam = view.cam;
       const bp = beatPos(st);

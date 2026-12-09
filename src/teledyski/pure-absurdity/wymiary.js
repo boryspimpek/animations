@@ -22,12 +22,12 @@ export function createDimensions(THREE, kit, { buildings, ids = [] }) {
   const items = []; // { dim, dir }
 
   const front = buildings.filter((b) => !b.far && b.g.position.x >= -1);
-  const ink = (m) => kit.reg(m, 'ink', { edges: false, cast: false });
+  const ink = (m) => kit.reg(m, 'ink', { edges: false });
   const text = (str, h = 0.2) => {
     const w = h * (str.length * 0.62 + 0.6);
     const m = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), null);
     const tex = makeTextTexture(THREE, str, { w: Math.round(64 * (w / h)), h: 64, size: 0.8 });
-    return kit.reg(m, 'label', { edges: false, cast: false, map: tex });
+    return kit.reg(m, 'label', { edges: false, map: tex });
   };
   const seg = (parent, x0, y0, x1, y1, z) => {
     const m = ink(new THREE.Mesh(line, null));

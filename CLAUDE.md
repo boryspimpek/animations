@@ -10,7 +10,8 @@ Projekt, w którym Claude tworzy animacje three.js dla użytkownika. Rozmowa po 
   beaty z `scripts/beaty.py --utwor <utwor>`; plus pliki zapisywane z paneli, np. kamera.json, style.json, kolory.json).
 - `src/animations/NN-<utwor>-<co>.js` – teledyski (karty na stronie startowej i przełącznik w górnym pasku); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That.
 - `src/core/`, `scripts/` – wspólne dla wszystkich teledysków (scena, nagrywanie, snap, render, beaty).
-  `src/core/piosenka.js` – `createSong(timings, { url, wokal })`: beaty, słowa, linijki, `vocal(t)`, odtwarzacz;
+  `src/core/piosenka.js` – `createSong(timings, { url, wokal })`: beaty (przedłużone do końca utworu), `beatPos`/`beatTime`,
+  `nearestBeat`/`beatIndex` (jedyne dociąganie – przy wstawianiu znaczników w panelach), słowa, linijki, `vocal(t)`, odtwarzacz;
   każdy teledysk ma swój `muzyka.js`, który tylko wywołuje createSong i eksportuje wynik.
   `scripts/obwiednia.py --utwor <utwor>` – głośność wokalu (ścieżka vocals z piosenki/) → `dane/wokal.json` (60/s).
 
@@ -73,13 +74,13 @@ użytkownika z Audacity (`piosenki/pure-absurdity/Etykiety.txt`, znacznik co 4 b
 (librosa). Stare wykryte beaty w `beats_detected`. Kick na „day of” ≈ 13,1 s = beat 31. Nie wpisuj tempa na sztywno.
 Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – są w historii gita):
 - `muzyka.js` – `beat(t)` (pulse/sway/steps), `LINES`, `markers()`, `createAudioSync()` (z src/core/piosenka.js).
-- `styl.js` – `createStyleKit`: obiekty rejestrowane z rolą (`kit.reg(mesh, 'building')`), `kit.apply('papier')`
+- `styl.js` – `createStyleKit`: obiekty rejestrowane z rolą (`kit.reg(mesh, 'building')`), `kit.apply('komiks')`
   podmienia materiały/światła/tło. W rysunku technicznym kontury budynków, ulicy i ram okien są szkicowe (odręczne,
   za narożnik, `sketchMat`, ustawienia `STYLES.blueprint.sketch`, folder GUI „Szkic konturów”); dodatkowe linie
   w tym stylu: `kit.regLines(lineSegments, { alt, kind })` (siła z `sketch[kind]`, np. `sketch.okna`). Framugi świecących okien
   rysowane ciemnym tuszem (atrybut `aLit`, kolor roli `windowFrameLit`): stan ustawiają okna.js (`windows.setBlink`)
-  i disko.js (`windows.setOver`), klip.js wywołuje `city.flushWindows()` co klatkę. Wybrany styl: **rysunek techniczny** (`blueprint`). Pozostałe zostają –
-  pomysł na później: przełączać style w trakcie klipu jako kolejny „absurd”.
+  i disko.js (`windows.setOver`), klip.js wywołuje `city.flushWindows()` co klatkę. Style: **rysunek techniczny** (`blueprint`) i **komiks** (`komiks`),
+  przełączane w trakcie klipu (przejścia stylu). Style papier i neon (oraz bloom) usunięte 09.12.
 - Kolory: panel „Kolory – <styl>” w GUI (`kolory.js`, kwadraciki z paletą), zapis → `dane/kolory.json`
   (POST `/__kolory`), styl.js nadpisuje nim palety przy starcie. To plik użytkownika – nie nadpisuj go.
 - `wymiary.js` – oznaczenia rysunku technicznego na budynkach (łańcuch wymiarowy + koty ▼), budynki w `ARRANGE.wymiary`
@@ -91,37 +92,38 @@ Klocki teledysku (warsztaty 12-pure-postac i 13-pure-gagi usunięte 07.12 – s�
 - `gagi/przepasc.js` – dziura: okładziny ścian (rola `chasmWall`, odcień/kreskowanie wg ściany przez tint: 0 prawa, 1 tylna,
   2 lewa; tekstura warstw gruntu ciemniejąca w głąb), kreski w narożnikach, ułamane rury (PCV/miedź), korzenie,
   skamieniała kaczka (rola `fossil`), kable, rura z wodą, miarka głębokości.
-- `kamera.js` – `createView`: jedna kamera perspektywiczna (sterowana przez reżysera, `view.direct`), niebo przypięte do kamery, bloom.
+- `kamera.js` – `createView`: jedna kamera perspektywiczna (sterowana przez reżysera, `view.direct`), niebo przypięte do kamery.
 - `postac.js` – `createHero(THREE, kit)` + `hero.pose({...})`, `kf()` do klatek kluczowych.
   Bohater: Ludzik (bez nosa, cały biały, czapka z daszkiem; wymiary w `V`), chód z `swag` (luzak). Warianty B/C usunięte 07.12.
   Chód: stopy stawiane na chodniku (odwrotna kinematyka w `walkLegs`), lądowanie dokładnie na beat (co 2 beaty, na beatach nieparzystych
-  = mocne uderzenia, `LAND_BEAT = 31` w klip.js; bohater rusza na pierwszym pasującym beacie po „Logic”),
-  stopa stoi przez 1 krok. `pose({ phase, stride })` – stride musi = długość kroku (STEP). Suwak „kroki: przesunięcie”
-  (adres `?kroki=0.05`) przesuwa moment kroku względem beatu.
+  = mocne uderzenia; bohater rusza w `T_WALK` = 12,6715 s w klip.js, beat 30), stopa stoi przez 1 krok.
+  `pose({ phase, stride })` – stride musi = długość kroku (STEP).
 - `miasto.js` – `createCity`: ulica, budynki, latarnie, neon, drogowskaz.
 - `disko.js` – dyskoteka w oknach od "Impossible?" (gag `disko`): nakładka na każde okno (miasto.js, `userData.disco`,
   rola `disco`, kolor z instanceColor), biały błysk na start, potem co 8 beatów wzór: iskry → fala → piętra → błysk.
-  Start dociągany do beatu. Ustawienia: `ARRANGE.disko` (od, do, dlugosc, kolory).
+  Wzory co `dlugosc` beatów od startu `od`. Ustawienia: `ARRANGE.disko` (od, do, dlugosc, kolory).
 - `okna.js` – życie w oknach (gag `okna`): pojedyncze okna zapalają się / gasną na beat (nakładki na okna z
   `bd.g.userData.windows` z miasto.js, stan z numeru beatu), w kilku oknach firanka i zaglądanie (zapala się światło,
   firanka odsuwa się, wygląda ktoś albo kot, mruga, chowa się). Ustawienia: `ARRANGE.okna` (szansa, seria, zagladania
   { t, dx, kto, pietro }).
 - `gagi/arkusz.js` – zakończenie (gag `arkusz`): po złożeniu drzwi wokół kadru rysuje się rama arkusza (margines w kolorze
   `paper`, strefy 1–8 / A–D), tabliczka wjeżdża w róg ramy (`view.sheetP` w kamera.js), NOBODY przekreślone + łapka kota,
-  potem pieczątka z drzwi.js. Start: `ARRANGE.arkusz.od` (beaty od `drzwi.stopBeat`).
+  potem pieczątka z drzwi.js. Start: `ARRANGE.arkusz.od` [s].
 - Bohater: poza `thumb` (kciuk w górę bliższą ręką, nogi idą dalej) – na „neat” w L12 (hero() gagu puzzla).
 - `hydrant.js` – amerykański hydrant przy krawężniku (rola koloru `hydrant`), miejsce w `ARRANGE.hydrant`
   (`b: -1` = budynek na lewo od B1; ujemne numery liczą w lewo od B1). Podskakuje na beat jak latarnie.
-  Gag (`hydrant` w GAGS): kapie → cieknie → pryska na beaty → wybuch (`ARRANGE.hydrant`: kapie/cieknie/pryska/wybuch,
-  wybuch na najbliższym beacie): kopułka w niebo, fontanna, kałuża. Krople = InstancedMesh, każda liczona z czasu
+  Gag `hydrant`: kapie → cieknie → pryska na beaty → wybuch (`ARRANGE.hydrant`: kapie/cieknie/pryska/wybuch
+  w sekundach): kopułka w niebo, fontanna, kałuża. Krople = InstancedMesh, każda liczona z czasu
   (moment wylotu + parabola, lądowanie na chodniku albo na dachu). Kot z intro idący wtedy po dachu się płoszy
   (`strach` w createCat: podskok nastroszony – poza `puff` – i ucieczka biegiem).
 - `klip.js` – `createClip(ctx, { workshop })`: oś czasu bohatera (LOOK, rzut) + miasto + gagi; `heroX(t)` mówi,
   gdzie bohater będzie w danej chwili – gagi ustawiają się względem tego.
-- `gagi/*.js` – jeden gag = moduł `{ label, window: [t0, t1] }` + `createX(THREE, kit, { heroX })` →
-  `{ groups, focus, update(st, b, G), dispose, hero?(st) → { look, nod, turn, lean }, idle?() }`.
-  Czasy z `wordTime(linijka, 'słowo')`. Nowy gag: dodać do `GAGS` w klip.js; do teledysku trafia tylko,
-  jeśli jest w `IN_CLIP` (księżyc z cyrkla czeka – wypełni później „puste” miejsca, widać go przy innej kamerze).
+- `gagi/*.js` – jeden gag = moduł `{ label }` + `createX(THREE, kit, { heroX })` →
+  `{ groups, focus, window, update(st, b, G), dispose, hero?(st) → { look, nod, turn, lean } }`.
+  Momenty gagów w sekundach od początku utworu (w `ARRANGE` albo stałych na górze pliku gagu, komentarz mówi, przy jakim
+  słowie); bez `wordTime` i bez dociągania do beatu (wartość na beacie wpisana wprost). Szczegóły w środku gagu mogą iść
+  w beatach względem momentu (`beatTime(beatPos(t0) + n)`), litery napisów – w rytm śpiewanych słów.
+  Nowy gag: utworzyć w `createClip` i dodać do `gagObj` w klip.js.
 - `gagi/kot.js` – czarny kot w intro: wskakuje na dach B3, idzie w lewo po dachach pierwszego rzędu (B2, B1, dalsze),
   krok = 1 beat, skok z beatu na beat, na ostatnim dachu siada. Ustawienia w `ARRANGE.kot`, suwaki w folderze „Kot na dachach”.
   Role kolorów `cat` / `catEye` / `catRim` (obrys = odwrócona skorupa). Szkielet z pozami: `createCatRig` (też taniec: up, arm, step, dip).
@@ -205,10 +207,10 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   Folder GUI „Sceny pełnoekranowe”: ziarno osobno dla zapalniczki i maszyny (domyślnie 0; adres `?ziarnoZap=…&ziarnoMasz=…`).
   `sceny/zapalniczka.js` (wersy 2–3, ok. 18,6–25,5 s): niemy film cz.-b. (FilmShader `uBW`, przesłona `uIris`, drganie
   `uWeave`, `uKeep` – ręczne podbarwianie: mocne i jasne kolory zostają, np. żółty płomień, czerwone HOT; kolor dobierać
-  głęboki, bo OutputPass robi tone mapping całego obrazu i jasne kolory blakną do bieli), ruch na dwójki (12 kl./s), gość z gumowymi rurkami sterowanymi punktami (`makeHose` z diwa-rurki.js;
+  głęboki, bo OutputPass robi tone mapping całego obrazu i jasne kolory blakną do bieli), gość z gumowymi rurkami sterowanymi punktami (`makeHose` z diwa-rurki.js;
   dłoń sięga dowolnie daleko; dłonie schematyczne – łapka bez palców, „palec” = łapka się wydłuża), napis na dole jak w kinie niemym (słowa w rytm, cenzura). Oś czasu `T` ze słów.
-  Od sięgania akcja idzie po beatach (nie po słowach); dotyk w sekundach w bloku `AKCJA.dotyk` (dociągany do beatu, domyślnie
-  22,96 – użytkownik przesunął go wcześniej, żeby dłużej machał; wcześniej niż ~22,9 gość nie zdąży kiwnąć nad tabliczką),
+  Od sięgania akcja idzie po beatach (nie po słowach); dotyk w sekundach w bloku `AKCJA.dotyk` (na beacie,
+  22,965 – użytkownik przesunął go wcześniej, żeby dłużej machał; wcześniej niż ~22,9 gość nie zdąży kiwnąć nad tabliczką),
   wyskok i lądowanie zaraz po nim, potem ok. 1,6 s machania poparzoną łapką (`T.wave`,
   łapka w górze obok głowy, nie zasłania HOT; dmuchanie było i zostało odrzucone – słabo czytelne); kadr trzymany do „hot” + 0,75 s.
   Po płomieniu gość zapala cygaro (`T.light`, czerwony żar, dym dopiero od zapalenia). Płomień NIE jest w `noInk` (inaczej kontury rzeczy za nim
@@ -230,7 +232,7 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   wstecz, nożyczki i rozdarcie kartki (za szybko, nie wiadomo co się dzieje). Bez dźwigni czcionek (użytkownik: za dużo ruchu,
   i tak wiadomo, że to maszyna); klawisze wciskają się przy każdej literze.
   Wózek i przesuw kartki płynne, w pełnym klatkażu (`smoothCursor`: suma odpowiedzi wykładniczych na skoki kursora,
-  liczona z czasu), reszta na dwójki; kamera idzie za wózkiem w 50%.
+  liczona z czasu); kamera idzie za wózkiem w 50%.
   Światło noir: lampa biurowa z lewej (SpotLight z cieniem, smuga = addytywny stożek w noInk, kurz = Points liczone z czasu;
   cień dźwigni i ramienia lampy wyłączony – padał na tekst; tył klosza zamknięty), hemi słabe. Lampa przygaszona (0,85),
   z prawej CAŁY CZAS bursztyn (`amber`, `amberWash`) – ekran-głowa diwy poza kadrem; uKeep go zostawia. Użytkownik zrezygnował
@@ -276,7 +278,7 @@ pomocniczymi (`CAMS`: sala, stolik, scena…) usunięte 07.12 – są w historii
   `kamera-fixthat`) – plik użytkownika, nie nadpisuj. Backup `dane/kamera-oryginal.json` jak w Pure Absurdity
   (przycisk „przywróć backup”, pusty plik → backup). Wejście świateł z intro (`LIGHTS_ON`) działa zawsze.
 - `ruchy.js` – ruchy 8-beatowe (śpiew, krążenie biodrami i fala ręką – oba przy mikrofonie, jazz hands, charleston, shimmy, wskazuje, pstrykanie, kankan, nie-nie palcem,
-  piruet, wzruszenie ramion, dramat/omdlenie, ukłon, koniec) + stan ekranu do każdego; ruchy poza mikrofonem stoją na x = ±0,3,
+  piruet, wzruszenie ramion, ukłon, koniec) + stan ekranu do każdego; ruchy poza mikrofonem stoją na x = ±0,3,
   każdy zapętla się bez skoku (u 8 → 0). Piruet: `face` przez 2π, diwa liczy prędkość obrotu z zawiniętego kąta.
   `poseAt/screenAt(mode, b)`: mode = klucz ruchu (pętla), 'pokaz' albo choreografia [{ b, ruch }] (ruch od znacznika od początku,
   przenikanie 1 beat, przed pierwszym znacznikiem stoi w miejscu i pozie startowej pierwszego ruchu; `koniec` się nie zapętla).

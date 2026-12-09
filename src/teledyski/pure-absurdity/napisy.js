@@ -77,7 +77,7 @@ export function createWordRow(THREE, kit, words, { height = 1, gap = 0.3, font =
     const m = new THREE.Mesh(geo, null);
     m.position.x = x;
     m.scale.set(it.w, flat ? 1 : H, flat ? H : 1);
-    kit.reg(m, it.role ?? 'typo', { edges: false, cast: false, map: it.tex });
+    kit.reg(m, it.role ?? 'typo', { edges: false, map: it.tex });
     group.add(m);
     it.mesh = m;
     it.x = x; // lewa krawędź słowa
@@ -148,7 +148,7 @@ export function createLetterRow(THREE, kit, words, { height = 1, gap = 0.3, font
         // kwad przesunięty tak, żeby pivot był na dole glifu
         if (flat) m.position.z = bottom * H;
         else m.position.y = -bottom * H;
-        kit.reg(m, role, { edges: false, cast: false, map: tex });
+        kit.reg(m, role, { edges: false, map: tex });
         pivot.add(m);
         return m;
       };
@@ -235,8 +235,8 @@ export function createBarWord(THREE, kit, text, { size = 1, depth = 0.25, spacin
     if (!cache.has(ch)) cache.set(ch, buildGlyph(THREE, ch, size, depth));
     const gl = cache.get(ch);
     const pivot = new THREE.Group();
-    pivot.add(kit.reg(new THREE.Mesh(gl.body, null), body, { cast: false }));
-    pivot.add(kit.reg(new THREE.Mesh(gl.face, null), face, { edges: false, cast: false }));
+    pivot.add(kit.reg(new THREE.Mesh(gl.body, null), body));
+    pivot.add(kit.reg(new THREE.Mesh(gl.face, null), face, { edges: false }));
     pivot.position.x = x + gl.w / 2;
     group.add(pivot);
     letters.push({ ch, pivot, x: pivot.position.x, w: gl.w });

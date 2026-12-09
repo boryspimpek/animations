@@ -9,7 +9,7 @@
 //   L11 RIGHT BETWEEN THE LINES – na tylnej ścianie przepaści, dosłownie między dwiema liniami (linie rysują się na "Readin'…").
 //   L12 puzzel w przekroju gruntu: MISSING PIECE → na "fits" wskakuje na miejsce → FITS SO NEAT ✓.
 //   L13 PURE ABSURDITY – litery z belek na dachach: wstają, tańczą, slam na "heavy", fala na "beat".
-import { LINES, BEATS, wordTime } from '../muzyka.js';
+import { LINES, wordTime, beatPos, beatTime } from '../muzyka.js';
 import { GROUND } from '../miasto.js';
 import { FONTS, clamp01, smooth, easeOutBack, lyric, hash01, wordTexture, createWordRow, createLetterRow, createBarWord } from '../napisy.js';
 import { PAGE, drawManualPage, drawStamp } from '../strona-instrukcji.js';
@@ -71,8 +71,8 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     g.position.set(C.x + word.width / 2, 0, C.z);
     // pivot na tylnej dolnej krawędzi – litera przewraca się do tyłu i leży licem do góry
     word.letters.forEach((L) => L.pivot.children.forEach((o) => (o.position.z = depth / 2)));
-    const tRise = wordTime(0, 'Logic').start;
-    const tFall = wordTime(0, 'day').start;
+    const tRise = 12.2; // „Logic” (L0)
+    const tFall = 13.16; // „day” (L0: „took a day off”)
     const FALL = 0.36;
     out.napisLogic = {
       groups: [g],
@@ -142,7 +142,7 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
         L.shadowHolder.add(L.shadow);
         R.group.add(L.shadowHolder);
         const sp = new THREE.Mesh(splatGeo, null);
-        kit.reg(sp, /day/i.test(w.word) ? 'typoAccent' : 'typo', { edges: false, cast: false, map: splatTex });
+        kit.reg(sp, /day/i.test(w.word) ? 'typoAccent' : 'typo', { edges: false, map: splatTex });
         sp.position.set(L.x, 0.001, -R.capH / 2);
         sp.rotation.y = h(0.5) * 6.28;
         R.group.add(sp);
@@ -205,7 +205,7 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     const armGeo = geo(new THREE.BoxGeometry(0.06, 0.06, 0.55).translate(0, 0, -0.275));
     const arms = hooks.map(() => {
       const a = new THREE.Mesh(armGeo, null);
-      g.add(kit.reg(a, 'metal', { cast: false }));
+      g.add(kit.reg(a, 'metal'));
       return a;
     });
     // sznurek: krótkie odcinki ustawiane co klatkę
@@ -214,7 +214,7 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     const segs = [];
     for (let i = 0; i < NSEG; i++) {
       const s = new THREE.Mesh(segGeo, null);
-      g.add(kit.reg(s, 'ink', { edges: false, cast: false }));
+      g.add(kit.reg(s, 'ink', { edges: false }));
       segs.push(s);
     }
     // kartki: słowa linijki 6, "by" + "a" na jednej kartce
@@ -235,14 +235,14 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       const pivot = new THREE.Group();
       const card = new THREE.Mesh(geo(new THREE.PlaneGeometry(cw, CH)), null);
       card.position.y = -CH / 2 - 0.02;
-      pivot.add(kit.reg(card, 'paper', { cast: false }));
+      pivot.add(kit.reg(card, 'paper'));
       const txt = new THREE.Mesh(geo(new THREE.PlaneGeometry(aspect * TH * 0.85, TH)), null);
       txt.position.set(0, card.position.y, 0.01);
-      pivot.add(kit.reg(txt, c.role ?? 'typoInk', { edges: false, cast: false, map: tex }));
+      pivot.add(kit.reg(txt, c.role ?? 'typoInk', { edges: false, map: tex }));
       for (const sx of [-0.3, 0.3]) {
         const peg = new THREE.Mesh(pegGeo, null);
         peg.position.set(sx * cw, -0.02, 0.02);
-        pivot.add(kit.reg(peg, 'metal', { edges: false, cast: false }));
+        pivot.add(kit.reg(peg, 'metal', { edges: false }));
       }
       g.add(pivot);
       return { ...c, pivot, cw };
@@ -308,11 +308,11 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     const wThe = ws[ws.findIndex((w) => w === wOff) + 1];
     const wWrong = wordTime(8, 'wrong');
     const wPage = wordTime(8, 'page');
-    const T_IN = wR.start - 0.35;
-    const T_FULL = wR.start - 0.02;
-    const T_FLIP = wWrong.start - 0.12;
+    const T_IN = 40.031; // strona wylatuje z rąk (tuż przed „readin’”)
+    const T_FULL = 40.361; // strona przed kamerą
+    const T_FLIP = 41.06; // przewraca się (tuż przed „wrong”)
     const FLIP = 0.3;
-    const T_OUT = wPage.end + 0.08;
+    const T_OUT = 42.2; // wraca do rąk (po „page”)
     const OUT = 0.35;
     const PW = 0.76; // strona: wysokość 1, szerokość PW
     const page = new THREE.Group(); // pozycja: od dłoni do kamery
@@ -328,14 +328,14 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     outline.lineTo(-PW / 2, 0.5);
     outline.closePath();
     const sheet = new THREE.Mesh(geo(new THREE.ShapeGeometry(outline)), null);
-    flip.add(kit.reg(sheet, 'paper', { cast: false }));
+    flip.add(kit.reg(sheet, 'paper'));
     const flapGeo = geo(new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(PW / 2 - CR, 0.5, 0), new THREE.Vector3(PW / 2 - CR, 0.5 - CR, 0), new THREE.Vector3(PW / 2, 0.5 - CR, 0),
     ]));
     flapGeo.computeVertexNormals();
     const flap = new THREE.Mesh(flapGeo, null);
     flap.position.z = 0.007;
-    flip.add(kit.reg(flap, 'paper', { cast: false }));
+    flip.add(kit.reg(flap, 'paper'));
     // cień pod kartką (nie obraca się z nią – przy przewracaniu zwęża się)
     const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false, fog: false });
     const shadow = new THREE.Mesh(sheet.geometry, shadowMat);
@@ -351,7 +351,7 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       sides.push(s);
       // rysunek strony: ramka, siatka, nagłówek, rysunki, stopka (kolor tuszu)
       const art = new THREE.Mesh(geo(new THREE.PlaneGeometry(PW, 1)), null);
-      s.add(kit.reg(art, 'typoInk', { edges: false, cast: false, map: drawManualPage(THREE, { PW, back }) }));
+      s.add(kit.reg(art, 'typoInk', { edges: false, map: drawManualPage(THREE, { PW, back }) }));
       // pieczątka: przód NOT INCL. na pudełku LOGIC (na "off"), odwrót NOT YOUR MANUAL (na "page")
       const S = back ? PAGE.stampBack : PAGE.stampFront;
       const st = drawStamp(THREE, back ? 'NOT YOUR MANUAL' : 'NOT INCL.');
@@ -359,7 +359,7 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       stamp.position.set(S.x, S.y, 0.002);
       stamp.rotation.z = S.rot;
       stamp.renderOrder = 2;
-      s.add(kit.reg(stamp, 'typoCoral', { edges: false, cast: false, map: st.tex }));
+      s.add(kit.reg(stamp, 'typoCoral', { edges: false, map: st.tex }));
       stamps.push({ mesh: stamp, t: back ? wPage.start : wOff.start });
       const big = (list, y) => {
         const r = createWordRow(THREE, kit, list.map(([w, role]) => ({ text: lyric(w.word), role })), { height: PAGE.rowHeight, gap: 0.3, maxWidth: PW - 0.24 });
@@ -393,9 +393,6 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       groups: [],
       window: [T_IN - 1.5, T_OUT + OUT + 1],
       focus: new THREE.Vector3(heroX(wR.start) + 0.3, 1.3, 0.3),
-      idle() {
-        page.visible = dim.visible = false;
-      },
       update(st, b) {
         const vis = st >= T_IN && st < T_OUT + OUT;
         page.visible = dim.visible = vis;
@@ -463,9 +460,9 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     // 2) na "steals (the stage)" litery odrywają się od płyt i wyskakują pionowo jak wycinanki z książeczki pop-up
     //    (cień = grubość tektury) – kradną scenę… a scena (płyty) właśnie zapada się w przepaść;
     // 3) lecą z płytami w dół, wymachując się w panice.
-    const tFunny = wordTime(9, 'Funny').start;
-    const i0 = BEATS.findIndex((t) => t >= tFunny - 0.1);
-    const tPop = wordTime(9, 'steals').start - 0.04;
+    const T_CHAOS = 42.3209; // pierwsza litera (beat na „Funny”, L9); kolejne co beat
+    const bp0 = beatPos(T_CHAOS);
+    const tPop = 44.063; // wyskakują (tuż przed „steals”)
     const letters = slabs.map((slab, i) => {
       const R = createLetterRow(THREE, kit, [{ text: 'CHAOS'[i], role: 'typoCoral' }], { height: 1.75, condense: 0.72, flat: true });
       const L = R.letters[0];
@@ -478,26 +475,24 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       R.group.position.z = R.capH / 2; // pivot (dół glifu) tak, żeby środek litery wypadł w środku płyty
       holder.add(R.group);
       const sp = new THREE.Mesh(splatGeo, null);
-      kit.reg(sp, 'typoCoral', { edges: false, cast: false, map: splatTex });
+      kit.reg(sp, 'typoCoral', { edges: false, map: splatTex });
       sp.position.y = -0.002;
       sp.rotation.y = h(3) * 6.28;
       holder.add(sp);
       slab.add(holder);
       return {
         holder, L, sp, capH: R.capH, i,
-        t: BEATS[i0 + i],
+        t: beatTime(bp0 + i),
         rz: (h(4) - 0.5) * 0.7, // krzywo przybita
         sc: 0.85 + h(5) * 0.35, // różnej wielkości
         pop: tPop + i * 0.035,
         ph: h(6) * 6.28,
       };
     });
-    const hide = () => letters.forEach((C) => (C.holder.visible = false));
     out.napisChaos = {
       groups: [],
       window: [letters[0].t - 1, chasmT0 + 2.5],
       focus: new THREE.Vector3(slabs.length ? (slabs[0].position.x + slabs.at(-1).position.x) / 2 : gap.x0, 0, 0),
-      idle: hide,
       update(st, b) {
         for (const C of letters) {
           const a = st - C.t;
@@ -551,18 +546,18 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     const lines = [Y1, Y2].map((y) => {
       const ln = new THREE.Mesh(lineGeo, null);
       ln.position.set(x0 + 0.35, y, 0);
-      g.add(kit.reg(ln, 'ink', { edges: false, cast: false }));
+      g.add(kit.reg(ln, 'ink', { edges: false }));
       const ticks = [0, 1].map((e) => {
         const tk = new THREE.Mesh(tickGeo, null);
         tk.position.set(x0 + 0.35 + e * len, y, 0);
-        g.add(kit.reg(tk, 'ink', { edges: false, cast: false }));
+        g.add(kit.reg(tk, 'ink', { edges: false }));
         return tk;
       });
       return { ln, ticks };
     });
     // Litery (wysokie, wąskie, z cieniem) wyskakują od dolnej linii jedna po drugiej. Na "lines" obie linie
     // zaciskają się na napisie i go zgniatają – dosłownie „między liniami” – potem ściskają go jeszcze na każdy beat.
-    const tLines = LINES[11].start - 0.4; // linie rysują się na "Readin' all the nonsense"
+    const tLines = 48.24; // linie rysują się tuż przed "Readin' all the nonsense" (L11)
     const big = words(11, 4, 8);
     const LH = 0.025; // pół grubości linii
     const rowB = createLetterRow(THREE, kit, big.map((w) => ({ text: lyric(w.word), role: /lines/i.test(w.word) ? 'typoAccent' : 'typo' })), {
@@ -647,21 +642,21 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
     const hole = new THREE.Mesh(geo(new THREE.ShapeGeometry(shape, 12)), null);
     hole.position.z = 0.015;
     hole.scale.setScalar(1.06);
-    g.add(kit.reg(hole, 'sign', { cast: false }));
+    g.add(kit.reg(hole, 'sign'));
     const piece = new THREE.Group();
     const body = new THREE.Mesh(geo(new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: false, curveSegments: 12 })), null);
-    piece.add(kit.reg(body, 'gold', { cast: false }));
+    piece.add(kit.reg(body, 'gold'));
     const qTex = wordTexture(THREE, '?', { font: FONTS.szablon, px: 160 });
     const q = new THREE.Mesh(geo(new THREE.PlaneGeometry(0.3 * qTex.aspect, 0.4)), null);
     q.position.z = 0.15;
-    piece.add(kit.reg(q, 'typoCoral', { edges: false, cast: false, map: qTex.tex }));
+    piece.add(kit.reg(q, 'typoCoral', { edges: false, map: qTex.tex }));
     g.add(piece);
     // podpis z odnośnikiem
     const lab = (text, role) => {
       const { tex, aspect } = wordTexture(THREE, text, { font: FONTS.mono, weight: 'bold' });
       const m = new THREE.Mesh(geo(new THREE.PlaneGeometry(0.34 * aspect, 0.34).translate((0.34 * aspect) / 2, 0, 0)), null);
       m.position.set(1.05, 0.3, 0.02);
-      g.add(kit.reg(m, role, { edges: false, cast: false, map: tex }));
+      g.add(kit.reg(m, role, { edges: false, map: tex }));
       return m;
     };
     const labMissing = lab('MISSING PIECE (?)', 'typo');
@@ -671,11 +666,11 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       const d = new THREE.Mesh(dashGeo, null);
       d.position.set(0.45 + i * 0.2, 0.12 + i * 0.07, 0.02);
       d.rotation.z = 0.34;
-      g.add(kit.reg(d, 'ink', { edges: false, cast: false }));
+      g.add(kit.reg(d, 'ink', { edges: false }));
     }
-    const tA = wordTime(12, 'Nothing').start;
-    const tFit = wordTime(12, 'fits').start;
-    const tNeat = wordTime(12, 'neat').start;
+    const tA = 51.89; // „Nothing” (L12)
+    const tFit = 53.75; // „fits”
+    const tNeat = 54.425; // „neat”
     const START = new THREE.Vector3(-1.9, -2.6, 0.6);
     const HOVER = new THREE.Vector3(-1.0, 0.75, 0.45);
     const HOME = new THREE.Vector3(0, 0, -0.1);
@@ -785,27 +780,24 @@ export function createTypography(THREE, kit, { A, city, gap, chasmT0, heroX, vie
       }
       flush();
       }
-      // czasy wstawania: litery rozłożone na śpiewane słowo
-      const w = wordTime(LINES.length - 1, spec.slowo);
-      const dur = Math.max(0.28, w.end - w.start);
-      word.letters.forEach((L, i) => letters.push({ ...L, tUp: w.start + (i / word.letters.length) * dur }));
+      // czasy wstawania: litery rozłożone od spec.od do spec.do [s]
+      const dur = Math.max(0.28, spec.do - spec.od);
+      word.letters.forEach((L, i) => letters.push({ ...L, tUp: spec.od + (i / word.letters.length) * dur }));
     }
     used.forEach((bd) => city.clearRoof(bd.g));
     letters.forEach((L, i) => (L.k = i));
-    const T_DANCE = wordTime(13, 'dancin’').start;
-    const T_HEAVY = wordTime(13, 'heavy').start;
-    const T_BEAT = wordTime(13, 'beat').start;
+    const T_DANCE = 56.74; // „dancin’” (L13)
+    const T_HEAVY = 57.741; // „heavy”
+    const T_BEAT = 58.16; // „beat”
     const focus = new THREE.Vector3();
     {
       const xs = [...used].map((bd) => bd.g.position.x);
       focus.set((Math.min(...xs) + Math.max(...xs)) / 2, Math.max(...[...used].map((bd) => bd.h)) + 0.6, -2);
     }
-    const hide = () => letters.forEach((L) => (L.pivot.visible = false));
     out.napisDachy = {
       groups: [],
       window: [letters[0].tUp - 1, T_BEAT + 2.5],
       focus,
-      idle: hide,
       update(st, b, G) {
         for (const L of letters) {
           const ru = (st - L.tUp) / 0.24;

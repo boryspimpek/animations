@@ -5,7 +5,7 @@
 // Plik: dane/choreografia.json (POST /__fixthat-choreo, plugin w vite.config.js), kopia w localStorage.
 // Pusty plik → PROPOZYCJA poniżej (przycisk „propozycja” ją przywraca, da się cofnąć).
 import saved from './dane/choreografia.json';
-import { BEATS as BEATS_RAW, SONG, beatPos } from './muzyka.js';
+import { BEATS, beatPos, nearestBeat, beatIndex } from './muzyka.js';
 import { MOVES } from './ruchy.js';
 import { AUTOR } from '../../core/tryb.js';
 
@@ -24,7 +24,6 @@ export const PROPOZYCJA = [
   { t: 34.8, ruch: 'wzrusza' }, // L7 „you don't know what you want”
   { t: 38.5, ruch: 'jazz' }, // refren 1: CHANGE THIS / FIX THAT – jazz hands (jak w scenariuszu)
   { t: 41.2, ruch: 'wskazuje' }, // L9 – wskazuje ofiary na widowni
-  { t: 44.4, ruch: 'dramat' }, // WHAT THE F… – omdlenie, akurat do L11
   { t: 47.6, ruch: 'kankan' }, // L11
   { t: 50.9, ruch: 'shimmy' }, // WHAT THE F…
   { t: 52.5, ruch: 'charleston' }, // przerwa: charleston jako solo
@@ -35,7 +34,6 @@ export const PROPOZYCJA = [
   { t: 80, ruch: 'palec' }, // L20 „useless runs!”
   { t: 83.7, ruch: 'jazz' }, // refren 2
   { t: 86.5, ruch: 'charleston' }, // L22
-  { t: 89.6, ruch: 'dramat' }, // WHAT THE F…
   { t: 92.9, ruch: 'kankan' }, // L24
   { t: 96.1, ruch: 'shimmy' }, // WHAT THE F…
   { t: 97.7, ruch: 'pstryk' }, // przerwa – cisza przed burzą, rozgląda się
@@ -47,14 +45,6 @@ export const PROPOZYCJA = [
   { t: 120.5, ruch: 'koniec' }, // ta-da i wyłączenie ekranu po ostatnim słowie
 ];
 
-// beaty z timings.json kończą się przed końcem utworu – przedłużone średnim odstępem (dociąganie i ◀ ▶ do samego końca)
-const BEATS = [...BEATS_RAW];
-{
-  const period = (BEATS[BEATS.length - 1] - BEATS[0]) / (BEATS.length - 1);
-  while (BEATS[BEATS.length - 1] + period <= SONG) BEATS.push(r3(BEATS[BEATS.length - 1] + period));
-}
-const nearestBeat = (t) => BEATS.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
-const beatIndex = (t) => BEATS.indexOf(nearestBeat(t));
 const proposal = () => PROPOZYCJA.map((m) => ({ t: m.t === 0 ? 0 : r3(nearestBeat(m.t)), ruch: m.ruch }));
 const valid = (l) => (Array.isArray(l) ? l.filter((m) => m && MOVES[m.ruch] && Number.isFinite(m.t)) : []);
 

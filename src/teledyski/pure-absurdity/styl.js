@@ -20,7 +20,7 @@ const HERO = {
 export const STYLES = {
   blueprint: {
     label: 'Rysunek techniczny',
-    bg: 0x0b1a33, kind: 'basic', tone: 'none', glow: 1,
+    bg: 0x0b1a33, kind: 'basic', glow: 1,
     edges: { color: 0xcfe3ff, opacity: 0.85 }, grid: true, hatch: true, stars: false, outline: 0x0b1a33,
     // odręczne kontury budynków (szkic architekta): linie za narożnik, przesunięte, przekrzywione, drżące.
     // Wartości w metrach w świecie; drżenie = losowanie od nowa `fps` razy na sekundę (liczone z czasu).
@@ -28,7 +28,7 @@ export const STYLES = {
       // ramy okien (miasto.js): sila – mnożnik przesunięcia i przekrzywienia, narozniki – mnożnik wystawania za narożnik
       okna: { sila: 0.35, narozniki: 0.15 } },
     poolOpacity: 0.22, blobOpacity: 0.55,
-    lights: null, bloom: null, fog: null,
+    lights: null,
     pal: {
       ...HERO,
       hero: 0xcfe3ff, typo: 0xcfe3ff, typoShadow: 0x050d1c, windowFrameLit: 0x0b1a33, heroDark: 0x0b1a33, heroCap: 0xffd166, heroCapLine: 0xcfe3ff, paper: 0x10264a, ink: 0xcfe3ff,
@@ -39,45 +39,9 @@ export const STYLES = {
       blob: 0x050d1c, neon: 0xff5c8a, find: 0x14305c, gold: 0xffd166, accent: 0xff4f6d,
     },
   },
-  papier: {
-    label: 'Papierowa makieta',
-    bg: 0x1d2140, kind: 'lambert', tone: 'aces', exposure: 1.1, glow: 1.6,
-    edges: { color: 0x2a2236, opacity: 0.22 }, grid: false, stars: true,
-    poolOpacity: 0.18, blobOpacity: 0,
-    lights: { hemi: [0x8fa3ff, 0x40304a, 1.1], moon: [0xc8d4ff, 1.6], lamp: [0xffc36b, 18, 7], shadows: true },
-    bloom: { strength: 0.35, radius: 0.5, threshold: 0.85 }, fog: null,
-    pal: {
-      ...HERO,
-      default: 0xd9cfc0,
-      building: [0xe6d6c1, 0xc7b195, 0xa9bccf, 0xd8a48f, 0xbac7a6, 0xe3c28d],
-      far: [0x7d86ad, 0x6d7699, 0x8a8fb3],
-      slab: 0xd8cfbf, curb: 0xbdb3a3, road: 0x55596e, soil: 0x9a7756, window: 0x4a4f6e,
-      windowLit: 0xffd98a, bulb: 0xfff0c0, moon: 0xfff2c8, crater: 0xe6d49a, metal: 0x4b4f63, sign: 0xf1e6d2,
-      cat: 0x24202c, catRim: 0x24202c, hydrant: 0xc8323c,
-      pool: 0xffc36b, blob: 0x000000, neon: 0xffd166, find: 0xe8dcc6, gold: 0xffc94d, accent: 0xff4f6d,
-    },
-  },
-  neon: {
-    label: 'Neonowa noc',
-    bg: 0x05060d, kind: 'standard', tone: 'aces', exposure: 1.0, glow: 2.2,
-    edges: null, grid: false, stars: true,
-    poolOpacity: 0.1, blobOpacity: 0.5,
-    lights: { hemi: [0x5560a0, 0x0a0a14, 1.0], moon: [0x8a9aff, 1.2], lamp: [0xffb85c, 30, 8], shadows: false },
-    bloom: { strength: 0.75, radius: 0.4, threshold: 0.9 }, fog: [0x0a0c1c, 0.012],
-    pal: {
-      ...HERO,
-      hero: 0xdfe4ff,
-      default: 0x15161f,
-      building: [0x2a2c48, 0x302b40, 0x24304a], far: [0x1a1c30],
-      slab: 0x24242e, curb: 0x2e2e38, road: 0x0d0d12, soil: 0x120e10, window: 0x0b0c14,
-      windowLit: [0xffd166, 0xff4f6d, 0x6fd3ff, 0xffd166, 0xffe2a8], bulb: 0xffd8a0, moon: 0xfff0d0, crater: 0xd8c090,
-      metal: 0x2a2b36, sign: 0x2f3040, pool: 0xffb85c, blob: 0x000000, cat: 0x08080e, catRim: 0x3a3c60, catEye: 0xc8ff5c,
-      neon: 0xff4f9a, find: 0x2a2630, gold: 0xffc94d, accent: 0xff4f6d,
-    },
-  },
   komiks: {
     label: 'Komiks (toon)',
-    bg: 0x2c2a6b, kind: 'toon', tone: 'none', glow: 1,
+    bg: 0x2c2a6b, kind: 'toon', glow: 1,
     edges: { color: 0x0d0b1a, opacity: 1 }, grid: false, stars: true, outline: 0x0d0b1a,
     poolOpacity: 0.25, blobOpacity: 0.35,
     // światłocień budynków (tylko komiks): cienie pod gzymsami i w oknach + gruby kontur brył (miasto.js, role cel*)
@@ -85,8 +49,7 @@ export const STYLES = {
     // tabliczka rysunkowa w rogu kadru (kamera.js): kremowa kartka, ciemny tusz, twardy cień jak kadr komiksu
     tabliczka: { tlo: 'paper', tloKrycie: 1, krycie: 1, cien: 'comicInk' },
     lampLight: false, // komiks = dzień: latarnie nie rzucają plamy światła ani cienia bohatera (kółko pod nogami, drzwi i cień z L3 zostają)
-    lights: { hemi: [0xffffff, 0x404070, 0.9], moon: [0xffffff, 2.2], lamp: [0xffd36b, 10, 6], shadows: false },
-    bloom: null, fog: null,
+    lights: { hemi: [0xffffff, 0x404070, 0.9], moon: [0xffffff, 2.2], lamp: [0xffd36b, 10, 6] },
     pal: {
       ...HERO,
       hero: 0xffffff, heroDark: 0x0d0b1a,
@@ -178,11 +141,10 @@ export const STYLE_OPTIONS = Object.fromEntries(Object.entries(STYLES).map(([k, 
 
 /**
  * Zestaw stylu dla jednej sceny: rejestr obiektów, materiały, kontury, światła.
- *   kit.reg(mesh, 'building', { tint, edges, cast })
- *   kit.apply('papier')
+ *   kit.reg(mesh, 'building', { tint, edges })
+ *   kit.apply('komiks')
  */
 export function createStyleKit(THREE, { scene, renderer }) {
-  renderer.shadowMap.enabled = true;
 
   // ---------------------------------------------------------------- tekstury
   const canvasTex = (w, h, draw) => {
@@ -349,10 +311,9 @@ varying float vLit;`)
   };
 
   /** opts.map – tekstura dla ról 'label' (napis w kolorze tuszu) i 'neon' (świecący napis) */
-  function reg(mesh, role, { tint = 0, edges = true, cast = true, map = null } = {}) {
+  function reg(mesh, role, { tint = 0, edges = true, map = null } = {}) {
     parts.push({ mesh, role, tint, map });
     if (map) ownedTextures.add(map);
-    mesh.castShadow = cast;
     mesh.receiveShadow = true;
     if (edges && mesh.geometry) {
       let eg = edgeGeoCache.get(mesh.geometry);
@@ -560,14 +521,8 @@ varying float vLit;`)
     switch (S.kind) {
       case 'basic':
         return new THREE.MeshBasicMaterial({ color: col });
-      case 'lambert':
-        return new THREE.MeshLambertMaterial({ color: col });
-      case 'toon':
-        return new THREE.MeshToonMaterial({ color: col, gradientMap: textures.toonRamp });
       default:
-        return new THREE.MeshStandardMaterial({
-          color: col, roughness: role === 'road' || role === 'slab' ? 0.35 : 0.8, metalness: role === 'metal' ? 0.6 : 0,
-        });
+        return new THREE.MeshToonMaterial({ color: col, gradientMap: textures.toonRamp });
     }
   }
   const getMat = (key, role, tint, map) => {
@@ -579,10 +534,6 @@ varying float vLit;`)
   // ---------------------------------------------------------------- światła
   const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   const moonLight = new THREE.DirectionalLight(0xffffff, 1);
-  moonLight.shadow.mapSize.set(2048, 2048);
-  Object.assign(moonLight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
-  moonLight.shadow.bias = -0.0005;
-  moonLight.shadow.normalBias = 0.02;
   const lampLights = [];
   for (let i = 0; i < 4; i++) lampLights.push(new THREE.PointLight(0xffffff, 1, 7, 2));
   scene.add(hemi, moonLight, moonLight.target, ...lampLights);
@@ -607,9 +558,7 @@ varying float vLit;`)
     const S = { ...STYLES[key], key };
     current = S;
     scene.background = new THREE.Color(S.bg);
-    scene.fog = S.fog ? new THREE.FogExp2(S.fog[0], S.fog[1]) : null;
-    renderer.toneMapping = S.tone === 'aces' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-    renderer.toneMappingExposure = S.exposure ?? 1;
+    renderer.toneMapping = THREE.NoToneMapping;
     parts.forEach(applyPart);
     lineParts.forEach(applyLines);
     if (S.edges) {
@@ -632,7 +581,6 @@ varying float vLit;`)
       hemi.intensity = L.hemi[2];
       moonLight.color.set(L.moon[0]);
       moonLight.intensity = L.moon[1];
-      moonLight.castShadow = !!L.shadows;
       lampLights.forEach((l) => {
         l.color.set(L.lamp[0]);
         l.intensity = L.lamp[1];

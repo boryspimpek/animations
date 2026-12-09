@@ -1,8 +1,4 @@
-// Kamera teledysku (reżyserowana – ujęcia z rezyser.js), niebo przypięte do kamery i poświata (bloom).
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+// Kamera teledysku (reżyserowana – ujęcia z rezyser.js) i niebo przypięte do kamery.
 import { palColor } from './styl.js';
 
 /** arkusz rysunku w zakończeniu (gagi/arkusz.js): odstęp ramy od brzegu kadru jako część połowy wysokości kadru */
@@ -57,7 +53,7 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
   const moonAnchor = new THREE.Group();
   sky.add(moonAnchor);
   const moon = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), null);
-  kit.reg(moon, 'moon', { edges: false, cast: false });
+  kit.reg(moon, 'moon', { edges: false });
   moonAnchor.add(moon);
 
   // ---------------------------------------------------------------- tabliczka rysunkowa (róg kadru)
@@ -121,23 +117,12 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
   plateShadow.renderOrder = 1000;
   titleBlock.add(plate, plateShadow);
 
-  // ---------------------------------------------------------------- postprocessing
-  const composer = new EffectComposer(renderer);
-  const renderPass = new RenderPass(scene, cam);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 1, 0.5, 0.6);
-  composer.addPass(renderPass);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  let bloomGain = 1;
-
   const target = new THREE.Vector3();
   const prevTarget = new THREE.Vector3();
   let freeInit = false;
 
   function resize(sz) {
     const aspect = sz.width / Math.max(1, sz.height);
-    composer.setSize(sz.width, sz.height);
-    composer.setPixelRatio(renderer.getPixelRatio());
     gridMat.uniforms.uAspect.value = aspect;
   }
 
@@ -212,11 +197,6 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
     plateShadow.position.set(0.014, -0.014, 0);
     grid.visible = !!S.grid;
     stars.visible = !!S.stars;
-    if (S.bloom) {
-      bloom.strength = S.bloom.strength * bloomGain;
-      bloom.radius = S.bloom.radius;
-      bloom.threshold = S.bloom.threshold;
-    }
   }
 
   cam.add(sky);
@@ -246,20 +226,10 @@ export function createView({ THREE, scene, camera, renderer, controls, size }, k
     get aspect() {
       return size.width / Math.max(1, size.height);
     },
-    set bloomGain(g) {
-      bloomGain = g;
-      applyStyle();
-    },
-    get bloomGain() {
-      return bloomGain;
-    },
     render() {
-      if (kit.S?.bloom && bloomGain > 0) composer.render();
-      else renderer.render(scene, cam);
+      renderer.render(scene, cam);
     },
     dispose() {
-      composer.dispose();
-      bloom.dispose();
       gridMat.dispose();
       titleMat.dispose();
       titleTex.dispose();

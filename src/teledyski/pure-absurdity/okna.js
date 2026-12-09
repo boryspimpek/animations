@@ -5,7 +5,7 @@
 //  - zaglądanie: firanka (dwie półprzezroczyste połówki) na zapalonym oknie, rysowana na canvasie razem z sylwetką:
 //    połówka firanki odsuwa się, z boku wysuwa się głowa z oczami, rozgląda się w rytm, mruga, chowa się, firanka wraca.
 // Okna z miasto.js (bd.g.userData.windows). Ustawienia: ARRANGE.okna w klip.js.
-import { BEATS, beat } from './muzyka.js';
+import { beat } from './muzyka.js';
 import { palColor } from './styl.js';
 
 export const WINDOW_LIFE = { label: 'Okna: miganie i ktoś za firanką' }; // okno: gag.window
@@ -19,7 +19,6 @@ const smooth = (v) => {
   const u = clamp01(v);
   return u * u * (3 - 2 * u);
 };
-const nearestBeat = (t) => BEATS.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
 
 /**
  * buildings – city.buildings; heroX(t) – gdzie bohater; A – ARRANGE.okna:
@@ -34,7 +33,7 @@ export function createWindowLife(THREE, kit, { buildings, heroX, A }) {
 
   // ---------------------------------------------------------------- zaglądanie: wybór okien
   const peeks = (A.zagladania ?? []).map((p, k) => {
-    const T = nearestBeat(p.t);
+    const T = p.t;
     const want = heroX(T) + (p.dx ?? 2.5);
     // okno na pierwszym piętrze (nie parter, nie witryna) w pierwszym rzędzie, najbliżej miejsca przed bohaterem;
     // zapalone czy nie – na czas zajrzenia i tak zapala się w nim światło
@@ -60,7 +59,7 @@ export function createWindowLife(THREE, kit, { buildings, heroX, A }) {
       if (!list.length) return null;
       // zapalony ciemny = kolor zapalonych w tym budynku; zgaszony zapalony = kolor ciemnego okna
       const im = new THREE.InstancedMesh(W.winGeo, null, list.length);
-      kit.reg(im, lit ? 'window' : 'windowLit', { edges: false, cast: false, tint: W.litTint });
+      kit.reg(im, lit ? 'window' : 'windowLit', { edges: false, tint: W.litTint });
       im.frustumCulled = false;
       bd.g.add(im);
       return { im, list, seeds: list.map((w, i) => bd.ph * 1000 + i * 7.31 + (lit ? 0.5 : 0)) };

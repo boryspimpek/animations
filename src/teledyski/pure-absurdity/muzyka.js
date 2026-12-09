@@ -5,4 +5,4 @@ import { createSong } from '../../core/piosenka.js';
 import { asset } from '../../core/tryb.js';
 
 const song = createSong(timings, { url: asset('assets/pure-absurdity/pure-absurdity.mp3') });
-export const { SONG, BEATS, STRENGTH, BEAT_SEC, LINES, beatPos, beat, wordTime, wordAt, markers, createAudioSync } = song;
+export const { SONG, BEATS, STRENGTH, BEAT_SEC, LINES, beatPos, beat, beatTime, nearestBeat, beatIndex, wordTime, wordAt, markers, createAudioSync } = song;

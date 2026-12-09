@@ -97,18 +97,18 @@ export function createHydrant(THREE, kit, { x, z, times, roofs = [] }) {
   // cień pod hydrantem
   const blob = new THREE.Mesh(geo(new THREE.CircleGeometry(0.28, 20).rotateX(-Math.PI / 2)), null);
   blob.position.y = 0.014;
-  group.add(kit.reg(blob, 'blob', { edges: false, cast: false }));
+  group.add(kit.reg(blob, 'blob', { edges: false }));
 
   // ---------------------------------------------------------------- woda
   // kałuża (elipsa wzdłuż chodnika; to, co wchodzi pod krawężnik, chowa się w nim)
   const puddle = new THREE.Mesh(geo(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2)), null);
-  kit.reg(puddle, 'water', { edges: false, cast: false });
+  kit.reg(puddle, 'water', { edges: false });
   root.add(puddle);
   // krople: instancje rozciągnięte wzdłuż prędkości (smugi)
   const MAX = 900;
   const drops = new THREE.InstancedMesh(geo(new THREE.SphereGeometry(0.03, 7, 5)), null, MAX);
   drops.frustumCulled = false;
-  kit.reg(drops, 'water', { edges: false, cast: false });
+  kit.reg(drops, 'water', { edges: false });
   root.add(drops);
   // komiksowe FSSHH! przy wybuchu
   // (obok strumienia, w stronę bohatera, ale nad jego głową – nie zasłania ani strumienia, ani bohatera)
@@ -116,7 +116,7 @@ export function createHydrant(THREE, kit, { x, z, times, roofs = [] }) {
   fx.group.position.set(x + 1.5, 3.1, z + 0.3);
   // rdzeń strumienia: przezroczysta, falująca kolumna (krople wokół niej dają ruch)
   const core = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.035, 0.065, 1, 14, 1, true).translate(0, 0.5, 0)), null);
-  kit.reg(core, 'water', { edges: false, cast: false });
+  kit.reg(core, 'water', { edges: false });
   root.add(core);
   root.add(fx.group);
 
@@ -221,15 +221,6 @@ export function createHydrant(THREE, kit, { x, z, times, roofs = [] }) {
     window: [Math.max(HYDRANT.window[0], T.cieknie - 1.5), T.wybuch + 4.5],
     times: T,
     /** cały hydrant bez wycieku (gdy gag nie jest aktywny) */
-    idle() {
-      bonnet.visible = true;
-      bonnet.position.set(0, TOP_Y, 0);
-      bonnet.rotation.set(0, 0, 0);
-      body.rotation.set(0, 0, 0);
-      drops.count = 0;
-      puddle.visible = core.visible = false;
-      fx.update(-1);
-    },
     update(st, b, Gr) {
       // podskok na beat (jak latarnie) i trzęsienie przed wybuchem
       body.position.y = Gr * 0.06 * b.pulse;

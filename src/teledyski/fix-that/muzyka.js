@@ -8,7 +8,7 @@ import { createSong } from '../../core/piosenka.js';
 import { asset } from '../../core/tryb.js';
 
 const song = createSong(timings, { url: asset('assets/fix-that/fix-that.mp3'), wokal });
-export const { SONG, BEATS, BEAT_SEC, LINES, beatPos, beat, wordTime, wordAt, lineAt, vocal, markers, createAudioSync } = song;
+export const { SONG, BEATS, BEAT_SEC, LINES, beatPos, beat, beatTime, nearestBeat, beatIndex, wordTime, wordAt, lineAt, vocal, markers, createAudioSync } = song;
 
 /** Przybliżone nuty pianina: [[t, midi, v, dur], ...] */
 export const PIANO_NOTES = pianino.notes;

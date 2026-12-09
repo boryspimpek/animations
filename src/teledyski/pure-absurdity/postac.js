@@ -95,10 +95,10 @@ export function createHero(THREE, kit, { role: forceRole = null } = {}) {
   const geos = [];
 
   const root = new THREE.Group();
-  const mk = (geo, role, parent, { outline = true, cast = true } = {}) => {
+  const mk = (geo, role, parent, { outline = true } = {}) => {
     geos.push(geo);
     const m = new THREE.Mesh(geo, null);
-    kit.reg(m, forceRole ?? role, { edges: false, cast: forceRole ? false : cast });
+    kit.reg(m, forceRole ?? role, { edges: false });
     if (outline && !forceRole) kit.outline(m);
     parent.add(m);
     return m;
@@ -144,7 +144,7 @@ export function createHero(THREE, kit, { role: forceRole = null } = {}) {
 
     // --- detale kreskówkowe (kolor: rola heroCapLine) – pomijane, gdy cała postać ma jedną rolę (cień)
     if (!forceRole) {
-      const det = (geo, r, parent) => mk(geo, r, parent, { outline: false, cast: false });
+      const det = (geo, r, parent) => mk(geo, r, parent, { outline: false });
       const RIM = V.capRim ?? 0.012; // grubość obrysu czapki
       // obrys: odwrócone, nieco większe skorupy kopuły i daszka
       const crownRim = det(new THREE.SphereGeometry(R + RIM, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.44), 'heroCapRim', neck);
@@ -182,7 +182,7 @@ export function createHero(THREE, kit, { role: forceRole = null } = {}) {
           m.name = 'capLogo';
           m.position.set(0, ly, lr);
           m.rotation.x = -el * 0.8;
-          g.add(kit.reg(m, 'heroCapLogo', { edges: false, cast: false, map: tex }));
+          g.add(kit.reg(m, 'heroCapLogo', { edges: false, map: tex }));
         }
       }
     }
@@ -240,17 +240,17 @@ export function createHero(THREE, kit, { role: forceRole = null } = {}) {
     const sheetGeo = new THREE.PlaneGeometry(0.42, 0.55);
     geos.push(sheetGeo);
     const sheet = new THREE.Mesh(sheetGeo, null);
-    kit.reg(sheet, forceRole ?? 'paper', { edges: !forceRole, cast: false });
+    kit.reg(sheet, forceRole ?? 'paper', { edges: !forceRole });
     sheet.rotation.y = -Math.PI / 2;
     paper.add(sheet);
     // "rysunki" na kartce, po obu stronach
     for (const off of [-0.004, 0.004]) {
       for (let i = 0; i < 3; i++) {
-        const ln = mk(new THREE.PlaneGeometry(0.24 - i * 0.05, 0.025), 'ink', paper, { outline: false, cast: false });
+        const ln = mk(new THREE.PlaneGeometry(0.24 - i * 0.05, 0.025), 'ink', paper, { outline: false });
         ln.rotation.y = -Math.PI / 2;
         ln.position.set(off, 0.16 - i * 0.07, 0);
       }
-      const box = mk(new THREE.PlaneGeometry(0.13, 0.13), 'ink', paper, { outline: false, cast: false });
+      const box = mk(new THREE.PlaneGeometry(0.13, 0.13), 'ink', paper, { outline: false });
       box.rotation.y = -Math.PI / 2;
       box.position.set(off, -0.1, 0.06);
     }
@@ -262,7 +262,7 @@ export function createHero(THREE, kit, { role: forceRole = null } = {}) {
   const ballGeo = paperBallGeometry(THREE);
   geos.push(ballGeo);
   const ball = new THREE.Mesh(ballGeo, null);
-  kit.reg(ball, forceRole ?? 'paper', { edges: !forceRole, cast: false });
+  kit.reg(ball, forceRole ?? 'paper', { edges: !forceRole });
   ball.visible = false;
   spine.add(ball);
   const BALL_R = 0.13;

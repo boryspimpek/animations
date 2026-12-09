@@ -37,10 +37,10 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
   const gapPieces = { slabs: [], curb: null, road: null, dashes: [], plug: null };
   const g0 = gap?.x0 ?? Infinity;
   const g1 = gap?.x1 ?? Infinity;
-  const box = (role, xa, xb, y0, y1, za, zb, { edges = true, cast = true, target = world } = {}) => {
+  const box = (role, xa, xb, y0, y1, za, zb, { edges = true, target = world } = {}) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(xb - xa, y1 - y0, zb - za), null);
     m.position.set((xa + xb) / 2, (y0 + y1) / 2, (za + zb) / 2);
-    target.add(reg(m, role, { edges, cast }));
+    target.add(reg(m, role, { edges }));
     return m;
   };
   const soilY0 = G.soilTop - G.depth;
@@ -64,14 +64,14 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
       if (b > g1) parts.push([g1, b, false]);
     }
     for (const [pa, pb, inGap] of parts) {
-      const m = box('slab', pa + GAPW / 2, pb - GAPW / 2, -0.25, 0, -1.5, 1.2, { cast: false });
+      const m = box('slab', pa + GAPW / 2, pb - GAPW / 2, -0.25, 0, -1.5, 1.2);
       if (inGap) gapPieces.slabs.push(m);
     }
   }
   const segs = gap ? [[X0, g0, false], [g0, g1, true], [g1, X1, false]] : [[X0, X1, false]];
   for (const [a, b, inGap] of segs) {
     const c = box('curb', a, b, -0.25, 0.05, 1.195, 1.445);
-    const r = box('road', a, b, -0.25, -0.15, 1.45, 4.95, { cast: false });
+    const r = box('road', a, b, -0.25, -0.15, 1.45, 4.95);
     if (inGap) {
       gapPieces.curb = c;
       gapPieces.road = r;
@@ -82,7 +82,7 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
   for (let x = X0 + 1; x < X1; x += 3) {
     const d = new THREE.Mesh(dashGeo, null);
     d.position.set(x, -0.14, 3.3);
-    world.add(reg(d, 'slab', { edges: false, cast: false }));
+    world.add(reg(d, 'slab', { edges: false }));
     if (x > g0 - 0.6 && x < g1 + 0.6) gapPieces.dashes.push(d);
   }
 
@@ -160,7 +160,7 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
       m.rotation.y = side * Math.PI / 2;
       m.position.set(z, (y0 + y1) / 2, (x0 + x1) / 2);
     } else m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
-    g.add(reg(m, role, { tint, edges: false, cast: false }));
+    g.add(reg(m, role, { tint, edges: false }));
   };
   /** gruby kontur prostopadłościanu: skorupa powiększona o t, rysowana od środka */
   const celShell = (g, w, h, d, y) => {
@@ -168,7 +168,7 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
     m.scale.set(w + 2 * CEL_LINE, h + 2 * CEL_LINE, d + 2 * CEL_LINE);
     m.position.y = y - CEL_LINE;
     m.raycast = () => {};
-    g.add(reg(m, 'celLine', { edges: false, cast: false }));
+    g.add(reg(m, 'celLine', { edges: false }));
   };
   const buildings = [];
   const dummy = new THREE.Object3D();
@@ -282,7 +282,7 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
       });
-      g.add(reg(im, role, { edges: false, cast: false, ...opts }));
+      g.add(reg(im, role, { edges: false, ...opts }));
       return im;
     };
     inst(lit, 'windowLit', { tint: (tint * 7 + lit.length) % 5 });
@@ -323,7 +323,7 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
       });
-      g.add(reg(im, 'celWindow', { edges: false, cast: false }));
+      g.add(reg(im, 'celWindow', { edges: false }));
     }
     const frameMeshes = Object.entries(lines).map(([k, list]) => inst(list, 'label', { map: FRAMES[k] }));
     // te same ramy jako linie – w rysunku technicznym rysowane odręcznie jak kontury budynków (styl.js, regLines)
@@ -372,7 +372,7 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
         im.setColorAt(i, white);
       });
       im.visible = false;
-      g.add(reg(im, 'disco', { edges: false, cast: false }));
+      g.add(reg(im, 'disco', { edges: false }));
       g.userData.disco = { im, items: disco.map(([x, y]) => ({ x, y })) };
     }
   }
@@ -400,7 +400,7 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
       g.add(reg(ant, 'metal', { edges: false }));
       const blink = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), null);
       blink.position.set(ax, h + 1.65, 0);
-      g.add(reg(blink, 'bulb', { edges: false, cast: false }));
+      g.add(reg(blink, 'bulb', { edges: false }));
       g.userData.blink = blink;
     } else if (k < 0.75) {
       // nadbudówka
@@ -481,10 +481,10 @@ export function createCity(THREE, kit, { seed = 47, x0 = -18, x1 = 90, finds: fi
     g.add(reg(head, 'metal'));
     const bulb = new THREE.Mesh(bulbGeo, null);
     bulb.position.set(0, 2.98, -0.72);
-    g.add(reg(bulb, 'bulb', { edges: false, cast: false }));
+    g.add(reg(bulb, 'bulb', { edges: false }));
     const pool = new THREE.Mesh(poolGeo, null);
     pool.position.set(x, 0.012, 0.2);
-    world.add(reg(pool, 'pool', { edges: false, cast: false }));
+    world.add(reg(pool, 'pool', { edges: false }));
     world.add(g);
     lamps.push({ g, x, pool });
   }

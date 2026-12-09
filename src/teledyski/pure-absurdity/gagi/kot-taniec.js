@@ -4,20 +4,20 @@
 // ugięcie i kiwnięcie głową na beacie, ogon jak metronom. "heavy" → podskok z obrotem, ląduje na "beat" (ta-da!).
 // Gdy z chodnika wyrastają drzwi: opada na cztery łapy, patrzy na nie, biegnie i dobiega, kiedy się otwierają.
 // Beat przed bohaterem daje susa do środka i znika w progu (przycięcie płaszczyzną drzwi jak u bohatera).
-import { BEATS, beat, beatPos, wordTime } from '../muzyka.js';
+import { beat, beatPos, beatTime } from '../muzyka.js';
 import { createCatRig, smooth } from './kot.js';
 
-const T_UP = wordTime(13, 'Pure').start;
-const T_HEAVY = wordTime(13, 'heavy').start;
-const T_BEAT = wordTime(13, 'beat').start;
+const T_UP = 55.46; // „Pure” (L13)
+const T_HEAVY = 57.741; // „heavy”
+const T_BEAT = 58.16; // „beat”
 
-export const CAT_DANCE = { label: 'Kot tańczy i wskakuje do drzwi', window: [T_UP - 3, BEATS[154]] };
+export const CAT_DANCE = { label: 'Kot tańczy i wskakuje do drzwi' };
 
 /**
  * x, z – gdzie tańczy, pojawia – od kiedy tam jest [s], kierunek – obrót przodem do kamery [rad],
- * skala – wielkość kota; door – gag drzwi (x, ZD), stopBeat – beat, na którym bohater staje przed drzwiami
+ * skala – wielkość kota; door – gag drzwi (x, ZD), stop – chwila [s], w której bohater staje przed drzwiami
  */
-export function createCatDance(THREE, kit, { x, z = 0.75, pojawia = 45, kierunek = -2.3, skala = 1.3, door, stopBeat }) {
+export function createCatDance(THREE, kit, { x, z = 0.75, pojawia = 45, kierunek = -2.3, skala = 1.3, door, stop }) {
   const rig = createCatRig(THREE, kit);
   const { root, cat, pose } = rig;
   const params = { pojawia, kierunek, skala };
@@ -26,13 +26,14 @@ export function createCatDance(THREE, kit, { x, z = 0.75, pojawia = 45, kierunek
   const blobGeo = new THREE.CircleGeometry(0.3, 20).rotateX(-Math.PI / 2);
   const blob = new THREE.Mesh(blobGeo, null);
   blob.position.y = 0.016;
-  kit.reg(blob, 'blob', { edges: false, cast: false });
+  kit.reg(blob, 'blob', { edges: false });
 
   // beaty drzwi: wyrastają (−8), kot rusza (−6), drzwi się otwierają i kot dobiega (−2), sus (−1), bohater staje (0)
-  const BP_RISE = stopBeat - 8;
-  const BP_RUN = stopBeat - 6;
-  const BP_OPEN = stopBeat - 2;
-  const BP_LEAP = stopBeat - 1;
+  const bpStop = beatPos(stop);
+  const BP_RISE = bpStop - 8;
+  const BP_RUN = bpStop - 6;
+  const BP_OPEN = bpStop - 2;
+  const BP_LEAP = bpStop - 1;
   const LEAP = 0.6; // długość susa [beat]
   const Z = z;
   const ZD = door.ZD ?? -0.6;
@@ -50,7 +51,7 @@ export function createCatDance(THREE, kit, { x, z = 0.75, pojawia = 45, kierunek
     focus,
     clip,
     params,
-    window: CAT_DANCE.window,
+    window: [T_UP - 3, beatTime(bpStop + 1)],
     update(st) {
       const bp = beatPos(st);
       const show = st >= params.pojawia && bp < BP_LEAP + LEAP;

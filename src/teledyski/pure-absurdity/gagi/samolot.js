@@ -3,13 +3,12 @@
 // L5 "speak": trafia bohatera w głowę ("BONK!"), bohater tylko kiwa głową i idzie dalej.
 // Samolot odbija się w górę, okrąża neon i w 35 s (po napisach na sznurku L6) przecina prawą nitkę tabliczki (iskra), potem odlatuje.
 // Tabliczka opada i na L7 (T_HALF) obraca się na "5" – to robi neon.js; bohater ogląda się wtedy za siebie.
-import { wordTime } from '../muzyka.js';
 import { kf } from '../postac.js';
 import { createComicBurst, createDizzyStars } from '../komiks.js';
 import { T_THREAD, T_HALF } from './neon.js';
 
-const T_IN = wordTime(5, 'Stuff').start;
-const T_HIT = wordTime(5, 'speak').start;
+const T_IN = 28.79; // „Stuff” (L5)
+const T_HIT = 31.536; // „speak”
 const T_GONE = T_THREAD + 1.4;
 
 export const PLANE = {
@@ -45,7 +44,7 @@ export function createPlane(THREE, kit, { heroX, neon }) {
   const dashes = [];
   for (let i = 0; i < 12; i++) {
     const d = new THREE.Mesh(dashGeo, null);
-    kit.reg(d, 'ink', { edges: false, cast: false });
+    kit.reg(d, 'ink', { edges: false });
     dashes.push(d);
   }
 

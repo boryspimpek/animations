@@ -4,7 +4,7 @@
 // mocy w tym samym miejscu usuwa znacznik. Plik: dane/dety-moc.json (POST /__fixthat-dety, plugin w vite.config.js),
 // kopia w localStorage. Każda zmiana od razu trafia do sekcji (onChange → dety.setMarks).
 import saved from './dane/dety-moc.json';
-import { BEATS as BEATS_RAW, SONG } from './muzyka.js';
+import { BEATS, nearestBeat, beatIndex } from './muzyka.js';
 import { AUTOR } from '../../core/tryb.js';
 
 const SAVE_URL = '/__fixthat-dety';
@@ -12,14 +12,6 @@ const LS_KEY = 'dety-moc-fixthat';
 export const MOC = { normal: 'normal', mocno: 'mocno', bardzo: 'bardzo mocno' };
 const KEYS = { Digit1: 'normal', Digit2: 'mocno', Digit3: 'bardzo', Numpad1: 'normal', Numpad2: 'mocno', Numpad3: 'bardzo' };
 const r3 = (v) => Math.round(v * 1000) / 1000;
-// beaty z timings.json kończą się przed końcem utworu – przedłużone średnim odstępem (dociąganie i ◀ ▶ do samego końca)
-const BEATS = [...BEATS_RAW];
-{
-  const period = (BEATS[BEATS.length - 1] - BEATS[0]) / (BEATS.length - 1);
-  while (BEATS[BEATS.length - 1] + period <= SONG) BEATS.push(r3(BEATS[BEATS.length - 1] + period));
-}
-const nearestBeat = (t) => BEATS.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
-const beatIndex = (t) => BEATS.indexOf(nearestBeat(t));
 
 /** @param ctx – kontekst animacji (clock, container); onChange(list) – po każdej zmianie listy */
 export function createBrassTrack(ctx, { onChange = () => {} } = {}) {

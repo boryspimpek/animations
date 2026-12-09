@@ -2,8 +2,8 @@
 // Cztery kroki przed końcem marszu z chodnika wyrastają same drzwi (nr 4:20) z podpisem. Krok przed nimi otwierają
 // się i pada z nich żółte światło. Bohater zatrzymuje się, skręca i wchodzi – znika w progu (za drzwiami nic nie
 // ma). Beat po zniknięciu drzwi trzaskają, kolejny beat – przysiadają, podskakują i nurkują pionowo w chodnik.
-// Pieczątka na beacie najbliższym stampAt (domyślnie ostatni beat), w ostatnich 0,75 s wygaszenie do czerni.
-import { BEATS, SONG } from '../muzyka.js';
+// Pieczątka w chwili stampAt, w ostatnich 0,75 s wygaszenie do czerni.
+import { SONG, beatPos, beatTime } from '../muzyka.js';
 import { makeTextTexture } from '../styl.js';
 
 export const DOOR = { label: 'Drzwi i koniec' }; // okno: gag.window
@@ -14,23 +14,24 @@ const smooth = (v) => {
 };
 
 /**
- * stopBeat – numer beatu (w BEATS), na którym bohater staje przed drzwiami (krok główny: co drugi beat od startu);
+ * stop – chwila [s], w której bohater staje przed drzwiami (na kroku głównym: co drugi beat od startu);
  * heroX, heroSteps – pozycja i liczba kroków bohatera w czasie; STEP – długość kroku.
- * stampAt – kiedy przybić pieczątkę CERTIFIED ABSURD [s] (dociągane do najbliższego beatu; null = ostatni beat)
+ * stampAt – kiedy przybić pieczątkę CERTIFIED ABSURD [s]
  */
-export function createDoor(THREE, kit, { stopBeat, heroX, heroSteps, STEP, view, stampAt = null }) {
+export function createDoor(THREE, kit, { stop, heroX, heroSteps, STEP, view, stampAt }) {
   const geos = [];
   const geo = (g) => (geos.push(g), g);
-  const T_RISE = BEATS[stopBeat - 8]; // 4 kroki wcześniej
-  const T_OPEN = BEATS[stopBeat - 2]; // ostatni krok przed drzwiami
-  const T_STOP = BEATS[stopBeat];
+  const bpStop = beatPos(stop);
+  const T_RISE = beatTime(bpStop - 8); // 4 kroki wcześniej
+  const T_OPEN = beatTime(bpStop - 2); // ostatni krok przed drzwiami
+  const T_STOP = stop;
   const T_TURN = 0.35;
-  const T_SLAM = BEATS[stopBeat + 6];
-  const T_FOLD = BEATS[stopBeat + 8]; // drzwi znikają: przysiad, podskok, nurek w chodnik
+  const T_SLAM = beatTime(bpStop + 6);
+  const T_FOLD = beatTime(bpStop + 8); // drzwi znikają: przysiad, podskok, nurek w chodnik
   const EXIT_SQUAT = 0.12;
   const EXIT_HOP = 0.22;
   const EXIT_DIVE = 0.3;
-  const T_STAMP = stampAt == null ? BEATS[BEATS.length - 1] : BEATS.reduce((a, b) => (Math.abs(b - stampAt) < Math.abs(a - stampAt) ? b : a));
+  const T_STAMP = stampAt;
   const T_FADE = SONG - 0.75;
   const X = heroX(T_STOP);
   const ZD = -0.6; // płaszczyzna drzwi (bohater idzie od z = 0.1 w głąb)
@@ -55,7 +56,7 @@ export function createDoor(THREE, kit, { stopBeat, heroX, heroSteps, STEP, view,
   // światło w środku (widać, gdy skrzydło otwarte)
   const glow = new THREE.Mesh(geo(new THREE.PlaneGeometry(DW, DH)), null);
   glow.position.set(0, DH / 2, -0.03);
-  door.add(kit.reg(glow, 'bulb', { edges: false, cast: false }));
+  door.add(kit.reg(glow, 'bulb', { edges: false }));
   // skrzydło na zawiasie po lewej
   const hinge = new THREE.Group();
   hinge.position.set(-DW / 2, 0, 0.02);
@@ -65,7 +66,7 @@ export function createDoor(THREE, kit, { stopBeat, heroX, heroSteps, STEP, view,
   hinge.add(kit.reg(leaf, 'sign'));
   const num = new THREE.Mesh(geo(new THREE.PlaneGeometry(0.56, 0.26)), null); // numer na drzwiach
   num.position.set(DW / 2, DH * 0.72, 0.035);
-  hinge.add(kit.reg(num, 'label', { edges: false, cast: false, map: makeTextTexture(THREE, '4:20', { w: 344, h: 160 }) }));
+  hinge.add(kit.reg(num, 'label', { edges: false, map: makeTextTexture(THREE, '4:20', { w: 344, h: 160 }) }));
   for (const [y, h] of [[DH * 0.42, 0.55], [DH * 0.22, 0.25]]) {
     const panel = new THREE.Mesh(geo(new THREE.BoxGeometry(DW * 0.6, h, 0.02)), null);
     panel.position.set(DW / 2, y, 0.035);
@@ -73,28 +74,28 @@ export function createDoor(THREE, kit, { stopBeat, heroX, heroSteps, STEP, view,
   }
   const knob = new THREE.Mesh(geo(new THREE.SphereGeometry(0.05, 10, 8)), null);
   knob.position.set(DW * 0.85, DH * 0.47, 0.07);
-  hinge.add(kit.reg(knob, 'gold', { edges: false, cast: false }));
+  hinge.add(kit.reg(knob, 'gold', { edges: false }));
 
   // światło na chodniku przed drzwiami + snop
   const pool = new THREE.Mesh(geo(new THREE.CircleGeometry(1.4, 32).rotateX(-Math.PI / 2)), null);
   pool.position.set(X, 0.013, ZD + 1.0);
   pool.scale.set(0.8, 1, 1.2);
-  kit.reg(pool, 'pool', { edges: false, cast: false });
+  kit.reg(pool, 'pool', { edges: false });
   const shaft = new THREE.Mesh(geo(new THREE.BoxGeometry(DW, DH, 1.6).translate(0, DH / 2, 0.8)), null);
   shaft.position.set(X, 0, ZD);
-  kit.reg(shaft, 'beamWarm', { edges: false, cast: false });
+  kit.reg(shaft, 'beamWarm', { edges: false });
 
   // podpis "DOOR (HOUSE NOT INCL.)" z odnośnikiem
   const label = new THREE.Group();
   label.position.set(X + DW / 2 + 0.35, DH + 0.35, ZD + 0.1);
   const text = new THREE.Mesh(geo(new THREE.PlaneGeometry(3.0, 0.32)), null);
   text.position.x = 1.55;
-  label.add(kit.reg(text, 'label', { edges: false, cast: false, map: makeTextTexture(THREE, 'DOOR (HOUSE NOT INCL.)', { w: 1024, h: 110 }) }));
+  label.add(kit.reg(text, 'label', { edges: false, map: makeTextTexture(THREE, 'DOOR (HOUSE NOT INCL.)', { w: 1024, h: 110 }) }));
   for (let i = 0; i < 3; i++) {
     const d = new THREE.Mesh(geo(new THREE.BoxGeometry(0.12, 0.025, 0.02)), null);
     d.position.set(-0.1 - i * 0.16, -0.12 - i * 0.12, 0);
     d.rotation.z = 0.65;
-    label.add(kit.reg(d, 'ink', { edges: false, cast: false }));
+    label.add(kit.reg(d, 'ink', { edges: false }));
   }
 
   // ---------------------------------------------------------------- pieczątka i wygaszenie (przed kamerą)

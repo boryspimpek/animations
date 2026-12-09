@@ -48,7 +48,7 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
     const m = new THREE.Mesh(g, null);
     place(m);
     m.position.y = soilTop;
-    inside.add(kit.reg(m, 'chasmWall', { tint, edges: false, cast: false, map: wallTex }));
+    inside.add(kit.reg(m, 'chasmWall', { tint, edges: false, map: wallTex }));
   };
   const depthZ = front - wallZ;
   liner(depthZ, 2, (m) => { m.rotation.y = Math.PI / 2; m.position.set(x0 + 0.01, 0, (wallZ + front) / 2); }); // lewa – w cieniu
@@ -59,7 +59,7 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
   for (const [x, z] of [[x0 + 0.025, wallZ + 0.025], [x1 - 0.025, wallZ + 0.025], [x0 + 0.025, front - 0.025], [x1 - 0.025, front - 0.025]]) {
     const e = new THREE.Mesh(edgeGeo, null);
     e.position.set(x, soilTop, z);
-    inside.add(kit.reg(e, 'ink', { edges: false, cast: false }));
+    inside.add(kit.reg(e, 'ink', { edges: false }));
   }
 
   // ułamane rury wystające ze ścian (krótkie kikuty z poszarpanym końcem, w środku ciemno)
@@ -98,7 +98,7 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
     // ciemne wnętrze: krótszy walec, widać go w wylocie i w szczerbach
     const innerL = len - maxJag - 0.02;
     const inner = new THREE.Mesh(geo(new THREE.CylinderGeometry(r * 0.82, r * 0.82, innerL, seg).translate(0, innerL / 2, 0)), null);
-    p.add(kit.reg(inner, 'heroDark', { edges: false, cast: false }));
+    p.add(kit.reg(inner, 'heroDark', { edges: false }));
     // kołnierz przy ścianie
     const collar = new THREE.Mesh(geo(new THREE.CylinderGeometry(r * 1.4, r * 1.4, 0.07, seg).translate(0, 0.05, 0)), null);
     p.add(kit.reg(collar, role, { edges: false }));
@@ -137,14 +137,14 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
       curve.getPointAt(Math.min(1, ring / 16), c);
       tp.setXYZ(i, c.x + (tp.getX(i) - c.x) * (1 - 0.7 * f), tp.getY(i), c.z + (tp.getZ(i) - c.z) * (1 - 0.7 * f));
     }
-    inside.add(kit.reg(t, 'ink', { edges: false, cast: false }));
+    inside.add(kit.reg(t, 'ink', { edges: false }));
   });
 
   // skamieniałość w warstwie: gumowa kaczka (ta z instrukcji) – szkielet narysowany tuszem na tylnej ścianie
   const fossil = new THREE.Mesh(geo(new THREE.PlaneGeometry(1.6, 1.3)), null);
   fossil.position.set(x0 + W * 0.7, -2.0, wallZ + 0.02);
   fossil.rotation.z = 0.12;
-  inside.add(kit.reg(fossil, 'fossil', { edges: false, cast: false, map: makeDuckFossilTexture(THREE) }));
+  inside.add(kit.reg(fossil, 'fossil', { edges: false, map: makeDuckFossilTexture(THREE) }));
 
   // ---------------------------------------------------------------- kable
   const cables = [];
@@ -172,11 +172,11 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
     ];
     const curve = new THREE.CatmullRomCurve3(pts);
     const tube = new THREE.Mesh(geo(new THREE.TubeGeometry(curve, 20, coral ? 0.05 : 0.04, 6)), null);
-    pivot.add(kit.reg(tube, coral ? 'accent' : 'ink', { edges: false, cast: false }));
+    pivot.add(kit.reg(tube, coral ? 'accent' : 'ink', { edges: false }));
     // przecięty koniec: miedziane druciki
     const tip = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.02, 0.035, 0.14, 6)), null);
     tip.position.copy(pts[3]).add(new THREE.Vector3(0, -0.07, 0));
-    pivot.add(kit.reg(tip, 'gold', { edges: false, cast: false }));
+    pivot.add(kit.reg(tip, 'gold', { edges: false }));
     cables.push({ pivot, ph: x * 1.7 + y * 3 });
     if (coral) {
       // iskry: rozprysk + odpryski lecące na boki, nowe na każdy beat
@@ -189,12 +189,12 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
       }
       const burst = new THREE.Mesh(geo(new THREE.ShapeGeometry(burstShape)), null);
       burst.position.copy(tip.position).add(new THREE.Vector3(0, -0.1, 0.1));
-      pivot.add(kit.reg(burst, 'moon', { edges: false, cast: false }));
+      pivot.add(kit.reg(burst, 'moon', { edges: false }));
       const bits = [];
       const bitGeo = geo(new THREE.BoxGeometry(0.1, 0.02, 0.02));
       for (let i = 0; i < 8; i++) {
         const b = new THREE.Mesh(bitGeo, null);
-        pivot.add(kit.reg(b, 'moon', { edges: false, cast: false }));
+        pivot.add(kit.reg(b, 'moon', { edges: false }));
         bits.push(b);
       }
       sparks.push({ burst, bits, at: burst.position.clone() });
@@ -218,12 +218,12 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
   const streamPts = [];
   for (let i = 0; i <= 24; i++) streamPts.push(streamAt((i / 24) * 1.7));
   const stream = new THREE.Mesh(geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(streamPts), 48, 0.08, 8)), null);
-  inside.add(kit.reg(stream, 'water', { edges: false, cast: false }));
+  inside.add(kit.reg(stream, 'water', { edges: false }));
   const dropGeo = geo(new THREE.SphereGeometry(0.06, 6, 4));
   const drops = [];
   for (let i = 0; i < 36; i++) {
     const d = new THREE.Mesh(dropGeo, null);
-    inside.add(kit.reg(d, 'water', { edges: false, cast: false }));
+    inside.add(kit.reg(d, 'water', { edges: false }));
     drops.push({ d, ph: (i * 0.618) % 1, sx: Math.sin(i * 12.7) * 0.18, sz: Math.cos(i * 4.1) * 0.15 });
   }
 
@@ -235,18 +235,18 @@ export function createChasm(THREE, kit, { gap, pieces, t0 }) {
   const tickGeo = geo(new THREE.BoxGeometry(0.35, 0.04, 0.02));
   const rail = new THREE.Mesh(geo(new THREE.BoxGeometry(0.04, 5.4, 0.02)), null);
   rail.position.set(0.02, -2.95, 0);
-  gauge.add(kit.reg(rail, 'ink', { edges: false, cast: false }));
+  gauge.add(kit.reg(rail, 'ink', { edges: false }));
   for (const [y, text] of ticks) {
     const t = new THREE.Mesh(tickGeo, null);
     t.position.set(0.17, y, 0);
-    gauge.add(kit.reg(t, 'ink', { edges: false, cast: false }));
+    gauge.add(kit.reg(t, 'ink', { edges: false }));
     const l = new THREE.Mesh(geo(new THREE.PlaneGeometry(1.1, 0.27)), null);
     l.position.set(0.95, y, 0);
-    gauge.add(kit.reg(l, 'label', { edges: false, cast: false, map: makeTextTexture(THREE, text, { w: 512, h: 128 }) }));
+    gauge.add(kit.reg(l, 'label', { edges: false, map: makeTextTexture(THREE, text, { w: 512, h: 128 }) }));
   }
   const depthLabel = new THREE.Mesh(geo(new THREE.PlaneGeometry(3.2, 0.36)), null);
   depthLabel.position.set(W / 2, -1.4, 0);
-  gauge.add(kit.reg(depthLabel, 'label', { edges: false, cast: false, map: makeTextTexture(THREE, 'DEPTH: ∞ (APPROX.)', { w: 1024, h: 128 }) }));
+  gauge.add(kit.reg(depthLabel, 'label', { edges: false, map: makeTextTexture(THREE, 'DEPTH: ∞ (APPROX.)', { w: 1024, h: 128 }) }));
 
   return {
     groups: [inside],

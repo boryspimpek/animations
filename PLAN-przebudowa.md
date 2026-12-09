@@ -70,7 +70,9 @@ export default defineScene({
 ## Kolejność prac
 0. ✅ **Siatka bezpieczeństwa** (09.12): `npm run porownaj` (scripts/porownaj.mjs) – klatki kontrolne obu teledysków
    co 1 s, różnica pikseli; tryb dokładny (SwiftShader, identycznie co do piksela) i `--szybko` (karta, z tolerancją).
-1. **Sprzątanie na obecnym kodzie** (obraz bez zmian, poza ruchem na dwójki):
+1. ✅ **Sprzątanie na obecnym kodzie** (09.12; Pure identyczny co do piksela, w Fix That zmieniły się tylko klatki
+   zapalniczki i maszyny – ruch już nie na dwójki; usunięte też: bloom Pure (był tylko w papierze i neonie), cienie
+   i opcja `cast`, `idle()` gagów, dawne łatki beatów w panelach Fix That):
    - czasy ze słów i numerów beatów zamrożone do sekund (ok. 45 miejsc w Pure: klip.js, gagi/napisy.js, neon, samolot,
      drogowskaz, kot-taniec; drzwi `stopBeat: 153`, `BEATS[154]`, arkusz „+9 beatów”);
    - koniec ukrytego dociągania (dotyk w zapalniczce, wybuch hydrantu, start disko, zaglądania, przepaść);

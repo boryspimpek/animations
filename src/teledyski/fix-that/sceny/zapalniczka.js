@@ -2,7 +2,7 @@
 // Niemy film, czarno-biały: gość przy kawiarnianym stoliku pstryka zapalniczką (iskry na beat), płomień wyskakuje,
 // tabliczka HOT wyjaśnia sprawę, gość kiwa głową… i i tak wyciąga gumowy palec. Na „fire's” wystrzał w górę,
 // na „hot” lądowanie, dmuchanie na palec, przesłona się zamyka. Pod spodem napis jak w kinie niemym.
-// Osobna scena i kamera, własny łańcuch obrazu (kontur + film w czerni i bieli). Ruch „na dwójki” – 12 kl./s.
+// Osobna scena i kamera, własny łańcuch obrazu (kontur + film w czerni i bieli).
 // Gość w stylu gumowych rurek: ręce i nogi to rurki (makeHose) między punktami, dłoń może sięgnąć dowolnie daleko.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeHose, toonGradient } from '../diwa-rurki.js';
@@ -31,13 +31,12 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
   T.putDown = T.flame + 0.7;
   T.sign = W(li + 1, 'yet');
   // ================= AKCJA – czasy w sekundach, jak w odtwarzaczu =================
-  // Dla porównania: tabliczka HOT wyskakuje 21,97 · beaty: 22,18 / 22,57 / 22,96 / 23,38 / 23,80 / 24,24 · „hot” 24,94
+  // Dla porównania: tabliczka HOT wyskakuje 21,97 · beaty: 22,18 / 22,57 / 22,965 / 23,38 / 23,80 / 24,24 · „hot” 24,94
   const AKCJA = {
-    dotyk: 22.96, // palec w płomieniu (dociągane do najbliższego beatu); wcześniej niż ~22,9 nie zdąży kiwnąć nad tabliczką
+    dotyk: 22.965, // palec w płomieniu (na beacie); wcześniej niż ~22,9 nie zdąży kiwnąć nad tabliczką
   };
   // od dotyku akcja idzie po beatach: sięga beat wcześniej, wyskok i lądowanie zaraz po dotyku, potem macha do końca sceny
-  const nearestBeat = (x) => BEATS.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
-  T.touch = nearestBeat(AKCJA.dotyk);
+  T.touch = AKCJA.dotyk;
   T.reach = BEATS.filter((b) => b < T.touch - 0.3).pop();
   T.read = Math.max(T.sign + 0.2, Math.min(W(li + 1, 'explaining'), T.reach - 0.35)); // kiwa głową nad tabliczką, zanim sięgnie
   T.land = BEATS.find((b) => b > T.touch + 0.75);
@@ -646,7 +645,7 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
         P.pupil = 0.4;
         P.brow = 1;
       } else {
-        // macha poparzoną łapką w górze obok głowy (nie zasłania HOT); na dwójki: 4 klatki na machnięcie
+        // macha poparzoną łapką w górze obok głowy (nie zasłania HOT); 3 machnięcia na sekundę
         const k = sstep(T.land + 0.05, T.wave, t);
         const w = Math.sin((t - T.wave) * Math.PI * 2 * 3) * sstep(T.wave - 0.1, T.wave + 0.05, t);
         P.L.hand = restL.clone().lerp(v3(0.245 + 0.065 * w, 0.84 - 0.02 * Math.abs(w), 0.38), k);
@@ -752,13 +751,12 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     look: v3(0.04, 0.68, 0.2),
     fov: 33,
   };
-  function update(tReal) {
-    const t = Math.floor(tReal * 12) / 12; // ruch „na dwójki”
-    // kamera (w prawdziwym czasie – przejazdy na dwójki szły schodkami): zbliżenie na zapalniczkę → odjazd do planu
+  function update(t) {
+    // kamera: zbliżenie na zapalniczkę → odjazd do planu
     // ogólnego (płomień wyskakuje już w nim) → lekki najazd do dotyku; przy wystrzale podskok kadru
     const ease2 = (k) => k * k * (3 - 2 * k);
-    const out = ease2(sstep(KAMERA.odjazdStart, KAMERA.odjazdKoniec, tReal));
-    const wide = CAM.pos.clone().lerp(v3(0.12, 0.84, 1.75), sstep(KAMERA.odjazdKoniec, T.touch, tReal));
+    const out = ease2(sstep(KAMERA.odjazdStart, KAMERA.odjazdKoniec, t));
+    const wide = CAM.pos.clone().lerp(v3(0.12, 0.84, 1.75), sstep(KAMERA.odjazdKoniec, T.touch, t));
     camera.position.copy(CAM.close.pos).lerp(wide, out);
     const lookY = CAM.look.y + (t > T.launch && t < T.land ? 0.15 * Math.sin(((t - T.launch) / (T.land - T.launch)) * Math.PI) : 0);
     camera.lookAt(_m.copy(CAM.close.look).lerp(_b.set(CAM.look.x, lookY, CAM.look.z), out));
@@ -775,7 +773,7 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     }
     const lit = t >= T.light;
     cigTip.material = lit ? ember : mat.black;
-    ember.color.setRGB(0.95, 0.04 + 0.04 * Math.sin(tReal * 11), 0.02);
+    ember.color.setRGB(0.95, 0.04 + 0.04 * Math.sin(t * 11), 0.02);
     // zapalniczka: w dłoni albo na stoliku
     if (P.L.holdsLighter) {
       lighter.position.copy(P.L.hand).add(_a.set(0, 0.03, 0.03));
@@ -791,20 +789,20 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     sparks.forEach((sp, i) => {
       sp.visible = fk >= 0;
       if (fk < 0) return;
-      const age = tReal - T.flicks[fk];
+      const age = t - T.flicks[fk];
       const a = i * 2.4 + fk;
       sp.position.set(Math.cos(a) * age * 0.5, 0.06 + age * 0.4 - age * age * 2, Math.sin(a) * age * 0.3);
     });
     // płomień: wyskakuje (sprężyna), kołysze się
     const fl = t >= T.flame ? spring(t - T.flame, 16, 5) : 0;
     flame.visible = fl > 0.01;
-    flame.scale.set(fl * (1 + 0.08 * Math.sin(tReal * 23)), fl * (1.1 + 0.15 * Math.sin(tReal * 17)), fl);
-    flame.rotation.z = 0.15 * Math.sin(tReal * 7) + (t >= T.touch && t < T.launch ? 0.4 : 0);
+    flame.scale.set(fl * (1 + 0.08 * Math.sin(t * 23)), fl * (1.1 + 0.15 * Math.sin(t * 17)), fl);
+    flame.rotation.z = 0.15 * Math.sin(t * 7) + (t >= T.touch && t < T.launch ? 0.4 : 0);
     // światło: błysk przy każdym pstryknięciu, potem płomień przejmuje kadr, reflektor przygasa
     let flash = 0;
-    if (t < T.flame) for (const f of T.flicks) if (tReal >= f) flash = Math.max(flash, Math.exp(-(tReal - f) * 16));
-    const flameK = sstep(T.flame, T.flame + 0.25, tReal);
-    flameLight.intensity = 1.6 * fl * (1 + 0.06 * Math.sin(tReal * 23)) + 1.4 * flash;
+    if (t < T.flame) for (const f of T.flicks) if (t >= f) flash = Math.max(flash, Math.exp(-(t - f) * 16));
+    const flameK = sstep(T.flame, T.flame + 0.25, t);
+    flameLight.intensity = 1.6 * fl * (1 + 0.06 * Math.sin(t * 23)) + 1.4 * flash;
     key.intensity = SPOT * (1 - 0.6 * flameK);
     // tabliczka: wyskakuje ze stolika, chwieje się przy „explaining”
     const sg = t >= T.sign ? spring(t - T.sign, 20, 6) : 0;
@@ -814,7 +812,7 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
     // dym: z cygara od zapalenia; po dotyku z palca
     puffs.forEach((sp, i) => {
       const fromFinger = i >= 5 && t >= T.touch;
-      const ph = ((tReal * 0.7 + i * 0.2) % 1);
+      const ph = ((t * 0.7 + i * 0.2) % 1);
       sp.visible = (i < 5 && lit) || fromFinger;
       if (!sp.visible) return;
       const src = fromFinger ? arms.L.hand.g.localToWorld(_a.set(0, -0.11, 0)) : cigar.localToWorld(_a.set(0, 0, 0.13));
@@ -823,14 +821,14 @@ export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li 
       sp.scale.set(s, s, 1);
       sp.material.opacity = (1 - ph) * (fromFinger ? 0.8 : 0.35);
     });
-    drawSub(tReal);
+    drawSub(t);
     fitSub();
     // przesłona: otwiera się na starcie, zamyka na końcu (środek na gościu)
-    const open = sstep(T.start, T.start + 0.35, tReal);
-    const close = 1 - sstep(T.end - 0.32, T.end, tReal);
+    const open = sstep(T.start, T.start + 0.35, t);
+    const close = 1 - sstep(T.end - 0.32, T.end, t);
     pipe.film.uniforms.uIris.value = 1.15 * Math.min(open, close);
     pipe.film.uniforms.uIrisC.value = [0.5, 0.56];
-    pipe.setTime(tReal);
+    pipe.setTime(t);
   }
 
   return {

@@ -126,7 +126,7 @@ export function createComicBurst(THREE, kit, { text = 'BONK!', size = 1, dur = 0
     const m = new THREE.Mesh(g, null); // geometria rejestrowana do zwolnienia przez geo() przy tworzeniu
     m.position.z = z;
     m.frustumCulled = false; // obrót do kamery liczony dopiero przed rysowaniem
-    kit.reg(m, role, { edges: false, cast: false, map });
+    kit.reg(m, role, { edges: false, map });
     m.onBeforeRender = faceCamera;
     parent.add(m);
     meshes.push(m);
@@ -262,7 +262,7 @@ export function createDizzyStars(THREE, kit, { n = 3, dur = 1.6, r = 0.32, size 
     const ink = new THREE.Mesh(inkG, null);
     const fill = new THREE.Mesh(fillG, null);
     fill.position.z = 0.005;
-    s.add(kit.reg(ink, 'comicInk', { edges: false, cast: false }), kit.reg(fill, 'comicStar', { edges: false, cast: false }));
+    s.add(kit.reg(ink, 'comicInk', { edges: false }), kit.reg(fill, 'comicStar', { edges: false }));
     group.add(s);
     stars.push(s);
   }

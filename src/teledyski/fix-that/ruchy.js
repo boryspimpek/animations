@@ -460,48 +460,6 @@ export const MOVES = {
       };
     },
   },
-  dramat: {
-    label: 'dramat (omdlenie jak w niemym kinie)',
-    ekran: (u) => ({ mode: u < 5.2 ? 'kropki' : 'haha' }),
-    fn: (u, b) => {
-      // dłoń do czoła, odchylenie w tył, westchnienia… i nagle „żartowałam” – prostuje się jak gdyby nigdy nic
-      const dr = kf(u, [[0, 0], [1.6, 1], [5, 1], [5.4, 0]]);
-      const sigh = Math.sin(Math.PI * Math.max(0, u - 1.6)) * kf(u, [[1.6, 0], [2.2, 1], [4.6, 1], [5, 0]]);
-      const ok = kf(u, [[5, 0], [5.4, 1], [7, 1], [8, 0]]); // wyprostowana, dumna
-      const p = pulse(b) * ok;
-      return {
-        x: 0.3,
-        crouch: 0.02 * dr + 0.012 * sigh,
-        lean: -0.2 * dr - 0.04 * sigh,
-        leanSide: 0.14 * dr,
-        twist: -0.15 * dr,
-        hipTilt: -0.1 * dr + 0.1 * ok,
-        tilt: 0.2 * dr - 0.12 * ok,
-        nod: -0.35 * dr + 0.05 * sigh + (-0.12 + 0.08 * p) * ok,
-        turn: 0.2 * dr,
-        // prawa: grzbiet dłoni do czoła (do monitora)
-        raiseR: 0.2 + 1.65 * dr,
-        fwdR: 0.75 * dr,
-        bendR: 0.15 + 1.75 * dr,
-        armTwistR: -0.5 * dr,
-        flexR: 0.5 * dr,
-        curlR: 0.3 - 0.3 * dr,
-        spreadR: 0.4 * dr,
-        // lewa opada w bok i do tyłu, dłoń otwarta; po „żartowałam” – na biodro
-        raiseL: 0.2 + 0.55 * dr + 0.65 * ok,
-        fwdL: -0.45 * dr,
-        bendL: 0.15 + 0.1 * dr + 1.85 * ok,
-        armTwistL: 1.55 * ok,
-        spreadL: dr,
-        curlL: 0.3 - 0.3 * dr + 0.3 * ok,
-        flexL: -0.3 * dr,
-        // lewa noga zgięta w kolanie, na palcach
-        thighL: -0.25 * dr,
-        kneeL: 0.6 * dr,
-        footL: 0.55 * dr,
-      };
-    },
-  },
   palec: {
     label: 'nie-nie (grozi palcem)',
     ekran: (u) => ({ mode: u < 3 ? 'przewraca' : 'wykrzyknik' }),
@@ -613,7 +571,7 @@ export const MOVES = {
   },
 };
 
-export const SHOW = ['spiew', 'biodra', 'fala', 'jazz', 'charleston', 'shimmy', 'wskazuje', 'pstryk', 'kankan', 'palec', 'piruet', 'wzrusza', 'dramat', 'uklon', 'koniec'];
+export const SHOW = ['spiew', 'biodra', 'fala', 'jazz', 'charleston', 'shimmy', 'wskazuje', 'pstryk', 'kankan', 'palec', 'piruet', 'wzrusza', 'uklon', 'koniec'];
 export const LEN = 8; // długość ruchu w beatach
 export const FIRST = 'spiew'; // poprzednik pierwszego ruchu w trybie „pokaz”
 MOVES.koniec.once = true; // nie zapętla się: po wyłączeniu zostaje zgaszona

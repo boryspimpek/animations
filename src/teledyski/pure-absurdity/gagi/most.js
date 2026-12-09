@@ -55,7 +55,7 @@ export function createBridge(THREE, kit, { gap, neon, heroX, t0 }) {
     g.add(kit.reg(new THREE.Mesh(plankGeo, null), 'sign'));
     const ch = new THREE.Mesh(charGeo, null);
     ch.position.y = H / 2 + 0.006;
-    g.add(kit.reg(ch, 'neon', { edges: false, cast: false, map: texs[k] }));
+    g.add(kit.reg(ch, 'neon', { edges: false, map: texs[k] }));
     g.visible = false;
     return { g, land: new THREE.Vector3(gap.x0 + (k + 0.5) * L, -H / 2, Z), start: new THREE.Vector3() };
   });

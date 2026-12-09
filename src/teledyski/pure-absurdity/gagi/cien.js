@@ -83,19 +83,19 @@ export function createShadowDance(THREE, kit, { heroX, lampX, t0, danceBeats = 8
   const bulbC = new THREE.Mesh(bulbGeo, null);
   for (const [b, role] of [[bulbY, 'bulb'], [bulbC, 'accent']]) {
     b.position.copy(BULB);
-    lamp.add(kit.reg(b, role, { edges: false, cast: false }));
+    lamp.add(kit.reg(b, role, { edges: false }));
   }
   // snop światła: stożek od żarówki do chodnika
   const beamH = 2.95;
   const beam = new THREE.Mesh(geo(new THREE.ConeGeometry(1.3, beamH, 24, 1, true).translate(0, -beamH / 2, 0)), null);
   beam.position.copy(BULB);
-  lamp.add(kit.reg(beam, 'beam', { edges: false, cast: false }));
+  lamp.add(kit.reg(beam, 'beam', { edges: false }));
   const poolGeo = geo(new THREE.CircleGeometry(1.7, 32).rotateX(-Math.PI / 2));
   const poolY = new THREE.Mesh(poolGeo, null);
   const poolC = new THREE.Mesh(poolGeo, null);
   for (const [p, role] of [[poolY, 'pool'], [poolC, 'poolAccent']]) {
     p.position.set(LX, 0.012, 0.2);
-    kit.reg(p, role, { edges: false, cast: false });
+    kit.reg(p, role, { edges: false });
   }
 
   // ---------------------------------------------------------------- tańczący cień (płaska sylwetka)
