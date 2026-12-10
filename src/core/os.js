@@ -180,7 +180,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
     let timer = 0;
     addTrack({
       id: 'momenty',
-      label: '⏱ momenty',
+      label: '⏱ moments',
       kind: 'moment',
       root: 'momenty',
       lazy: true, // przeciąganie bez przebudowy – dopiero po puszczeniu
@@ -193,7 +193,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
       reset(m) {
         m.t = start(m.key);
       },
-      text: (m) => `${m.label}${m.t !== start(m.key) ? ` (na początku sesji ${start(m.key)})` : ''}`,
+      text: (m) => `${m.label}${m.t !== start(m.key) ? ` (at session start ${start(m.key)})` : ''}`,
       onChange() {
         sync();
         if (Object.keys(values).every((k) => values[k] === applied[k])) return;
@@ -303,9 +303,9 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
     saveTimer = 0;
     try {
       await post('os.json', serialize(fileData()));
-      ui?.status('zapisano ✓');
+      ui?.status('saved ✓');
     } catch (e) {
-      ui?.status(`błąd zapisu: ${e.message}`);
+      ui?.status(`save error: ${e.message}`);
     }
   }
   function save() {
@@ -323,30 +323,30 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
   }
   function restoreFrozen() {
     if (!frozen) return;
-    if (!confirm('Przywrócić zamrożoną wersję osi (ujęcia, style, znaczniki)? Można cofnąć.')) return;
+    if (!confirm('Restore the frozen version of the timeline (shots, styles, markers)? You can undo this.')) return;
     applyData(frozen);
   }
   async function restoreSession() {
-    if (!confirm('Wrócić do osi z początku sesji (z chwili uruchomienia npm run dev)? Można cofnąć.')) return;
+    if (!confirm('Go back to the timeline from the session start (when npm run dev was launched)? You can undo this.')) return;
     try {
       const r = await fetch(`/__sesja/${utwor}/os.json`);
       if (!r.ok) throw new Error(await r.text());
       applyData(await r.json());
-      ui?.status('początek sesji ✓');
+      ui?.status('session start ✓');
     } catch (e) {
-      ui?.status(`błąd: ${e.message}`);
+      ui?.status(`error: ${e.message}`);
     }
   }
   async function freeze() {
-    if (!confirm('Zamrozić obecną wersję osi? Nadpisze poprzednią zamrożoną (dane/oryginal/os.json).')) return;
+    if (!confirm('Freeze the current timeline? It replaces the previous frozen version (dane/oryginal/os.json).')) return;
     const d = fileData();
     try {
       await post('oryginal/os.json', serialize(d));
       frozen = JSON.parse(JSON.stringify(d));
       pamiec.set(utwor, { dane: fileData(), history, frozen });
-      ui?.status('zamrożono obecną wersję ✓');
+      ui?.status('current version frozen ✓');
     } catch (e) {
-      ui?.status(`błąd: ${e.message}`);
+      ui?.status(`error: ${e.message}`);
     }
   }
 
@@ -359,17 +359,17 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
     el.id = 'os';
     el.innerHTML = `
       <div class="os-tools">
-        <label title="wstawianie i przeciąganie dociąga do najbliższego beatu (przeciąganie z Shiftem – bez dociągania)"><input type="checkbox" data-o="snap"> na beat</label>
-        <button data-a="undo" title="cofnij (Ctrl+Z)">↶ cofnij</button>
-        <button data-a="fit" title="cała piosenka (kółko myszy nad ścieżkami – powiększ, Shift + kółko – przewiń)">↔ całość</button>
+        <label title="inserting and dragging snap to the nearest beat (drag with Shift – no snapping)"><input type="checkbox" data-o="snap"> snap to beat</label>
+        <button data-a="undo" title="undo (Ctrl+Z)">↶ undo</button>
+        <button data-a="fit" title="whole song (mouse wheel over the tracks – zoom, Shift + wheel – scroll)">↔ fit all</button>
         <span class="os-zoom"></span>
         <span class="os-choices"></span>
         <span class="os-extra"></span>
         <span class="os-spacer"></span>
         <span class="os-status"></span>
-        ${AUTOR ? `<button data-a="session" title="oś z chwili uruchomienia npm run dev – cofa wszystko z tej sesji (można cofnąć)">↺ początek sesji</button>
-        <button data-a="restore" title="wstaw zamrożoną wersję osi – kopię zapasową (można cofnąć)">przywróć zamrożoną</button>
-        <button data-a="freeze" title="zapisz obecną oś jako zamrożoną wersję – kopię zapasową (dane/oryginal/os.json)">zamroź obecną</button>` : ''}
+        ${AUTOR ? `<button data-a="session" title="timeline from when npm run dev was launched – reverts everything from this session (can be undone)">↺ session start</button>
+        <button data-a="restore" title="bring back the frozen version of the timeline – the backup copy (can be undone)">restore frozen</button>
+        <button data-a="freeze" title="save the current timeline as the frozen version – the backup copy (dane/oryginal/os.json)">freeze current</button>` : ''}
       </div>
       <div class="os-inspector"></div>
       <div class="os-lanes"><div class="os-head"></div></div>`;
@@ -397,10 +397,10 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
     const beatLane = document.createElement('div');
     beatLane.className = 'os-lane os-beats';
     function renderFixed() {
-      textLane.innerHTML = `<span class="os-label">tekst</span><div class="os-in">${LINES.filter((l) => inView(l.start, l.end))
+      textLane.innerHTML = `<span class="os-label">lyrics</span><div class="os-in">${LINES.filter((l) => inView(l.start, l.end))
         .map((l) => `<i style="left:${pctC(l.start)};width:calc(${pctC(l.end)} - ${pctC(l.start)})" title="${esc(fmt(l.start))} · ${esc(l.text)}">${esc(l.text)}</i>`)
         .join('')}</div>`;
-      beatLane.innerHTML = `<span class="os-label">beaty</span>${BEATS.map((b, i) => (b <= duration && inView(b) ? `<i class="${i % 4 === 0 ? 'bar' : ''}" style="left:${pct(b)}"></i>` : ''))
+      beatLane.innerHTML = `<span class="os-label">beats</span>${BEATS.map((b, i) => (b <= duration && inView(b) ? `<i class="${i % 4 === 0 ? 'bar' : ''}" style="left:${pct(b)}"></i>` : ''))
         .join('')}`;
     }
     function renderAll() {
@@ -408,7 +408,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
       tracks.forEach((x) => renderLane(x));
       headEl.style.left = pct(clock.time);
       const zoomed = span < duration - 1e-6;
-      zoomEl.textContent = zoomed ? `widok ${fmt(v0)}–${fmt(v0 + span)}` : '';
+      zoomEl.textContent = zoomed ? `view ${fmt(v0)}–${fmt(v0 + span)}` : '';
       el.querySelector('[data-a=fit]').disabled = !zoomed;
     }
     /** nowy widok (przycięty do piosenki) */
@@ -494,7 +494,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
           const t1 = ms[i + 1]?.t ?? duration;
           if (!inView(m.t, t1)) return;
           const sel = selected?.m === m ? ' sel' : '';
-          const edge = tr.edges && m.t >= v0 ? `<u class="os-edge" data-i="${i}" title="przeciągnij sam początek"></u>` : '';
+          const edge = tr.edges && m.t >= v0 ? `<u class="os-edge" data-i="${i}" title="drag just the start"></u>` : '';
           html += `<b class="os-seg${sel}" data-i="${i}" style="left:${pctC(m.t)};width:calc(${pctC(t1)} - ${pctC(m.t)});--c:${tr.colorOf(m.wartosc)}" title="${fmt(m.t)} · ${esc(tr.text(m))}">${edge}${esc(tr.text(m))}</b>`;
         });
       } else if (tr.kind === 'moment') {
@@ -537,7 +537,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
           if (inView(ms[a].t, t1)) {
             html += `<b class="os-seg os-ujecie${ms[a].t >= v0 ? '' : ' cont'}${c ? ' alt' : ''}" style="left:${pctC(ms[a].t)};width:calc(${pctC(t1)} - ${pctC(ms[a].t)})${c ? `;--s:${c}` : ''}"></b>`;
             for (let k = a; k < z; k++) html += seg(ms[k].t, ms[k + 1].t, ms[k + 1].move ?? 'smooth', tr.segText(ms[k + 1]));
-            html += seg(ms[z].t, t1, 'hold', a === z ? tr.holdText(ms[z]) : 'stoi');
+            html += seg(ms[z].t, t1, 'hold', a === z ? tr.holdText(ms[z]) : 'holds');
           }
           for (let k = a; k <= z; k++) {
             const m = ms[k];
@@ -560,7 +560,7 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
     function renderInspector() {
       if (!selected || !selected.tr.marks.includes(selected.m)) {
         selected = null;
-        insEl.innerHTML = `<span class="os-hint">Kliknij znacznik, żeby go edytować · przeciągnij, żeby przesunąć (Shift – bez dociągania) · klawisze ścieżek wstawiają znacznik w bieżącej chwili · kółko – powiększ, Shift + kółko – przewiń</span>`;
+        insEl.innerHTML = `<span class="os-hint">Click a marker to edit it · drag to move it (Shift – no snapping) · track keys insert a marker at the current moment · wheel – zoom, Shift + wheel – scroll</span>`;
         return;
       }
       const { tr, m } = selected;
@@ -569,12 +569,12 @@ export function createTimeline(ctx, { utwor, dane: plik = {}, oryginal = null, s
           .map(([k, l]) => `<option value="${k}"${String(m[f.key] ?? '') === k ? ' selected' : ''}>${esc(l)}</option>`)
           .join('')}</select>`;
       insEl.innerHTML = `<b>${esc(tr.label)}</b>
-        <label title="czas znacznika [s] – wpisz albo ↑/↓ (0,01 s), z Shiftem 0,1 s"><input type="number" data-f="t" step="0.01" min="0" value="${m.t.toFixed(3)}"> s</label>
+        <label title="marker time [s] – type it or use ↑/↓ (0.01 s), with Shift 0.1 s"><input type="number" data-f="t" step="0.01" min="0" value="${m.t.toFixed(3)}"> s</label>
         ${(tr.fields ?? []).map((f) => `<label>${esc(f.label)} ${sel(f)}</label>`).join('')}
         ${(tr.actions ?? []).map((a, i) => `<button data-act="${i}" title="${esc(a.title ?? '')}">${esc(a.label)}</button>`).join('')}
-        <button data-a="prev" title="o beat wcześniej">◀ beat</button>
-        <button data-a="next" title="o beat później">beat ▶</button>
-        <button data-a="del" title="${tr.fixed ? 'czas z początku sesji – z chwili uruchomienia npm run dev (Delete)' : 'usuń (Delete)'}">${tr.fixed ? '↺ początek sesji' : '✕ usuń'}</button>`;
+        <button data-a="prev" title="one beat earlier">◀ beat</button>
+        <button data-a="next" title="one beat later">beat ▶</button>
+        <button data-a="del" title="${tr.fixed ? 'time from the session start – when npm run dev was launched (Delete)' : 'delete (Delete)'}">${tr.fixed ? '↺ session start' : '✕ delete'}</button>`;
     }
 
     // ---------------------------------------------------------------- myszka na ścieżkach

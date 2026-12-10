@@ -6,7 +6,7 @@
 import { beat } from './muzyka.js';
 import { createComicBurst } from './komiks.js';
 
-export const HYDRANT = { label: 'Hydrant: przecieka i wybucha' };
+export const HYDRANT = { label: 'Hydrant: leaks and bursts' };
 
 const G = 9.8;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));

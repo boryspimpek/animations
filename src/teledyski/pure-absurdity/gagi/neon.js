@@ -10,15 +10,15 @@ import { momentValues } from '../../../core/sceny.js';
 // samolocik przecina nitkę dopiero po napisach na sznurku (L6), żeby oba gagi nie walczyły o uwagę;
 // obrót na "5" ok. 0,85 s po przecięciu, żeby tabliczka zdążyła opaść i się pokołysać
 export const MOMENTY = {
-  zapal: { t: 19.6, label: 'neon się zapala' }, // start migotania („Two” jest w 19,19 s)
-  szarpie: { t: 20.49, label: 'tabliczka szarpie' }, // „five”
-  nitka: { t: 37.0, label: 'nitka przecięta' }, // samolocik przecina prawą nitkę – tabliczka opada
-  piatka: { t: 37.845, label: 'tabliczka → 5' },
+  zapal: { t: 19.6, label: 'neon lights up' }, // start migotania („Two” jest w 19,19 s)
+  szarpie: { t: 20.49, label: 'sign jerks' }, // „five”
+  nitka: { t: 37.0, label: 'string cut' }, // samolocik przecina prawą nitkę – tabliczka opada
+  piatka: { t: 37.845, label: 'sign → 5' },
 };
 const T_PLACE = 19.192; // „Two” (L2) – miejsce budynku z neonem: bohater ma go w kadrze z boku (to „gdzie”, nie moment)
 
 export const NEON = {
-  label: 'Neon „2 + 2 = 4”',
+  label: 'Neon “2 + 2 = 4”',
 };
 
 // migotanie przy zapalaniu: [czas od startu, świeci?]

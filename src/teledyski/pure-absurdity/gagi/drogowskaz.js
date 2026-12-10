@@ -10,9 +10,9 @@ import { momentValues } from '../../../core/sceny.js';
 
 // momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
 export const MOMENTY = {
-  obrot: { t: 15.496, label: 'strzałki ruszają' }, // „away” (L0) – instrukcja właśnie wylądowała (lot kartki w klip.js kończy się w tej chwili)
-  odrywa: { t: 17.208, label: 'THIS WAY się odrywa' }, // „happens” (L1)
-  wbija: { t: 18.87, label: 'strzałka się wbija' }, // „day” (L1)
+  obrot: { t: 15.496, label: 'arrows start moving' }, // „away” (L0) – instrukcja właśnie wylądowała (lot kartki w klip.js kończy się w tej chwili)
+  odrywa: { t: 17.208, label: 'THIS WAY breaks off' }, // „happens” (L1)
+  wbija: { t: 18.87, label: 'arrow sticks in' }, // „day” (L1)
 };
 
 const LABELS = ['THIS WAY', 'HOME', 'LOGIC', 'THAT WAY'];
@@ -34,7 +34,7 @@ function spinAt(t, T_SPIN, T_DETACH) {
   return s;
 }
 
-export const SIGNPOST = { label: 'Drogowskaz' };
+export const SIGNPOST = { label: 'Signpost' };
 
 /** x – gdzie stoi słup (domyślnie: bohater mija go, gdy strzałki ruszają); momenty – { obrot, odrywa, wbija } [s] */
 export function createSignpost(THREE, kit, { heroX, x, momenty = {} }) {

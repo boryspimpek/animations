@@ -11,9 +11,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
  * podbarwianie – mocne kolory zostają w cz.-b. (uKeep), drganie klatki w okienku projektora (uWeave).
  */
 export const WYGLADY = {
-  klub: { label: 'klub (kolor)', kontur: 1.6, poswiata: 0.55, ziarno: 0, migotanie: 3, winieta: 1, czb: 0, podbarwianie: 0, drganie: 0 },
-  niemy: { label: 'niemy film (cz.-b.)', kontur: 1.8, poswiata: 0.6, ziarno: 0, migotanie: 1.6, winieta: 0.8, czb: 1, podbarwianie: 1, drganie: 1 },
-  noir: { label: 'noir (cz.-b., gruby tusz)', kontur: 2.1, poswiata: 0.4, ziarno: 0, migotanie: 1.4, winieta: 0.8, czb: 1, podbarwianie: 1, drganie: 1 },
+  klub: { label: 'club (color)', kontur: 1.6, poswiata: 0.55, ziarno: 0, migotanie: 3, winieta: 1, czb: 0, podbarwianie: 0, drganie: 0 },
+  niemy: { label: 'silent film (b&w)', kontur: 1.8, poswiata: 0.6, ziarno: 0, migotanie: 1.6, winieta: 0.8, czb: 1, podbarwianie: 1, drganie: 1 },
+  noir: { label: 'noir (b&w, heavy ink)', kontur: 2.1, poswiata: 0.4, ziarno: 0, migotanie: 1.4, winieta: 0.8, czb: 1, podbarwianie: 1, drganie: 1 },
 };
 /** pola zestawu (bez nazwy) */
 export const lookValues = (key) => {

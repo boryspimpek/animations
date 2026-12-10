@@ -18,29 +18,29 @@ import { momentValues } from '../../../core/sceny.js';
 // momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy). LOGIC wstaje z bohaterem (moment bohatera „Logic”),
 // sznurek siada przy cięciu nitki neonu, litery na dachach idą za tańcem kota („heavy”, „beat”) – te podaje klip.js.
 export const MOMENTY = {
-  logicPada: { t: 13.16, label: 'LOGIC pada' }, // „day” (L0: „took a day off”)
-  instrukcja: { t: 40.031, label: 'instrukcja wylatuje' }, // strona wylatuje z rąk (tuż przed „readin’”)
-  instrukcjaPelna: { t: 40.361, label: 'instrukcja przed kamerą' },
-  instrukcjaObrot: { t: 41.06, label: 'instrukcja: obrót' }, // tuż przed „wrong”
-  instrukcjaPowrot: { t: 42.2, label: 'instrukcja wraca' }, // po „page”
+  logicPada: { t: 13.16, label: 'LOGIC falls' }, // „day” (L0: „took a day off”)
+  instrukcja: { t: 40.031, label: 'manual flies out' }, // strona wylatuje z rąk (tuż przed „readin’”)
+  instrukcjaPelna: { t: 40.361, label: 'manual in front of the camera' },
+  instrukcjaObrot: { t: 41.06, label: 'manual: flip' }, // tuż przed „wrong”
+  instrukcjaPowrot: { t: 42.2, label: 'manual goes back' }, // po „page”
   chaos: { t: 42.3209, label: 'CHAOS' }, // pierwsza litera (beat na „Funny”, L9); kolejne co beat
-  chaosWyskok: { t: 44.063, label: 'CHAOS wyskakuje' }, // tuż przed „steals”
-  linie: { t: 48.24, label: 'linie' }, // linie rysują się tuż przed „Readin' all the nonsense” (L11)
-  puzzel: { t: 51.89, label: 'puzzel' }, // „Nothing” (L12)
-  puzzelPasuje: { t: 53.75, label: 'puzzel pasuje' }, // „fits”
-  puzzelNeat: { t: 54.425, label: 'puzzel: neat' }, // „neat”
-  dachyTaniec: { t: 56.74, label: 'litery tańczą' }, // „dancin’” (L13)
+  chaosWyskok: { t: 44.063, label: 'CHAOS pops up' }, // tuż przed „steals”
+  linie: { t: 48.24, label: 'lines' }, // linie rysują się tuż przed „Readin' all the nonsense” (L11)
+  puzzel: { t: 51.89, label: 'puzzle' }, // „Nothing” (L12)
+  puzzelPasuje: { t: 53.75, label: 'puzzle fits' }, // „fits”
+  puzzelNeat: { t: 54.425, label: 'puzzle: neat' }, // „neat”
+  dachyTaniec: { t: 56.74, label: 'letters dance' }, // „dancin’” (L13)
 };
 
 export const TYPO = {
-  napisLogic: { label: 'Napis L0: LOGIC przewraca się (chodnik)' },
-  napisJezdnia: { label: 'Napis L1: MIDDLE OF THE DAY (jezdnia)' },
-  napisSznurek: { label: 'Napis L6: kartki na sznurku (fasady)' },
-  napisInstrukcja: { label: 'Napis L8: instrukcja przed kamerą (READIN’ OFF THE WRONG PAGE)' },
-  napisChaos: { label: 'Napis L9: CHAOS na płytach' },
-  napisLinie: { label: 'Napis L11: między liniami (przepaść)' },
-  napisPuzzel: { label: 'Napis L12: puzzel w gruncie' },
-  napisDachy: { label: 'Napis L13: PURE ABSURDITY (dachy)' },
+  napisLogic: { label: 'Lettering L0: LOGIC tips over (sidewalk)' },
+  napisJezdnia: { label: 'Lettering L1: MIDDLE OF THE DAY (street)' },
+  napisSznurek: { label: 'Lettering L6: cards on a string (facades)' },
+  napisInstrukcja: { label: 'Lettering L8: manual in front of the camera (READIN’ OFF THE WRONG PAGE)' },
+  napisChaos: { label: 'Lettering L9: CHAOS on the slabs' },
+  napisLinie: { label: 'Lettering L11: between the lines (chasm)' },
+  napisPuzzel: { label: 'Lettering L12: puzzle in the ground' },
+  napisDachy: { label: 'Lettering L13: PURE ABSURDITY (roofs)' },
 };
 
 const words = (line, from, to) => LINES[line].words.slice(from, to);

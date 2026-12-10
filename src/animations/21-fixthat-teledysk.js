@@ -24,8 +24,8 @@ import ustawieniaOryginal from '../teledyski/fix-that/dane/oryginal/ustawienia.j
 import { asset } from '../core/tryb.js';
 
 export const meta = {
-  title: 'Fix That · teledysk',
-  opis: 'Diwa AI w jazzowym klubie z lat 20. bez litości roastuje ludzi.',
+  title: 'Fix That · music video',
+  opis: 'An AI diva in a 1920s jazz club roasts humans without mercy.',
   order: 21,
   background: 0x060403,
   frame: { width: 1920, height: 1080 },
@@ -40,9 +40,9 @@ const SH = KLUB.stageH;
 // Intro: pianino gra solo do ok. 5,5 s (wtedy wchodzi zespół), śpiew od 12,0 s. Przejazd kamery jest w ujęciach reżysera.
 // Momenty klubu (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
 const M_KLUB = {
-  swiatla: { t: 9.288, label: 'światła' }, // reflektory trafiają w scenę (na beacie)
+  swiatla: { t: 9.288, label: 'lights' }, // reflektory trafiają w scenę (na beacie)
 };
-const MOC = { normal: 'normal', mocno: 'mocno', bardzo: 'bardzo mocno' };
+const MOC = { normal: 'normal', mocno: 'loud', bardzo: 'very loud' }; // klucze zapisują się w os.json, podpisy – na osi
 
 export default function setup(ctx) {
   const { THREE, scene, camera, controls, gui, renderer } = ctx;
@@ -79,7 +79,7 @@ export default function setup(ctx) {
   // moc dęciaków: od znacznika do następnego (przed pierwszym normal); 1 / 2 / 3 wstawia
   const brassMarks = (tr) => club.dety.setMarks(tr.marks.map((m) => ({ t: m.t, moc: m.wartosc })));
   const brass = timeline.stateTrack({
-    id: 'dety', label: '🎺 dęciaki', values: MOC, start: 'normal',
+    id: 'dety', label: '🎺 brass', values: MOC, start: 'normal',
     keys: { Digit1: 'normal', Digit2: 'mocno', Digit3: 'bardzo', Numpad1: 'normal', Numpad2: 'mocno', Numpad3: 'bardzo' },
     colors: { normal: '#55556a', mocno: '#c9963c', bardzo: '#ff6a2a' },
     onChange: brassMarks,
@@ -89,8 +89,8 @@ export default function setup(ctx) {
   let choreoTrack = [];
   const choreoMarks = (tr) => (choreoTrack = tr.marks.map((m) => ({ b: beatPos(m.t), ruch: m.wartosc })));
   const choreo = timeline.stateTrack({
-    id: 'diwa', label: '💃 diwa', values: Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [k, m.label])),
-    insertKey: 'KeyM', choice: { label: 'ruch (M)', value: 'jazz' },
+    id: 'diwa', label: '💃 diva', values: Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [k, m.label])),
+    insertKey: 'KeyM', choice: { label: 'move (M)', value: 'jazz' },
     onChange: choreoMarks,
   });
   choreoMarks(choreo);
@@ -126,9 +126,9 @@ export default function setup(ctx) {
     shots: () => director.shots,
     momenty: () => timeline.track('momenty')?.marks ?? [],
     sceny: [
-      defineScene({ id: 'klub', label: 'klub', stala: true, build: () => ({ render: () => pipe.render() }) }),
-      defineScene({ id: 'zapalniczka', label: 'zapalniczka', build: () => withLook('zapalniczka', createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, momenty: sceneMoments('zapalniczka') })) }),
-      defineScene({ id: 'maszyna', label: 'maszyna', build: () => withLook('maszyna', createMaszyna(THREE, { renderer, LINES, wordTime, momenty: sceneMoments('maszyna') })) }),
+      defineScene({ id: 'klub', label: 'club', stala: true, build: () => ({ render: () => pipe.render() }) }),
+      defineScene({ id: 'zapalniczka', label: 'lighter', build: () => withLook('zapalniczka', createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, momenty: sceneMoments('zapalniczka') })) }),
+      defineScene({ id: 'maszyna', label: 'typewriter', build: () => withLook('maszyna', createMaszyna(THREE, { renderer, LINES, wordTime, momenty: sceneMoments('maszyna') })) }),
     ],
   });
 
@@ -153,47 +153,47 @@ export default function setup(ctx) {
   audio.enabled = params.muzyka;
 
   // ------------------------------------------------------------ GUI
-  const fD = gui.addFolder('Diwa');
-  fD.add(params, 'diwa').name('na scenie').onChange((v) => (anchor.visible = v));
-  const moveOpts = { 'choreografia (oś czasu)': 'choreo', 'pokaz (wszystko po kolei)': 'pokaz', ...Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [m.label, k])) };
-  fD.add(params, 'ruch', moveOpts).name('ruch');
-  fD.add(params, 'napisy').name('napisy').onChange((v) => !v && titles.update(-1));
-  fD.add(params, 'sceny').name('sceny pełnoekranowe');
+  const fD = gui.addFolder('Diva');
+  fD.add(params, 'diwa').name('on stage').onChange((v) => (anchor.visible = v));
+  const moveOpts = { 'choreography (timeline)': 'choreo', 'showcase (all moves in turn)': 'pokaz', ...Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [m.label, k])) };
+  fD.add(params, 'ruch', moveOpts).name('move');
+  fD.add(params, 'napisy').name('lyrics cards').onChange((v) => !v && titles.update(-1));
+  fD.add(params, 'sceny').name('full-screen scenes');
   // ustawienia (⚙ → zapis do dane/ustawienia.json, tylko wartości różne od kodu)
-  settings.folder('dety', 'Sekcja dęta', club.dety, {
-    'params.bujanie': { label: 'bujanie', min: 0, max: 2, step: 0.05 },
-    'params.dmuchanie': { label: 'dmuchanie – siła', min: 0, max: 3, step: 0.05 },
+  settings.folder('dety', 'Brass section', club.dety, {
+    'params.bujanie': { label: 'bobbing', min: 0, max: 2, step: 0.05 },
+    'params.dmuchanie': { label: 'blowing – strength', min: 0, max: 3, step: 0.05 },
     'params.czestosc': {
-      label: 'czary – częstość',
-      options: { 'tylko ataki z nagrania': 0, 'co 2 beaty': 0.5, 'co beat': 1, 'co pół beatu': 2 },
+      label: 'bells – pulse rate',
+      options: { 'only attacks from the recording': 0, 'every 2 beats': 0.5, 'every beat': 1, 'every half beat': 2 },
       onChange: () => club.dety.setMarks(),
     },
-    'params.nutki': { label: 'nutki' },
-    'group.visible': { label: 'widoczna' },
+    'params.nutki': { label: 'music notes' },
+    'group.visible': { label: 'visible' },
   });
-  settings.folder('swiatlo', 'Światło i dym', { params, rampa: club.rampa }, {
-    'params.reflektory': { label: 'reflektory prowadzące', min: 0, max: 400, step: 1, onChange: (v) => club.follow.forEach((s) => (s.intensity = v)) },
-    'params.plama': { label: 'światło sceny', min: 0, max: 120, step: 1, onChange: (v) => (club.wash.intensity = v) },
-    'params.smugi': { label: 'smugi reflektorów', min: 0, max: 0.3, step: 0.005, onChange: (v) => club.followBeams.forEach((b) => (b.material.uniforms.uOpacity.value = v)) },
-    'params.snop': { label: 'snop rzutnika', min: 0, max: 0.3, step: 0.005, onChange: (v) => (club.beams[club.beams.length - 1].material.uniforms.uOpacity.value = v) },
-    'params.mgla': { label: 'mgła (dym w głąb)', min: 0, max: 0.1, step: 0.001, onChange: (v) => (scene.fog.density = v) },
-    'rampa.szansa': { label: 'rampa – ile żarówek błyska na beat', min: 0, max: 1, step: 0.05 },
-    'rampa.blysk': { label: 'rampa – siła błysku', min: 0, max: 2, step: 0.05 },
-    'rampa.tlo': { label: 'rampa – jasność między błyskami', min: 0, max: 1, step: 0.05 },
+  settings.folder('swiatlo', 'Light and smoke', { params, rampa: club.rampa }, {
+    'params.reflektory': { label: 'follow spots', min: 0, max: 400, step: 1, onChange: (v) => club.follow.forEach((s) => (s.intensity = v)) },
+    'params.plama': { label: 'stage wash', min: 0, max: 120, step: 1, onChange: (v) => (club.wash.intensity = v) },
+    'params.smugi': { label: 'spotlight beams', min: 0, max: 0.3, step: 0.005, onChange: (v) => club.followBeams.forEach((b) => (b.material.uniforms.uOpacity.value = v)) },
+    'params.snop': { label: 'projector beam', min: 0, max: 0.3, step: 0.005, onChange: (v) => (club.beams[club.beams.length - 1].material.uniforms.uOpacity.value = v) },
+    'params.mgla': { label: 'fog (smoke in depth)', min: 0, max: 0.1, step: 0.001, onChange: (v) => (scene.fog.density = v) },
+    'rampa.szansa': { label: 'footlights – bulbs flashing per beat', min: 0, max: 1, step: 0.05 },
+    'rampa.blysk': { label: 'footlights – flash strength', min: 0, max: 2, step: 0.05 },
+    'rampa.tlo': { label: 'footlights – glow between flashes', min: 0, max: 1, step: 0.05 },
   });
   // obraz: folder na scenę, „wygląd” wstawia zestaw z obraz.js (WYGLADY), suwaki go poprawiają
-  const fObraz = gui.addFolder('Obraz');
+  const fObraz = gui.addFolder('Picture');
   const LOOK_DEFS = {
-    kontur: { label: 'kontur [px]', min: 0, max: 4, step: 0.05 },
-    poswiata: { label: 'poświata', min: 0, max: 2, step: 0.01 },
-    ziarno: { label: 'ziarno', min: 0, max: 4, step: 0.01 },
-    migotanie: { label: 'migotanie / rysy', min: 0, max: 3, step: 0.01 },
-    winieta: { label: 'winieta', min: 0, max: 1.5, step: 0.01 },
-    czb: { label: 'czerń i biel', min: 0, max: 1, step: 0.01 },
-    podbarwianie: { label: 'podbarwianie (mocne kolory zostają)', min: 0, max: 1, step: 0.01 },
-    drganie: { label: 'drganie klatki', min: 0, max: 2, step: 0.01 },
+    kontur: { label: 'outline [px]', min: 0, max: 4, step: 0.05 },
+    poswiata: { label: 'glow', min: 0, max: 2, step: 0.01 },
+    ziarno: { label: 'grain', min: 0, max: 4, step: 0.01 },
+    migotanie: { label: 'flicker / scratches', min: 0, max: 3, step: 0.01 },
+    winieta: { label: 'vignette', min: 0, max: 1.5, step: 0.01 },
+    czb: { label: 'black and white', min: 0, max: 1, step: 0.01 },
+    podbarwianie: { label: 'color keep (strong colors stay)', min: 0, max: 1, step: 0.01 },
+    drganie: { label: 'gate weave', min: 0, max: 2, step: 0.01 },
   };
-  const lookOptions = { '— własny —': '', ...Object.fromEntries(Object.entries(WYGLADY).map(([k, w]) => [w.label, k])) };
+  const lookOptions = { '— custom —': '', ...Object.fromEntries(Object.entries(WYGLADY).map(([k, w]) => [w.label, k])) };
   for (const id of ['klub', 'zapalniczka', 'maszyna']) {
     const pick = { wyglad: '' };
     let pickCtl = null;
@@ -206,8 +206,8 @@ export default function setup(ctx) {
       if (live) setLook(live, lookOf(id));
       match();
     };
-    const el = settings.folder(`obraz.${id}`, id, obraz[id], LOOK_DEFS, { parent: fObraz, onChange: apply });
-    pickCtl = el.add(pick, 'wyglad', lookOptions).name('wygląd').onChange((k) => {
+    const el = settings.folder(`obraz.${id}`, { klub: 'club', zapalniczka: 'lighter', maszyna: 'typewriter' }[id], obraz[id], LOOK_DEFS, { parent: fObraz, onChange: apply });
+    pickCtl = el.add(pick, 'wyglad', lookOptions).name('look').onChange((k) => {
       if (k) for (const [f, v] of Object.entries(lookValues(k))) settings.set(`obraz.${id}`, f, v);
     });
     el.$children.prepend(pickCtl.domElement); // wybór zestawu na górze folderu

@@ -4,20 +4,20 @@ const CW = 512;
 const CH = 384;
 
 export const SCREEN_MODES = {
-  fala: 'fala (śpiew)',
+  fala: 'wave (singing)',
   pytajnik: '?',
   wykrzyknik: '!',
   kropki: '. . .',
-  ladowanie: 'ładowanie',
+  ladowanie: 'loading',
   e404: '404 HUMAN NOT FOUND',
   haha: 'HA HA HA',
-  oczy: 'oczy z rzęsami',
-  przewraca: 'przewraca oczami',
+  oczy: 'eyes with lashes',
+  przewraca: 'eye roll',
   wzrusza: '¯\\_(ツ)_/¯',
   micdrop: 'MIC DROP',
-  tekst: 'tekst (z napisów)',
-  grawlix: '#@$%! (cenzura)',
-  clawd: 'Clawd (maskotka)',
+  tekst: 'text (from the cards)',
+  grawlix: '#@$%! (censored)',
+  clawd: 'Clawd (mascot)',
 };
 
 const fr = (x) => x - Math.floor(x);

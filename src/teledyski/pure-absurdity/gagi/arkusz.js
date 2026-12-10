@@ -8,7 +8,7 @@ import { BEATS, SONG, BEAT_SEC } from '../muzyka.js';
 import { makeTextTexture, palColor } from '../styl.js';
 import { SHEET_INSET } from '../kamera.js';
 
-export const SHEET = { label: 'Zakończenie: arkusz rysunku' };
+export const SHEET = { label: 'Ending: drawing sheet' };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (v) => {

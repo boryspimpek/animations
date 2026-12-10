@@ -34,9 +34,9 @@ const ALIAS = { '!': '1', '"': '2', "'": '7', '?': '.', '—': '0', '-': '0', ';
 export const WYGLAD = 'noir';
 
 export const MOMENTY = {
-  plama: { t: 62.27, label: 'plama po kawie' }, // tuż po „human” (L14)
-  kartka: { t: 65.749, label: 'kartka odpada' }, // tuż po „Sure.” (L15)
-  rulon: { t: 67.25, label: 'pusty rulon' }, // tuż po „long” (L15) – wysuwa się 12 pustych wierszy (0,45 s)
+  plama: { t: 62.27, label: 'coffee stain' }, // tuż po „human” (L14)
+  kartka: { t: 65.749, label: 'page falls off' }, // tuż po „Sure.” (L15)
+  rulon: { t: 67.25, label: 'empty roll' }, // tuż po „long” (L15) – wysuwa się 12 pustych wierszy (0,45 s)
 };
 
 export function createMaszyna(THREE, { renderer, LINES, wordTime, momenty = {} }) {

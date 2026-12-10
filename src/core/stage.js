@@ -48,7 +48,7 @@ export function mountAnimation(container, mod, opts = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
 
-  const gui = new GUI({ title: 'Ustawienia', container: opts.guiContainer });
+  const gui = new GUI({ title: 'Settings', container: opts.guiContainer });
 
   const size = { width: 1, height: 1 };
   let time = 0;

@@ -3,7 +3,7 @@
 // przed pierwszym cisza; klawisze 1/2/3). Między poziomami moc narasta i opada płynnie (⚙ „Widownia”).
 // Pierwszą wersję znaczników ustawił scripts/smiech.py z nagrania samych śmiechów (lol.mp3) – teledysk go nie używa.
 
-export const MOC = { cisza: 'cisza', smiech: 'śmiech', ryk: 'ryk' };
+export const MOC = { cisza: 'quiet', smiech: 'laugh', ryk: 'roar' }; // klucze zapisują się w os.json, podpisy – na osi
 export const MOC_KOLORY = { cisza: '#55556a', smiech: '#c9963c', ryk: '#ff6a2a' };
 
 /** siła poziomów i przejścia (⚙ „Widownia”); „HA!” od śmiechu, przy ryku więcej, większe, część sali wstaje */

@@ -45,47 +45,47 @@ export function createKlub(THREE, { scene, renderer, camera, settings, crowd, mo
     spot.intensity = P.reflektor;
     beam.material.uniforms.k.value = P.snop;
   };
-  settings.folder('klub', 'Klub', P, {
-    widownia: { label: 'jasność widowni', min: 0, max: 1, step: 0.01 },
-    reflektor: { label: 'reflektor', min: 0, max: 5, step: 0.05 },
-    snop: { label: 'snop światła', min: 0, max: 1, step: 0.01 },
-    snopWnetrze: { label: 'snop z wnętrza', min: 0, max: 1, step: 0.01 },
-    kurz: { label: 'kurz: ilość', min: 0, max: 1, step: 0.01 },
-    kurzWielkosc: { label: 'kurz: wielkość', min: 0.2, max: 4, step: 0.05 },
-    kurzJasnosc: { label: 'kurz: jasność', min: 0, max: 3, step: 0.05 },
-    kontury: { label: 'kontury' },
-    neon: { label: 'neon „Stand-up”', kolor: true, przebuduj: true },
-    neon2: { label: 'neon „ROBO”', kolor: true, przebuduj: true },
+  settings.folder('klub', 'Club', P, {
+    widownia: { label: 'audience brightness', min: 0, max: 1, step: 0.01 },
+    reflektor: { label: 'spotlight', min: 0, max: 5, step: 0.05 },
+    snop: { label: 'light beam', min: 0, max: 1, step: 0.01 },
+    snopWnetrze: { label: 'beam from inside', min: 0, max: 1, step: 0.01 },
+    kurz: { label: 'dust: amount', min: 0, max: 1, step: 0.01 },
+    kurzWielkosc: { label: 'dust: size', min: 0.2, max: 4, step: 0.05 },
+    kurzJasnosc: { label: 'dust: brightness', min: 0, max: 3, step: 0.05 },
+    kontury: { label: 'outlines' },
+    neon: { label: 'neon “Stand-up”', kolor: true, przebuduj: true },
+    neon2: { label: 'neon “ROBO”', kolor: true, przebuduj: true },
   }, { onChange: () => apply() });
-  settings.folder('widownia', 'Widownia', WIDOWNIA, {
-    cisza: { label: 'siła: cisza', min: 0, max: 1, step: 0.01 },
-    smiech: { label: 'siła: śmiech', min: 0, max: 2, step: 0.01 },
-    ryk: { label: 'siła: ryk', min: 0, max: 2.5, step: 0.01 },
-    narasta: { label: 'narastanie [s]', min: 0, max: 2, step: 0.05 },
-    opada: { label: 'uspokajanie [s]', min: 0, max: 3, step: 0.05 },
+  settings.folder('widownia', 'Crowd', WIDOWNIA, {
+    cisza: { label: 'power: quiet', min: 0, max: 1, step: 0.01 },
+    smiech: { label: 'power: laugh', min: 0, max: 2, step: 0.01 },
+    ryk: { label: 'power: roar', min: 0, max: 2.5, step: 0.01 },
+    narasta: { label: 'build-up [s]', min: 0, max: 2, step: 0.05 },
+    opada: { label: 'calm-down [s]', min: 0, max: 3, step: 0.05 },
   }, { onChange: () => crowd.touch() });
-  settings.folder('obraz', 'Obraz', OBRAZ, {
-    poswiata: { label: 'poświata', min: 0, max: 2, step: 0.01 },
-    raster: { label: 'raster', min: 0, max: 1, step: 0.01 },
-    oczko: { label: 'oczko rastra [px]', min: 2, max: 14, step: 0.5 },
+  settings.folder('obraz', 'Picture', OBRAZ, {
+    poswiata: { label: 'glow', min: 0, max: 2, step: 0.01 },
+    raster: { label: 'halftone', min: 0, max: 1, step: 0.01 },
+    oczko: { label: 'halftone dot [px]', min: 2, max: 14, step: 0.5 },
   });
-  settings.folder('dymki', 'Dymki i śmiech', DYMKI, {
-    dymki: { label: 'dymek z tekstem' },
-    rozmiar: { label: 'wielkość dymka', min: 0.5, max: 1.6, step: 0.01 },
-    ha: { label: '„HA!” nad widownią' },
-    gestosc: { label: 'ile „HA!”', min: 0, max: 1, step: 0.01 },
+  settings.folder('dymki', 'Speech bubbles and laughter', DYMKI, {
+    dymki: { label: 'speech bubble' },
+    rozmiar: { label: 'bubble size', min: 0.5, max: 1.6, step: 0.01 },
+    ha: { label: '“HA!” over the crowd' },
+    gestosc: { label: 'how many “HA!”', min: 0, max: 1, step: 0.01 },
   });
   settings.folder('robot', 'Robot', ROBOT, {
-    gesty: { label: 'siła gestów', min: 0, max: 1.5, step: 0.01 },
-    twarz: { label: 'twarz', kolor: true },
-    gniew: { label: 'twarz w gniewie', kolor: true },
+    gesty: { label: 'gesture strength', min: 0, max: 1.5, step: 0.01 },
+    twarz: { label: 'face', kolor: true },
+    gniew: { label: 'angry face', kolor: true },
   });
-  settings.folder('wystep', 'Występ', SHOW, {
-    przerwa: { label: 'przejazd od przerwy [s]', min: 0.5, max: 4, step: 0.05, przebuduj: true },
-    jazda: { label: 'najdłuższy przejazd [s]', min: 0.5, max: 3, step: 0.05, przebuduj: true },
-    zakres: { label: 'zakres sceny [m]', min: 0, max: 6, step: 0.1, przebuduj: true },
-    puenta: { label: 'puenta od śmiechu', min: 0, max: 1, step: 0.01, przebuduj: true },
-    smiech: { label: 'robot śmieje się od', min: 0, max: 1, step: 0.01 },
+  settings.folder('wystep', 'Performance', SHOW, {
+    przerwa: { label: 'roll after a pause of [s]', min: 0.5, max: 4, step: 0.05, przebuduj: true },
+    jazda: { label: 'longest roll [s]', min: 0.5, max: 3, step: 0.05, przebuduj: true },
+    zakres: { label: 'stage range [m]', min: 0, max: 6, step: 0.1, przebuduj: true },
+    puenta: { label: 'punchline from laugh level', min: 0, max: 1, step: 0.01, przebuduj: true },
+    smiech: { label: 'robot laughs from', min: 0, max: 1, step: 0.01 },
   });
 
   // ------------------------------------------------------------ tło, cienie

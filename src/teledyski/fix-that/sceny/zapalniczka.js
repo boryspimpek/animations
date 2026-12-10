@@ -24,7 +24,7 @@ const spring = (x, f = 18, d = 6) => (x <= 0 ? 0 : 1 - Math.exp(-x * d) * Math.c
 export const WYGLAD = 'niemy';
 
 export const MOMENTY = {
-  dotyk: { t: 22.965, label: 'dotyk płomienia' }, // palec w płomieniu (na beacie); wcześniej niż ~22,9 nie zdąży kiwnąć nad tabliczką
+  dotyk: { t: 22.965, label: 'touches the flame' }, // palec w płomieniu (na beacie); wcześniej niż ~22,9 nie zdąży kiwnąć nad tabliczką
 };
 
 export function createZapalniczka(THREE, { renderer, LINES, wordTime, BEATS, li = 2, momenty = {} }) {

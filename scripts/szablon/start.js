@@ -6,7 +6,7 @@ import { momentValues } from '../../../core/sceny.js';
 
 /** momenty sceny: domyślne sekundy od początku utworu (przesuwane na osi czasu) */
 export const MOMENTY = {
-  spiew: { t: __PIERWSZE__, label: 'śpiew' }, // pierwsze słowo
+  spiew: { t: __PIERWSZE__, label: 'singing' }, // pierwsze słowo
 };
 
 export function createStart(THREE, { scene, renderer, camera, settings, momenty = {} }) {
@@ -14,9 +14,9 @@ export function createStart(THREE, { scene, renderer, camera, settings, momenty 
   const group = new THREE.Group();
   scene.add(group);
   const P = { akcent: 0xffb347, skok: 0.6 };
-  settings.folder('start', 'Scena startowa', P, {
-    akcent: { label: 'kolor akcentu', kolor: true },
-    skok: { label: 'skok kostki [m]', min: 0, max: 2, step: 0.05 },
+  settings.folder('start', 'Start scene', P, {
+    akcent: { label: 'accent color', kolor: true },
+    skok: { label: 'cube jump [m]', min: 0, max: 2, step: 0.05 },
   });
 
   group.add(new THREE.HemisphereLight(0xdde6ff, 0x303028, 2.5));

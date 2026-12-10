@@ -14,7 +14,7 @@
 //
 // Wspólny dla teledysków. Wywołania: pure-absurdity/klip.js, animations/21-fixthat-teledysk.js.
 
-export const MOVES = { smooth: 'przejazd', stop: 'przejazd, hamuje', cut: 'nowe ujęcie (cięcie)' };
+export const MOVES = { smooth: 'move', stop: 'move, ease out', cut: 'new shot (cut)' };
 /** rodzaj nowych kadrów (wybór „K dodaje” na pasku osi; przeżywa przebudowę teledysku) */
 const wybor = { move: 'smooth' };
 
@@ -127,7 +127,7 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
   });
   timeline.addTrack({
     id: 'kamera',
-    label: '🎥 kamera',
+    label: '🎥 camera',
     kind: 'kamera',
     keys: { KeyK: 'widok' },
     get marks() {
@@ -148,12 +148,12 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
     /** kadr m zaczyna nowe ujęcie (blok na pasie): cięcie albo inna scena niż poprzedni kadr */
     startsShot: (m, prev) => m.move === 'cut' || sceneOf(m) !== sceneOf(prev),
     /** podpis odcinka przed kadrem m (od poprzedniego kadru) */
-    segText: (m) => (m.move === 'stop' ? 'przejazd, hamuje' : 'przejazd'),
+    segText: (m) => (m.move === 'stop' ? 'move, ease out' : 'move'),
     /** podpis ujęcia z jednym kadrem */
-    holdText: (m) => `stoi · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
-    fields: [{ key: 'move', label: 'kadr', options: MOVES }],
+    holdText: (m) => `holds · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
+    fields: [{ key: 'move', label: 'keyframe', options: MOVES }],
     choice: {
-      label: 'K dodaje',
+      label: 'K adds',
       options: MOVES,
       get value() {
         return wybor.move;
@@ -164,8 +164,8 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
     },
     actions: [
       {
-        label: '⟲ nadpisz widokiem',
-        title: 'bieżący widok kamery zamiast tego kadru (gdy stoisz w innej chwili – kadr przenosi się na nią)',
+        label: '⟲ replace with view',
+        title: 'use the current camera view for this keyframe (if you are at another moment, the keyframe moves there)',
         run(m) {
           const v = fromView(Math.abs(clock.time - m.t) < 0.05 ? m.t : clock.time, m.move);
           delete m.scena;
@@ -173,11 +173,11 @@ export function createDirector(ctx, { timeline, shots: saved = [], fallback = []
         },
       },
     ],
-    text: (m) => `kadr · ${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
+    text: (m) => `keyframe · ${MOVES[m.move] ?? ''} · ${Math.round(m.fov)}°${m.scena && scenes ? ` · ${scenes.labelOf(m.scena)}` : ''}`,
     tools(el) {
       const lab = document.createElement('label');
-      lab.title = 'obiektyw bieżącego widoku (zapisuje się w kadrze przy K)';
-      lab.innerHTML = 'obiektyw <input type="range" min="12" max="75" step="0.5"><span></span>';
+      lab.title = 'lens of the current view (saved into the keyframe with K)';
+      lab.innerHTML = 'lens <input type="range" min="12" max="75" step="0.5"><span></span>';
       const inp = lab.querySelector('input');
       const out = lab.querySelector('span');
       const show = () => {

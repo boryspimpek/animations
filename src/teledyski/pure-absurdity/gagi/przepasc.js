@@ -8,7 +8,7 @@ import { GROUND } from '../miasto.js';
 
 const G = 9.8;
 
-export const CHASM = { label: 'Przepaść' };
+export const CHASM = { label: 'Chasm' };
 
 export function createChasm(THREE, kit, { gap, pieces, t0 }) {
   const { x0, x1 } = gap;

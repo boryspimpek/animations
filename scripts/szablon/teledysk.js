@@ -15,7 +15,7 @@ import ustawieniaOryginal from '../teledyski/__UTWOR__/dane/oryginal/ustawienia.
 import { asset } from '../core/tryb.js';
 
 export const meta = {
-  title: '__TYTUL__ · teledysk',
+  title: '__TYTUL__ · music video',
   opis: '__OPIS__',
   order: __NR__,
   background: 0x101014,

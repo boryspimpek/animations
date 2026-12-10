@@ -10,7 +10,7 @@
 import { beatPos } from './muzyka.js';
 import { palColor } from './styl.js';
 
-export const DISCO = { label: 'Okna: dyskoteka od „Impossible?”' };
+export const DISCO = { label: 'Windows: disco from “Impossible?”' };
 
 const hash = (a, b) => {
   const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;

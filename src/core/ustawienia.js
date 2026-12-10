@@ -59,9 +59,9 @@ export function createSettings(ctx, { utwor, dane = {}, oryginal = null }) {
     saveTimer = 0;
     try {
       await post('ustawienia.json', fileText(values));
-      status('zapisano ✓');
+      status('saved ✓');
     } catch (e) {
-      status(`błąd zapisu: ${e.message}`);
+      status(`save error: ${e.message}`);
     }
   }
   function save() {
@@ -149,36 +149,36 @@ export function createSettings(ctx, { utwor, dane = {}, oryginal = null }) {
   }
   function fileFolder() {
     if (!AUTOR) return null; // widz: „↺ wróć do oryginału” (main.js) – wczytanie strony od nowa
-    const el = gui.addFolder('Plik ustawień').close();
+    const el = gui.addFolder('Settings file').close();
     const a = {
       sesja: async () => {
-        if (!confirm('Wrócić do ustawień z początku sesji (z chwili uruchomienia npm run dev)?')) return;
+        if (!confirm('Go back to the settings from the session start (when npm run dev was launched)?')) return;
         try {
           const r = await fetch(`/__sesja/${utwor}/ustawienia.json`);
           if (!r.ok) throw new Error(await r.text());
           applyAll(await r.json());
-          status('początek sesji ✓');
+          status('session start ✓');
         } catch (e) {
-          status(`błąd: ${e.message}`);
+          status(`error: ${e.message}`);
         }
       },
-      przywroc: () => frozen && confirm('Przywrócić zamrożone ustawienia?') && applyAll(structuredClone(frozen)),
+      przywroc: () => frozen && confirm('Restore the frozen settings?') && applyAll(structuredClone(frozen)),
       zamroz: async () => {
-        if (!confirm('Zamrozić obecne ustawienia? Nadpisze poprzednie zamrożone (dane/oryginal/ustawienia.json).')) return;
+        if (!confirm('Freeze the current settings? This replaces the previous frozen version (dane/oryginal/ustawienia.json).')) return;
         try {
           await post('oryginal/ustawienia.json', fileText(values));
           frozen = structuredClone(values);
           remember();
-          status('zamrożono ✓');
+          status('frozen ✓');
         } catch (e) {
-          status(`błąd: ${e.message}`);
+          status(`error: ${e.message}`);
         }
       },
     };
-    el.add(a, 'sesja').name('↺ początek sesji');
-    el.add(a, 'przywroc').name('przywróć zamrożone');
-    el.add(a, 'zamroz').name('zamroź obecne');
-    statusCtl = el.add(st, 'stan').name('zapis').disable();
+    el.add(a, 'sesja').name('↺ session start');
+    el.add(a, 'przywroc').name('restore frozen');
+    el.add(a, 'zamroz').name('freeze current');
+    statusCtl = el.add(st, 'stan').name('status').disable();
     return el;
   }
 

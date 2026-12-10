@@ -6,7 +6,7 @@
 // Ten sam kot wraca w zakończeniu (gagi/kot-taniec.js): tańczy na chodniku i wskakuje do drzwi.
 import { beatPos, beatTime } from '../muzyka.js';
 
-export const CAT = { label: 'Czarny kot na dachach', window: [0, 16] }; // dokładne okno: gag.window (zależy od miasta)
+export const CAT = { label: 'Black cat on the roofs', window: [0, 16] }; // dokładne okno: gag.window (zależy od miasta)
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 export const smooth = (v) => {

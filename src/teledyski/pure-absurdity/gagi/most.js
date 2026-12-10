@@ -8,7 +8,7 @@ import { makeNeonTexture } from '../styl.js';
 const CHARS = ['2', '+', '2', '=', '5'];
 const FLY = 1.15; // czas lotu jednej deski [s]
 
-export const BRIDGE = { label: 'Most z neonu' };
+export const BRIDGE = { label: 'Neon bridge' };
 
 const smooth = (v) => {
   const u = Math.min(1, Math.max(0, v));

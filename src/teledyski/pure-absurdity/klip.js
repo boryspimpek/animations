@@ -40,13 +40,13 @@ export const STEP = 0.78; // długość kroku
 // ---------------------------------------------------------------- oś czasu bohatera (momenty: sekundy od początku utworu)
 // Intro: stoi i czyta. "Logic": przestaje czytać, rusza. "threw": rzuca instrukcję przez ramię.
 const M_BOHATER = {
-  logic: { t: 12.2, label: 'bohater: Logic' }, // „Logic” (L0) – podnosi wzrok znad kartki (wstaje też napis LOGIC)
+  logic: { t: 12.2, label: 'hero: Logic' }, // „Logic” (L0) – podnosi wzrok znad kartki (wstaje też napis LOGIC)
   // start marszu: stopa ląduje 1 beat później, potem co 2 beaty (12,6715 s = beat 30 → lądowania na beatach
   // nieparzystych, mocnych: kick na "day of" = beat 31, ręczne znaczniki co 4 beaty: 31, 35, …)
-  rusza: { t: 12.6715, label: 'bohater rusza' },
-  rzut: { t: 14.11, label: 'bohater rzuca instrukcję' }, // tuż przed „threw” (L0)
-  neon: { t: 19.192, label: 'bohater patrzy na neon' }, // „Two” (L2)
-  neonKoniec: { t: 22.418, label: 'bohater: koniec neonu' }, // koniec „right”
+  rusza: { t: 12.6715, label: 'hero starts walking' },
+  rzut: { t: 14.11, label: 'hero throws the manual' }, // tuż przed „threw” (L0)
+  neon: { t: 19.192, label: 'hero looks at the neon' }, // „Two” (L2)
+  neonKoniec: { t: 22.418, label: 'hero: neon ends' }, // koniec „right”
 };
 const THROW_LEN = 0.7;
 
@@ -189,29 +189,29 @@ const GROOVE_CITY = ARRANGE.groove.map(([t, , g]) => [t, g]);
 
 // momenty z ARRANGE (pas „⏱ momenty” na osi czasu): [klucz, etykieta, ścieżka w ARRANGE]; domyślne sekundy – w ARRANGE
 const ARRANGE_MOMENTY = [
-  ['tytul.od', 'tytuł', ['tytul', 'od']],
-  ['tytul.do', 'tytuł się rozpada', ['tytul', 'do']],
-  ['kot.start', 'kot wskakuje', ['kot', 'start']],
-  ['hydrant.kapie', 'hydrant kapie', ['hydrant', 'kapie']],
-  ['hydrant.cieknie', 'hydrant cieknie', ['hydrant', 'cieknie']],
-  ['hydrant.pryska', 'hydrant pryska', ['hydrant', 'pryska']],
-  ['hydrant.wybuch', 'hydrant wybucha', ['hydrant', 'wybuch']],
-  ['ksiezyc.t0', 'księżyc', ['ksiezyc', 't0']],
-  ['cien.t0', 'tańczący cień', ['cien', 't0']],
-  ...ARRANGE.okna.zagladania.map((z, i) => [`okna.zagladanie${i + 1}`, `okno: ${z.kto === 'kot' ? 'kot' : 'ktoś'}`, ['okna', 'zagladania', i, 't']]),
-  ['kulka.catch', 'łapie instrukcję', ['kulka', 'catch']],
-  ['kulka.release', 'rzuca kulką', ['kulka', 'release']],
-  ['przepasc.t0', 'przepaść', ['przepasc', 't0']],
-  ['disko.od', 'dyskoteka', ['disko', 'od']],
-  ['most.t0', 'most (Impossible?)', ['most', 't0']],
-  ['kotTaniec.pojawia', 'kot czeka', ['kotTaniec', 'pojawia']],
+  ['tytul.od', 'title', ['tytul', 'od']],
+  ['tytul.do', 'title falls apart', ['tytul', 'do']],
+  ['kot.start', 'cat jumps up', ['kot', 'start']],
+  ['hydrant.kapie', 'hydrant drips', ['hydrant', 'kapie']],
+  ['hydrant.cieknie', 'hydrant leaks', ['hydrant', 'cieknie']],
+  ['hydrant.pryska', 'hydrant sprays', ['hydrant', 'pryska']],
+  ['hydrant.wybuch', 'hydrant bursts', ['hydrant', 'wybuch']],
+  ['ksiezyc.t0', 'moon', ['ksiezyc', 't0']],
+  ['cien.t0', 'dancing shadow', ['cien', 't0']],
+  ...ARRANGE.okna.zagladania.map((z, i) => [`okna.zagladanie${i + 1}`, `window: ${z.kto === 'kot' ? 'cat' : 'someone'}`, ['okna', 'zagladania', i, 't']]),
+  ['kulka.catch', 'catches the manual', ['kulka', 'catch']],
+  ['kulka.release', 'throws the paper ball', ['kulka', 'release']],
+  ['przepasc.t0', 'chasm', ['przepasc', 't0']],
+  ['disko.od', 'disco', ['disko', 'od']],
+  ['most.t0', 'bridge (Impossible?)', ['most', 't0']],
+  ['kotTaniec.pojawia', 'cat waits', ['kotTaniec', 'pojawia']],
   ...ARRANGE.napisy.dachy.slowa.flatMap((w, i) => [
-    [`napisy.dachy${i + 1}.od`, `${w.text} wstaje`, ['napisy', 'dachy', 'slowa', i, 'od']],
-    [`napisy.dachy${i + 1}.do`, `${w.text} stoi`, ['napisy', 'dachy', 'slowa', i, 'do']],
+    [`napisy.dachy${i + 1}.od`, `${w.text} rises`, ['napisy', 'dachy', 'slowa', i, 'od']],
+    [`napisy.dachy${i + 1}.do`, `${w.text} stands`, ['napisy', 'dachy', 'slowa', i, 'do']],
   ]),
-  ['drzwi.stop', 'staje przed drzwiami', ['drzwi', 'stop']],
-  ['arkusz.od', 'arkusz', ['arkusz', 'od']],
-  ['drzwi.pieczatka', 'pieczątka', ['drzwi', 'pieczatka']],
+  ['drzwi.stop', 'stops at the door', ['drzwi', 'stop']],
+  ['arkusz.od', 'drawing sheet', ['arkusz', 'od']],
+  ['drzwi.pieczatka', 'stamp', ['drzwi', 'pieczatka']],
 ];
 const getPath = (o, path) => path.reduce((x, k) => x[k], o);
 /** ARRANGE z momentami z osi czasu (kopie tylko na ścieżkach momentów; reszta wspólna) */
@@ -418,7 +418,7 @@ export function createClip(ctx) {
 
   // ---------------------------------------------------------------- GUI (⚙ Ustawienia)
   // 🎬 Reżyseruj (przycisk w górnym pasku → directing) – oś czasu: ujęcia kamery i przejścia stylu (T)
-  const styleCtl = gui.add(params, 'styl', STYLE_OPTIONS).name('styl').onChange(() => {
+  const styleCtl = gui.add(params, 'styl', STYLE_OPTIONS).name('style').onChange(() => {
     applyStyle();
     colors.rebuild();
     guiStyle = params.styl;
@@ -442,31 +442,31 @@ export function createClip(ctx) {
       reseek(); // przelicz klatkę (też na pauzie)
     },
   });
-  const moveGui = settings.folder('ruch', 'Ruch: bohater i miasto', params, {
-    automat: { label: 'automat luzu i kołysania' },
-    krzywaLuz: { label: 'automat: krzywa luzu', min: 0.5, max: 6, step: 0.1, onChange: reseek },
-    krzywaGroove: { label: 'automat: krzywa kołysania', min: 0.5, max: 6, step: 0.1, onChange: reseek },
+  const moveGui = settings.folder('ruch', 'Motion: hero and city', params, {
+    automat: { label: 'auto swagger and sway' },
+    krzywaLuz: { label: 'auto: swagger curve', min: 0.5, max: 6, step: 0.1, onChange: reseek },
+    krzywaGroove: { label: 'auto: sway curve', min: 0.5, max: 6, step: 0.1, onChange: reseek },
   });
   // luz i kołysanie liczy automat (podgląd); bez automatu – ręcznie, bez zapisu
-  moveGui.add(params, 'luz', 0, 1.5, 0.01).name('luz w chodzie').listen();
-  moveGui.add(params, 'groove', 0, 2.5, 0.01).name('kołysanie miasta').listen();
-  const gagGui = settings.folder('gagi', 'Gagi', params, {
-    hydrantGlowa: { label: 'hydrant: obrót głowy', min: 0, max: 2.8, step: 0.05, onChange: reseek },
+  moveGui.add(params, 'luz', 0, 1.5, 0.01).name('walk swagger').listen();
+  moveGui.add(params, 'groove', 0, 2.5, 0.01).name('city sway').listen();
+  const gagGui = settings.folder('gagi', 'Gags', params, {
+    hydrantGlowa: { label: 'hydrant: head turn', min: 0, max: 2.8, step: 0.05, onChange: reseek },
   });
   const replanCat = () => {
     cat.replan();
     reseek();
   };
-  settings.folder('kot', 'Kot na dachach', { kot: cat.params, taniec: catDance.params }, {
-    'kot.krok': { label: 'krok [m / beat]', min: 0.15, max: 0.6, step: 0.01, onChange: replanCat },
+  settings.folder('kot', 'Cat on the roofs', { kot: cat.params, taniec: catDance.params }, {
+    'kot.krok': { label: 'step [m / beat]', min: 0.15, max: 0.6, step: 0.01, onChange: replanCat },
     'kot.skala': {
-      label: 'wielkość', min: 0.5, max: 2.5, step: 0.05,
+      label: 'size', min: 0.5, max: 2.5, step: 0.05,
       onChange: (v) => {
         catDance.params.skala = v;
         reseek();
       },
     },
-    'taniec.kierunek': { label: 'taniec: obrót do kamery', min: -Math.PI, max: 0, step: 0.01, onChange: reseek },
+    'taniec.kierunek': { label: 'dance: turn to camera', min: -Math.PI, max: 0, step: 0.01, onChange: reseek },
   }, { parent: gagGui });
   // numeracja płyt / budynków / latarni – tylko z adresu (?num=1), wspólny język miejsc autora z Claude'em
   numbering.group.visible = params.numeracja;
@@ -478,11 +478,11 @@ export function createClip(ctx) {
     applyStyle();
     ctx.clock.seek(ctx.clock.time);
   };
-  settings.folder('swiatlocien', 'Światłocień komiksu', cel, {
-    on: { label: 'włączony' },
-    shade: { label: 'cień gzymsu', min: 0, max: 1, step: 0.01 },
-    okna: { label: 'cień w oknach', min: 0, max: 1, step: 0.01 },
-    color: { label: 'kolor cienia', kolor: true },
+  settings.folder('swiatlocien', 'Comic light and shadow', cel, {
+    on: { label: 'on' },
+    shade: { label: 'cornice shadow', min: 0, max: 1, step: 0.01 },
+    okna: { label: 'window shadow', min: 0, max: 1, step: 0.01 },
+    color: { label: 'shadow color', kolor: true },
   }, { onChange: celChange });
 
   // odręczne kontury budynków w rysunku technicznym (styl.js, sketchMat); adres ?szkic=0 wyłącza
@@ -491,16 +491,16 @@ export function createClip(ctx) {
     kit.refreshSketch();
     ctx.clock.seek(ctx.clock.time);
   };
-  settings.folder('szkic', 'Szkic konturów (rysunek)', SK, {
-    on: { label: 'włączony' },
-    ext: { label: 'za narożnik [m]', min: 0, max: 0.5, step: 0.005 },
-    off: { label: 'przesunięcie [m]', min: 0, max: 0.15, step: 0.001 },
-    skew: { label: 'przekrzywienie [m]', min: 0, max: 0.15, step: 0.001 },
-    boil: { label: 'drżenie' },
-    fps: { label: 'drżenie: rysunki / s', min: 1, max: 24, step: 1 },
-    ulica: { label: 'też chodnik i ulica' },
-    'okna.narozniki': { label: 'okna: za narożnik (×)', min: 0, max: 1, step: 0.01 },
-    'okna.sila': { label: 'okna: przesunięcia (×)', min: 0, max: 1, step: 0.01 },
+  settings.folder('szkic', 'Sketchy outlines (blueprint)', SK, {
+    on: { label: 'on' },
+    ext: { label: 'overshoot past corner [m]', min: 0, max: 0.5, step: 0.005 },
+    off: { label: 'offset [m]', min: 0, max: 0.15, step: 0.001 },
+    skew: { label: 'skew [m]', min: 0, max: 0.15, step: 0.001 },
+    boil: { label: 'line boil' },
+    fps: { label: 'line boil: drawings / s', min: 1, max: 24, step: 1 },
+    ulica: { label: 'also sidewalk and street' },
+    'okna.narozniki': { label: 'windows: overshoot (×)', min: 0, max: 1, step: 0.01 },
+    'okna.sila': { label: 'windows: offsets (×)', min: 0, max: 1, step: 0.01 },
   }, { onChange: skChange });
   // adres wygrywa z plikiem (zrzuty), bez zapisu
   if (url.get('szkic') != null) SK.on = url.get('szkic') !== '0';
@@ -516,7 +516,7 @@ export function createClip(ctx) {
     timeline,
     duration: SONG,
     shots: () => director.shots,
-    sceny: [defineScene({ id: 'miasto', label: 'miasto', stala: true, build: () => ({ render: renderCity }) })],
+    sceny: [defineScene({ id: 'miasto', label: 'city', stala: true, build: () => ({ render: renderCity }) })],
   });
   const director = createDirector(ctx, {
     timeline,
@@ -530,14 +530,14 @@ export function createClip(ctx) {
   // T – przejście w bieżącej chwili na drugi styl z pary (rysunek ↔ komiks), drugie T w tym samym miejscu usuwa.
   const fxNew = { fx: '' }; // efekt dla nowo wstawianych przejść (pasek osi)
   const styleTrack = timeline.stateTrack({
-    id: 'styl', label: '✏️ styl', values: Object.fromEntries(STYLE_PAIR.map((k) => [k, STYLES[k].label])), start: params.styl,
+    id: 'styl', label: '✏️ style', values: Object.fromEntries(STYLE_PAIR.map((k) => [k, STYLES[k].label])), start: params.styl,
     keys: { KeyT: () => (styleTrack.at(ctx.clock.time - 0.06).value === STYLE_PAIR[0] ? STYLE_PAIR[1] : STYLE_PAIR[0]) },
     colors: { blueprint: '#3b5f9a', komiks: '#d0704a' },
-    extra: [{ key: 'fx', label: 'efekt', options: { flicker: FX.flicker, page: FX.page }, empty: FX.cut, insert: () => fxNew.fx }],
+    extra: [{ key: 'fx', label: 'effect', options: { flicker: FX.flicker, page: FX.page }, empty: FX.cut, insert: () => fxNew.fx }],
     tools: (el) => {
     const lab = document.createElement('label');
-    lab.title = 'efekt nowych przejść stylu (T)';
-    lab.innerHTML = `efekt (T) <select><option value="">${FX.cut}</option><option value="flicker">${FX.flicker}</option><option value="page">${FX.page}</option></select>`;
+    lab.title = 'effect of new style transitions (T)';
+    lab.innerHTML = `effect (T) <select><option value="">${FX.cut}</option><option value="flicker">${FX.flicker}</option><option value="page">${FX.page}</option></select>`;
     const sel = lab.querySelector('select');
     sel.onchange = () => {
       fxNew.fx = sel.value;

@@ -6,63 +6,63 @@
 /** grupa: { label, role: { rola: [kolor z kodu, nazwa w panelu] } } */
 const KOLORY = {
   klub: {
-    label: 'klub',
+    label: 'club',
     role: {
-      gold: [0xd2a645, 'złoto (rama, wachlarz, sznury)'],
-      goldDark: [0x8a6424, 'ciemne złoto'],
-      red: [0xa0171b, 'czerwień (kurtyny)'],
-      redDark: [0x5a0a0e, 'ciemna czerwień'],
-      black: [0x100d0c, 'czerń'],
-      wood: [0x4a2e1e, 'drewno'],
-      cloth: [0xeadfc8, 'obrusy'],
-      warm: [0xffc47a, 'żarówki (ciepłe światło)'],
+      gold: [0xd2a645, 'gold (frame, fan, ropes)'],
+      goldDark: [0x8a6424, 'dark gold'],
+      red: [0xa0171b, 'red (curtains)'],
+      redDark: [0x5a0a0e, 'dark red'],
+      black: [0x100d0c, 'black'],
+      wood: [0x4a2e1e, 'wood'],
+      cloth: [0xeadfc8, 'tablecloths'],
+      warm: [0xffc47a, 'bulbs (warm light)'],
     },
   },
   diwa: {
-    label: 'diwa',
+    label: 'diva',
     role: {
-      skin: [0xd8d2ca, 'ręce i nogi'],
-      stock: [0xbfb8b0, 'pończochy'],
-      dress: [0x303030, 'sukienka'],
-      fringe: [0xc9c4bc, 'frędzle'],
-      glove: [0xdedede, 'rękawiczki'],
-      shoe: [0x121212, 'buty'],
-      case: [0x4a403a, 'obudowa monitora'],
-      bezel: [0x0a0a0a, 'ramka ekranu'],
-      knob: [0xc8c2ba, 'gałki'],
-      band: [0x141414, 'opaska'],
-      jewel: [0xcfcfcf, 'klejnot opaski'],
-      feather: [0x9e9e9e, 'pióro'],
-      pearl: [0xe4e0da, 'perły'],
+      skin: [0xd8d2ca, 'arms and legs'],
+      stock: [0xbfb8b0, 'stockings'],
+      dress: [0x303030, 'dress'],
+      fringe: [0xc9c4bc, 'fringe'],
+      glove: [0xdedede, 'gloves'],
+      shoe: [0x121212, 'shoes'],
+      case: [0x4a403a, 'monitor casing'],
+      bezel: [0x0a0a0a, 'screen bezel'],
+      knob: [0xc8c2ba, 'knobs'],
+      band: [0x141414, 'headband'],
+      jewel: [0xcfcfcf, 'headband jewel'],
+      feather: [0x9e9e9e, 'feather'],
+      pearl: [0xe4e0da, 'pearls'],
     },
   },
   pianola: {
-    label: 'pianola',
+    label: 'player piano',
     role: {
-      wood: [0x3d2414, 'drewno'],
-      woodDark: [0x2a140b, 'ciemne drewno'],
-      gold: [0xd2a645, 'złoto'],
-      goldDark: [0x8a6424, 'ciemne złoto'],
-      white: [0xf3ead6, 'białe klawisze'],
-      black: [0x161111, 'czarne klawisze'],
-      felt: [0x7a1015, 'filc'],
+      wood: [0x3d2414, 'wood'],
+      woodDark: [0x2a140b, 'dark wood'],
+      gold: [0xd2a645, 'gold'],
+      goldDark: [0x8a6424, 'dark gold'],
+      white: [0xf3ead6, 'white keys'],
+      black: [0x161111, 'black keys'],
+      felt: [0x7a1015, 'felt'],
     },
   },
   dety: {
-    label: 'sekcja dęta',
+    label: 'brass section',
     role: {
-      gold: [0xd8ac48, 'złoto instrumentów'],
-      goldDark: [0x8a6424, 'ciemne złoto'],
-      inside: [0x4a3010, 'wnętrze czar'],
-      pearl: [0xf3ead6, 'perłowe klawisze'],
-      black: [0x161111, 'czerń'],
+      gold: [0xd8ac48, 'instrument gold'],
+      goldDark: [0x8a6424, 'dark gold'],
+      inside: [0x4a3010, 'inside of the bells'],
+      pearl: [0xf3ead6, 'pearl keys'],
+      black: [0x161111, 'black'],
     },
   },
   mikrofon: {
-    label: 'mikrofon',
+    label: 'microphone',
     role: {
-      chrome: [0x9c9c9c, 'chrom'],
-      black: [0x141414, 'czerń'],
+      chrome: [0x9c9c9c, 'chrome'],
+      black: [0x141414, 'black'],
     },
   },
 };
@@ -81,7 +81,7 @@ export function applyPalette(settings) {
 
 /** folder „Kolory” w ⚙ z podfolderem na grupę */
 export function paletteFolders(settings, gui) {
-  const parent = gui.addFolder('Kolory');
+  const parent = gui.addFolder('Colors');
   for (const [g, { label, role }] of Object.entries(KOLORY)) {
     // wartości z kodu w panelu (folder sam wstawia te z pliku; applyPalette zrobił to już w PALETA)
     const vals = Object.fromEntries(Object.entries(role).map(([r, [c]]) => [r, c]));

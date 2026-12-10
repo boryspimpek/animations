@@ -1,6 +1,9 @@
 # Animacje three.js – teledyski
 
 Projekt, w którym Claude robi teledyski three.js do piosenek użytkownika. Rozmowa po polsku.
+**Język (od 10.12.2026):** interfejs (edytor, ⚙, oś czasu, pomoc), teledyski i nowy kod – po angielsku (nazwy, podpisy,
+komentarze w nowych plikach). Po polsku: rozmowa, skille, CLAUDE.md i notatki. Stare polskie nazwy w kodzie (pliki,
+zmienne, klucze w `dane/*.json`) zostają do osobnej decyzji – klucze w plikach danych zmieniać tylko z migracją.
 Teledysk = ciąg scen na osi czasu piosenki; wszystko, co „kiedy”, ustawia się na osi (🎬), wszystko, co „gdzie / ile /
 jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledysku (tylko w `npm run dev`).
 
@@ -27,11 +30,11 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
 - `piosenka.js` – `createSong(timings, { url, wokal })`: beaty (przedłużone do końca utworu), `beat(t)` (pulse, sway…),
   `beatPos`/`beatTime`, `nearestBeat`/`beatIndex` (jedyne dociąganie – przy wstawianiu znaczników), linijki i słowa
   (`LINES`, `wordTime`, `wordAt`), `vocal(t)` (z `wokal.json`, bez niego – otwarcie ust ze słów), `markers()`, `createAudioSync`.
-- `os.js` – oś czasu nad odtwarzaczem (widoczna po „🎬 Reżyseruj”): `createTimeline(ctx, { utwor, dane, oryginal, song,
+- `os.js` – oś czasu nad odtwarzaczem (widoczna po „🎬 Direct”): `createTimeline(ctx, { utwor, dane, oryginal, song,
   duration })` → `{ stateTrack, moments, track(id), dane, visible, dispose, … }`. Pasy: sceny, kamera (rejestruje ją reżyser),
   momenty, ścieżki stanu, tekst i beaty. Każda ścieżka w dwóch rzędach: nagłówek, pod nim bloki / znaczniki.
   - Widok: kółko nad ścieżkami powiększa wokół kursora (najwyżej 2 s na całą szerokość), Shift + kółko przewija,
-    „↔ całość” wraca; widok idzie za czasem (gdy „teraz” wyjdzie poza widok, przeskakuje), przeżywa przebudowę (`widoki`).
+    „↔ fit all” wraca; widok idzie za czasem (gdy „teraz” wyjdzie poza widok, przeskakuje), przeżywa przebudowę (`widoki`).
   - Ścieżka stanu: `stateTrack({ id, label, values, start, keys, extra, colors, choice, insertKey, onChange })` → `at(t)` =
     { value, prev, mark }; znacznik { t, wartosc, …extra } obowiązuje do następnego; to samo w tym miejscu drugi raz = usunięcie.
   - Momenty: `timeline.moments([{ key, label, t, scena? }])` → { klucz: sekundy }; stały zestaw z kodu (✕ / Delete = czas
@@ -40,20 +43,20 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
     momentu (zaznaczony – w całości); przy gęstych momentach – powiększenie.
   - Jedna historia (Ctrl+Z), Delete usuwa zaznaczony znacznik, klik = zaznacz + skocz, przeciąganie dociąga do beatu
     (Shift – bez), inspektor (czas, pola, ◀ beat ▶). Stan i historia przeżywają przebudowę (`pamiec`).
-  - Dwie warstwy dla użytkownika (09.12): bieżąca (zapis od razu) i zamrożona = kopia zapasowa. „↺ początek sesji” – oś
+  - Dwie warstwy dla użytkownika (09.12): bieżąca (zapis od razu) i zamrożona = kopia zapasowa. „↺ session start” – oś
     z chwili uruchomienia `npm run dev` (serwer zapamiętuje przy starcie, GET `/__sesja/<utwor>/os.json`), „przywróć
-    zamrożoną”, „zamroź obecną” → `dane/oryginal/os.json` (tylko gdy użytkownik chce); przywrócenia można cofnąć. Tylko autor.
+    zamrożoną”, „freeze current” → `dane/oryginal/os.json` (tylko gdy użytkownik chce); przywrócenia można cofnąć. Tylko autor.
 - `sceny.js` – `createScenes(ctx, { timeline, sceny: [defineScene({ id, label, stala?, build })], shots, momenty, wylacz,
   duration })`; scena z `build()` → `{ update(t, blok)?, render(), view(pos, look, fov, t)?, resize?, dispose? }`.
-  Pas „🎞 sceny”: znaczniki { t, wartosc: id, wejscie? }, blok trwa do następnego, przed pierwszym – pierwsza scena.
+  Pas „🎞 scenes”: znaczniki { t, wartosc: id, wejscie? }, blok trwa do następnego, przed pierwszym – pierwsza scena.
   Przeciągnięcie bloku przesuwa jego ujęcia i momenty, uchwyt na lewej krawędzi – sam początek. Wejście: cięcie albo
   mrugnięcie (`przejscia.js`). Sceny budują się 1,5 s przed blokiem, zwalniane 0,5 s po nim (`stala` – od razu, na stałe;
-  ustawienia ⚙ deklaruj w teledysku albo w scenie stałej – nie w scenie budowanej w biegu). „🔁 zapętl scenę” na pasku osi.
+  ustawienia ⚙ deklaruj w teledysku albo w scenie stałej – nie w scenie budowanej w biegu). „🔁 loop scene” na pasku osi.
   `momentsOf(id, MOMENTY)` / `momentValues(MOMENTY, over)` – momenty modułu (`MOMENTY = { nazwa: { t, label } }`).
 - `rezyser.js` – `createDirector(ctx, { timeline, scenes, shots, fallback, direct })`: jedyna kamera teledysku. Ujęcia
   { t, pos, look, fov, move, scena? } łączone krzywą PCHIP (move: smooth / stop / cut), liczone tylko z ujęć widocznej
-  sceny. Pauza → myszka → K zapisuje kadr (rodzaj z paska osi: „K dodaje” – przejazd / przejazd, hamuje / nowe ujęcie
-  (cięcie)), „⟲ nadpisz widokiem”, suwak fov. Pas kamery w języku filmowym (09.12, użytkownik: stare klocki „wejścia”
+  sceny. Pauza → myszka → K zapisuje kadr (rodzaj z paska osi: „K adds” – przejazd / przejazd, hamuje / nowe ujęcie
+  (cięcie)), „⟲ replace with view”, suwak fov. Pas kamery w języku filmowym (09.12, użytkownik: stare klocki „wejścia”
   były nieintuicyjne): UJĘCIE = blok od cięcia do cięcia (czerwona krawędź), KADRY = romby w środku (czerwony – początek
   ujęcia, biały – przejazd, żółty – hamuje), odcinek między rombami podpisany tym, co kamera wtedy robi; po ostatnim
   kadrze do cięcia – „stoi” (ujęcie z jednym kadrem: „stoi · obiektyw · scena”). Klika się i przeciąga romby. Dolny pasek
@@ -64,8 +67,8 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   zastosowane })` – folder w ⚙ (klucz może być ścieżką `'params.mgla'`), wartość z kodu = to, co jest w celu przy deklaracji,
   plik trzyma tylko różnice od kodu (przycisków „z kodu” nie ma – użytkownik ich nie chce, kod to stara propozycja). Plik: `{ <id folderu>: { <klucz>: wartość } }`, kolory jako #rrggbb. `przebuduj` – zmiana
   przebudowuje teledysk po puszczeniu. `saved(id)` – wartości z pliku przed budową sceny (np. kolory, potem `zastosowane: true`).
-  `fileFolder()` – „Plik ustawień” na końcu ⚙ (tylko autor): ↺ początek sesji (`/__sesja/<utwor>/ustawienia.json`),
-  przywróć zamrożone, zamroź obecne.
+  `fileFolder()` – „Settings file” na końcu ⚙ (tylko autor): ↺ session start (`/__sesja/<utwor>/ustawienia.json`),
+  restore frozen, freeze current.
   Parametry z adresu (`?szkic=0`) wygrywają z plikiem i się nie zapisują.
 - `przejscia.js` (cięcie, mrugnięcie), `tryb.js` (`AUTOR`, `asset()`), `odtwarzacz.js` (dolny pasek), nagrywanie i zrzuty.
 - Zapis: jeden endpoint POST `/__dane/<utwor>/<plik>` (vite.config.js, biała lista `PLIKI`), bez przeładowania strony; GET `/__sesja/<utwor>/<plik>` – os.json / ustawienia.json z chwili startu serwera.
@@ -90,17 +93,17 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   `base: '/animations/'` tylko przy build/preview (vite.config.js).
 - Autor vs widz (`AUTOR` w `src/core/tryb.js` = `import.meta.env.DEV`): w `npm run dev` oś czasu i ustawienia zapisują do
   `dane/*.json`; na stronie widz może edytować, ale nic się nie zapisuje (bez localStorage), brak przycisków sesji
-  i zamrożonej wersji, w ⚙ jest „↺ wróć do oryginału” (przeładowanie = wersja autora = jego „początek sesji”).
+  i zamrożonej wersji, w ⚙ jest „↺ back to original” (przeładowanie = wersja autora = jego „początek sesji”).
 - `npm run dev` – serwer Vite (http://localhost:5173), hot reload po zapisie pliku.
 - `npm run build` – sprawdzenie, czy wszystko się kompiluje; `npm run preview` – zbudowana strona (http://localhost:4173/animations/).
 
 ## Układ strony (src/main.js, src/core/odtwarzacz.js, index.html, src/style.css)
 Strona i `npm run dev` wyglądają tak samo (plan: `PLAN-strona.md`). Bez `#…` w adresie – strona startowa z miniaturami
 (`public/assets/miniatury/<id>.jpg`, opis karty z `meta.opis`). Teledysk: obraz 16:9 na całe okno, górny pasek (← start,
-przełącznik teledysków, 🎥 Wolna kamera, 🎬 Reżyseruj, ⚙ Ustawienia, ? skróty), dolny odtwarzacz (▶/❚❚, 🔊, czas, bieżąca
+przełącznik teledysków, 🎥 Free cam, 🎬 Direct, ⚙ Settings, ? skróty), dolny odtwarzacz (▶/❚❚, 🔊, czas, bieżąca
 linijka z `meta.markers`, oś ze znacznikami ujęć). Paski chowają się po 2,5 s bez ruchu myszki, gdy film gra i nic nie jest
 otwarte. Teledysk startuje zatrzymany w 0 (duży ▶ – kliknięcie pozwala grać muzyce). ⚙ = lil-gui w `#settings` (foldery
-zwinięte), na końcu „Plik ustawień” i „Zrzut i nagranie” (main.js). Oś czasu (🎬) stoi nad odtwarzaczem.
+zwinięte), na końcu „Settings file” i „Screenshot and recording” (main.js). Oś czasu (🎬) stoi nad odtwarzaczem.
 
 ## Kontrakt modułu animacji (wzór: plik z `scripts/szablon/teledysk.js` albo `src/animations/21-fixthat-teledysk.js`)
 ```js
@@ -131,12 +134,12 @@ Jedna scena „miasto” (pas „sceny” – miejsce na wstawki). Klocki teledy
 - `muzyka.js` – `beat(t)` (pulse/sway/steps), `LINES`, `markers()`, `createAudioSync()` (z src/core/piosenka.js).
 - `styl.js` – `createStyleKit`: obiekty rejestrowane z rolą (`kit.reg(mesh, 'building')`), `kit.apply('komiks')`
   podmienia materiały/światła/tło. W rysunku technicznym kontury budynków, ulicy i ram okien są szkicowe (odręczne,
-  za narożnik, `sketchMat`, ustawienia `STYLES.blueprint.sketch`, folder GUI „Szkic konturów”); dodatkowe linie
+  za narożnik, `sketchMat`, ustawienia `STYLES.blueprint.sketch`, folder GUI „Sketchy outlines (blueprint)”); dodatkowe linie
   w tym stylu: `kit.regLines(lineSegments, { alt, kind })` (siła z `sketch[kind]`, np. `sketch.okna`). Framugi świecących okien
   rysowane ciemnym tuszem (atrybut `aLit`, kolor roli `windowFrameLit`): stan ustawiają okna.js (`windows.setBlink`)
   i disko.js (`windows.setOver`), klip.js wywołuje `city.flushWindows()` co klatkę. Style: **rysunek techniczny** (`blueprint`) i **komiks** (`komiks`),
   przełączane w trakcie klipu (przejścia stylu). Style papier i neon (oraz bloom) usunięte 09.12.
-- Kolory: foldery „Kolory – <styl>” w ⚙ (`kolory.js`, kwadraciki z paletą; widać folder bieżącego stylu), zapis przez
+- Kolory: foldery „Colors – <styl>” w ⚙ (`kolory.js`, kwadraciki z paletą; widać folder bieżącego stylu), zapis przez
   ustawienia → `dane/ustawienia.json`, sekcje `kolory.blueprint` / `kolory.komiks` (dawny kolory.json przeniesiony 09.12).
   `applySavedColors` wstawia je w palety STYLES przed budową sceny; `setStyleColor` z kolorem z kodu przywraca paletę z kodu
   (też tablicę – np. budynki komiksu w kilku kolorach). Pozostałe foldery ⚙ (ruch, gagi, kot, światłocień, szkic) też są ustawieniami.
@@ -175,7 +178,7 @@ Jedna scena „miasto” (pas „sceny” – miejsce na wstawki). Klocki teledy
   (`strach` w createCat: podskok nastroszony – poza `puff` – i ucieczka biegiem).
 - `klip.js` – `createClip(ctx)`: oś czasu bohatera (`heroTimeline(M)`: LOOK, rzut, `heroX(t)` – gdzie bohater będzie
   w danej chwili; gagi ustawiają się względem tego) + miasto + gagi.
-- Momenty (pas „⏱ momenty” na osi czasu, sekcja `momenty` w os.json – zapisuje się cały zestaw; podpowiedź przesuniętego
+- Momenty (pas „⏱ moments” na osi czasu, sekcja `momenty` w os.json – zapisuje się cały zestaw; podpowiedź przesuniętego
   momentu pokazuje wartość z kodu): domyślne sekundy w kodzie – `M_BOHATER` w klip.js, `MOMENTY` na górze plików gagów
   (drogowskaz, neon, samolot, napisy, kot-taniec) i czasy w `ARRANGE` (lista `ARRANGE_MOMENTY` – klucz, etykieta, ścieżka).
   `createClip` bierze obecne wartości z osi (`M = timeline.moments(MOMENT_DEFS)`, `AR = arrangeAt(M)`, gag dostaje
@@ -188,7 +191,7 @@ Jedna scena „miasto” (pas „sceny” – miejsce na wstawki). Klocki teledy
   (`beatTime(beatPos(t0) + n)`), litery napisów – w rytm śpiewanych słów.
   Nowy gag: utworzyć w `createClip` i dodać do `gagObj` w klip.js; jego momenty dopisać do `MOMENT_DEFS`.
 - `gagi/kot.js` – czarny kot w intro: wskakuje na dach B3, idzie w lewo po dachach pierwszego rzędu (B2, B1, dalsze),
-  krok = 1 beat, skok z beatu na beat, na ostatnim dachu siada. Ustawienia w `ARRANGE.kot` (start – moment „kot wskakuje”), suwaki w folderze „Kot na dachach”.
+  krok = 1 beat, skok z beatu na beat, na ostatnim dachu siada. Ustawienia w `ARRANGE.kot` (start – moment „kot wskakuje”), suwaki w folderze „Cat on the roofs”.
   Role kolorów `cat` / `catEye` / `catRim` (obrys = odwrócona skorupa). Szkielet z pozami: `createCatRig` (też taniec: up, arm, step, dip).
 - `gagi/kot-taniec.js` – ten sam kot w zakończeniu: czeka na płycie 35 (od 45 s; kot z intro wtedy znika), na „Pure” (L13) tańczy
   na tylnych łapach, „heavy” → obrót, „beat” → ta-da; gdy wyrastają drzwi, biegnie do nich i wskakuje beat przed bohaterem
@@ -211,7 +214,7 @@ Jedna scena „miasto” (pas „sceny” – miejsce na wstawki). Klocki teledy
   głową (za dużo naraz) oraz mały napis „READIN' ALL THE NONSENSE”.
 - Przejścia stylu: ścieżka stanu `styl` na osi czasu (klip.js, `styleAt(t)`), znaczniki { t, wartosc, fx? } w `dane/os.json`.
   T (przy otwartej osi) – przejście w bieżącej chwili (blueprint ↔ komiks, dociągane do beatu), efekt nowych przejść
-  wybierany w pasku osi („efekt (T)”), zmiana efektu w inspektorze.
+  wybierany w pasku osi („effect (T)”), zmiana efektu w inspektorze.
   Efekt przejścia na przełączenie (`fx`: cut / flicker = mrugnięcie 0,3 s / page = przewrócenie strony 0,6 s, `dur` nadpisuje
   długość) – cięcie i mrugnięcie we wspólnym `src/core/przejscia.js`, strona w `przejscie-fx.js`; „strona” renderuje stary styl do bufora i nakłada shader z zagięciem kartki. Tekst na papierze: rola `typoInk` (kolor tuszu).
 Animacja: `11-pure-teledysk`.
@@ -231,16 +234,16 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu. Sceny: klub (stała), zapalni
   Naszyjnik zaczepiony u podstawy szyi (`PEARL`: od, drop, kat). Frędzle/perły/pióro i ciężka głowa: bezwładność = poza
   z chwili wcześniej. Scena też płaska (`toonify` w scena.js) i kontur tuszem (przebieg normalne+głębia, `InkShader`, grubość dla 1080p).
 - `klub.js` – `createClub`: THE TOKEN CLUB (pusty, bez gości): sala (dywan Art Deco, boazeria, kinkiety-wachlarze, belki),
-  scena (podest, front podestu `apron` pod napisy, rampa – żarówki pulsują na beat losowo, po kilka naraz, przy dęciakach więcej; `club.rampa` { szansa, blysk, tlo }, suwaki w ⚙ „Światło i dym”), rama Art Deco z wachlarzem i podświetlanym napisem klubu,
+  scena (podest, front podestu `apron` pod napisy, rampa – żarówki pulsują na beat losowo, po kilka naraz, przy dęciakach więcej; `club.rampa` { szansa, blysk, tlo }, suwaki w ⚙ „Light and smoke”), rama Art Deco z wachlarzem i podświetlanym napisem klubu,
   czerwone kurtyny podwiązane złotymi sznurami z chwostami, lambrekin z frędzlami, ekran rzutnika (`screen`, pod plansze),
   rzutnik na końcu sali ze snopem (na nadprożu zamiast napisu klubu mechaniczny licznik tokenów przez cały klip, `KLUB.licznik`: 9 bębenków, od 0 wykładniczo do 999 999 999 na końcu piosenki; bębenek kręci się najwyżej `limit` cyfr/s (jedności, wyższe rzędy wolniej) – ponad limitem cyfry „w biegu”, żeby każdy rząd było widać), 13 stolików z lampkami i krzesłami, pianola, drzwi speakeasy z okienkiem; reflektory
   prowadzące (`aim(punkt)`), smugi z dymem (shader), mgła, kłęby dymu (sprite). Wymiary i miejsca w `KLUB`.
 - `obraz.js` – `createPipeline`: render → kontur (InkShader) → poświata → film (FilmShader); `noInk` – bez konturu.
   Zestawy wyglądu `WYGLADY` (klub – kolor, niemy – cz.-b. zapalniczki, noir – maszyny; pola kontur, poswiata, ziarno, migotanie,
-  winieta, czb, podbarwianie, drganie), `setLook(pipe, w)`. ⚙ → Obraz: folder na scenę (klub, zapalniczka, maszyna) –
-  „wygląd” wstawia zestaw, suwaki go poprawiają (zapis w ustawieniach `obraz.<scena>`).
+  winieta, czb, podbarwianie, drganie), `setLook(pipe, w)`. ⚙ → Picture: folder na scenę (klub, zapalniczka, maszyna) –
+  „look” wstawia zestaw, suwaki go poprawiają (zapis w ustawieniach `obraz.<scena>`).
 - `paleta.js` – kolory ról Fix That (`PALETA`: klub, diwa, pianola, dety, mikrofon; moduły czytają je przy budowie),
-  ⚙ → Kolory → <grupa>, zapis `kolory.<grupa>` w ustawieniach, zmiana przebudowuje teledysk. Sceny pełnoekranowe – kolory w plikach scen.
+  ⚙ → Colors → <grupa>, zapis `kolory.<grupa>` w ustawieniach, zmiana przebudowuje teledysk. Sceny pełnoekranowe – kolory w plikach scen.
 - `pianola.js` – `createPianola` (w klubie, miejsce `KLUB.pianola`): kreskówkowa pianola grająca sama – klawisze wg nut
   z `dane/pianino.json` (`python scripts/nuty.py --utwor fix-that` – przybliżone nuty pianina z mp3: onsety + CQT,
   eksport `PIANO_NOTES` w muzyka.js), skrzynia skacze/zgniata się na uderzeniach, klapa kłapie, rolka z dziurkami tych
@@ -249,7 +252,7 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu. Sceny: klub (stała), zapalni
   złote trąbka, saksofon i puzon lewitują na prawej części sceny, bokiem do widowni (czary w stronę diwy), zwarta grupa
   w jednej płaszczyźnie (użytkownik: nic nie wysunięte do przodu): trąbka tuż obok saksofonu, saks z prawej, puzon nad nimi. Kiedy grają: `dane/dety.json` (`python scripts/dety.py --utwor fix-that`
   – demucs htdemucs_6s, ścieżka „reszta” = dęciaki, rejestry: puzon nisko / saks środek / trąbka wysoko, głośność 30/s
-  + ataki; eksport `BRASS` w muzyka.js). KIEDY grają naprawdę – ścieżka stanu „dęciaki – moc” (`dety`) na osi czasu
+  + ataki; eksport `BRASS` w muzyka.js). KIEDY grają naprawdę – ścieżka stanu „🎺 brass” (`dety`) na osi czasu
   (21-fixthat-teledysk.js): znaczniki { t, wartosc: normal | mocno | bardzo } w `dane/os.json`; moc trwa do następnego
   znacznika, przed pierwszym normal. Klawisze 1/2/3 wstawiają znacznik w bieżącej chwili (dociąganie do beatu), drugie to samo
   w tym miejscu usuwa. Zmiana od razu przez `dety.setMarks(list)` ({ t, moc }). Pierwsza wersja przepisana z Audacity (`piosenki/fix-that/dety.txt`). Moc 1/2 × głośność rejestru,
@@ -257,15 +260,15 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu. Sceny: klub (stała), zapalni
   Grający podnosi czarę, czara rozdyma się na atakach, wentyle/klapy się wciskają, suwak puzonu jeździ, z czar lecą nutki
   (te same co z pianoli). Przy „normal” tylko lekko podskakują do beatu (lądują na beacie). Stemy demucsa nie są
   trzymane w projekcie – skrypt liczy je od nowa (ok. 1 min), `--stemy KATALOG` pomija ten krok.
-  GUI: folder „Sekcja dęta” (bujanie, dmuchanie – siła, czary – częstość: tylko ataki / co 2 beaty / co beat / co pół
+  GUI: folder „Brass section” (bujanie, dmuchanie – siła, czary – częstość: tylko ataki / co 2 beaty / co beat / co pół
   beatu – czary pompują też na siatce beatów, gdy sekcja gra).
 - Intro: przejazd kamery jest w ujęciach reżysera; reflektory wchodzą na beat – moment „światła” (`M_KLUB.swiatla`, 9,288 s); ekran diwy (Clawd) świeci od początku klipu, bez efektu włączania.
 - `sceny/*.js` – sceny pełnoekranowe poza klubem: własna scena, kamera i łańcuch obrazu; `{ T, update(t, blok), view(pos, look,
   fov, t), render(), resize, dispose, pipe }`. Kiedy je widać – bloki na pasie „sceny” osi czasu (`src/core/sceny.js`;
   klub = scena stała, zapalniczka 18,653–25,693, maszyna 56,5–70,878); przesłona otwiera się i zamyka na krańcach bloku.
   Kamera = ujęcia reżysera tej sceny (`scena` w ujęciu); w `view` scena dodaje tylko swój drobny ruch (przełącznik
-  „sceny pełnoekranowe”, `?sceny=0` – sam klub).
-  Wygląd obrazu sceny: `WYGLAD` w pliku sceny (zestaw z obraz.js), poprawki w ⚙ → Obraz → <scena> (adres `?ziarnoZap=…&ziarnoMasz=…`).
+  „full-screen scenes”, `?sceny=0` – sam klub).
+  Wygląd obrazu sceny: `WYGLAD` w pliku sceny (zestaw z obraz.js), poprawki w ⚙ → Picture → <scena> (adres `?ziarnoZap=…&ziarnoMasz=…`).
   `sceny/zapalniczka.js` (wersy 2–3, ok. 18,6–25,5 s): niemy film cz.-b. (FilmShader `uBW`, przesłona `uIris`, drganie
   `uWeave`, `uKeep` – ręczne podbarwianie: mocne i jasne kolory zostają, np. żółty płomień, czerwone HOT; kolor dobierać
   głęboki, bo OutputPass robi tone mapping całego obrazu i jasne kolory blakną do bieli), gość z gumowymi rurkami sterowanymi punktami (`makeHose` z diwa-rurki.js;
@@ -334,7 +337,7 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu. Sceny: klub (stała), zapalni
   wersy 4–7 i 17–20 – każdy na osobnej karcie niemego kina (jak pytanie w refrenie); poza tym w zwrotkach grawlix na tv.
 - `scenariusz.md` – scenariusz teledysku (wersja robocza; ustalone: cenzura przekleństw jako gag, paleta czerń/złoto/czerwień,
   klub THE TOKEN CLUB, najpierw pusty klub – ludzie później).
-- Momenty Fix That (pas „⏱ momenty”): światła (klub), dotyk płomienia (zapalniczka), plama po kawie, kartka odpada, pusty
+- Momenty Fix That (pas „⏱ moments”): światła (klub), dotyk płomienia (zapalniczka), plama po kawie, kartka odpada, pusty
   rulon (maszyna – `MOMENTY` w maszyna.js); momenty scen jadą z blokiem sceny przy przeciąganiu.
 - `ruchy.js` – ruchy 8-beatowe (śpiew, krążenie biodrami i fala ręką – oba przy mikrofonie, jazz hands, charleston, shimmy, wskazuje, pstrykanie, kankan, nie-nie palcem,
   piruet, wzruszenie ramion, ukłon, koniec) + stan ekranu do każdego; ruchy poza mikrofonem stoją na x = ±0,3,
@@ -342,8 +345,8 @@ gdy śpiewa, w przerwach symbol bieżącego ruchu. Sceny: klub (stała), zapalni
   `poseAt/screenAt(mode, b)`: mode = klucz ruchu (pętla), 'pokaz' albo choreografia [{ b, ruch }] (ruch od znacznika od początku,
   przenikanie 1 beat, przed pierwszym znacznikiem stoi w miejscu i pozie startowej pierwszego ruchu; `koniec` się nie zapętla).
 - Choreografia diwy: ścieżka stanu `diwa` na osi czasu, znaczniki { t, wartosc: ruch } w `dane/os.json` (teledysk zamienia
-  je na [{ b, ruch }]). M wstawia ruch wybrany w pasku osi („ruch (M)”) w bieżącej chwili (dociąganie do beatu).
-  W teledysku ruch domyślnie „choreografia (oś czasu)”.
+  je na [{ b, ruch }]). M wstawia ruch wybrany w pasku osi („move (M)”) w bieżącej chwili (dociąganie do beatu).
+  W teledysku ruch domyślnie „choreography (timeline)”.
 - `scena.js` – `toonify` i mikrofon węglowy (pierścień na wysokości maskownicy, nie zasłania ekranu).
 - Adres: `#21-fixthat-teledysk?ruch=jazz&diwa=0&muzyka=0&napisy=0&sceny=0`.
 
@@ -354,15 +357,15 @@ Materiały w `piosenki/roast/`: `roast.mp3` (głos + podłożone śmiechy, 91,2 
 (sam głos), `lol.mp3` (same śmiechy – tylko do wstępnego ustawienia ścieżki widowni), `text.txt` (z adnotacjami [angry], [chuckling]), `robot-standup.html` – prototyp użytkownika zrobiony na szybko,
 z którego przeniesiono scenę. Beaty wykryte automatycznie – przy mowie prawie nieużywane. Słowa oznaczone `check` zostają.
 - `muzyka.js` – słowa, `vocal(t)` z `dane/wokal.json`.
-- Śmiech widowni jak dęciaki w Fix That, ale BEZ zależności od nagrania (użytkownik tak chce): ścieżka stanu „😂 widownia”
+- Śmiech widowni jak dęciaki w Fix That, ale BEZ zależności od nagrania (użytkownik tak chce): ścieżka stanu „😂 crowd”
   (`widownia` w `dane/os.json`, znaczniki { t, wartosc: cisza | smiech | ryk }, przed pierwszym cisza, klawisze 1/2/3).
   Cisza – spokój (wypełnia miejsca bez śmiechu), śmiech, ryk – podskoki, drgawki, „HA!”; przy ryku więcej i większych
   napisów, część sali wstaje. `publicznosc.js` – `createCrowd` (tworzy teledysk, `setMarks`), `power(t)` = siła poziomu
-  z płynnym narastaniem / uspokajaniem (⚙ „Widownia”). Pierwszą wersję znaczników wpisał `python scripts/smiech.py
+  z płynnym narastaniem / uspokajaniem (⚙ „Crowd”). Pierwszą wersję znaczników wpisał `python scripts/smiech.py
   --utwor roast` z `lol.mp3` (tylko gdy ścieżki nie ma; `--nadpisz` zastępuje ręczną pracę) – dalej ustawia użytkownik.
 - `przedstawienie.js` – przebieg występu liczony z tekstu i śmiechu: mówi (linijka), puenta (po linijce śmiech > `SHOW.puenta`,
   zanim padnie następna), przejazd w przerwie ≥ `SHOW.przerwa` (miejsca z ziarnem), śmiech robota, momenty: wjazd, gniew,
-  I'm kidding, chichot. Ustawienia w ⚙ „Występ”.
+  I'm kidding, chichot. Ustawienia w ⚙ „Performance”.
 - `robot.js` – robot na kuli z prototypu; poza = średnia celów z ostatnich chwil (bez stanu), twarz na ekranie-canvasie
   (neutral / smug / happy / angry), usta z `vocal(t)`.
 - `widownia.js` – widownia (InstancedMesh + kontur), ruch z `crowd.power(t)`.
@@ -371,7 +374,7 @@ z którego przeniesiono scenę. Beaty wykryte automatycznie – przy mowie prawi
 - `obraz.js` – render → poświata → raster komiksowy → wyjście. `wspolne.js` – toon, kontur-skorupa, `rng`/`hash` (ziarno).
 - `sceny/klub.js` – scena stała „klub”: ściana z neonami Stand-up / ROBO, kurtyny, rampa, reflektor ze snopem za robotem.
   Kurz: drobinki stoją w całej sali i powoli się unoszą (shader, z t), widać tylko te w snopie – snop idzie za robotem,
-  kurz zostaje; ⚙ Klub → kurz: ilość (0 = bez) / wielkość / jasność.
+  kurz zostaje; ⚙ Club → kurz: ilość (0 = bez) / wielkość / jasność.
   Kamera w stożku światła (zbliżenia z przodu, widownia ze sceny) widziała całą jego „ścianę” – kadr zamglony; smuga
   i kurz przygasają płynnie, gdy kamera w niego wchodzi (w `render()`, po reżyserze), suwak „snop z wnętrza” (0,15).
   Kroje: systemowe zamienniki Bangers / Comic Neue / Pacifico (`FONT`).

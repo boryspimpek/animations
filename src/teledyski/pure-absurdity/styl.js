@@ -18,7 +18,7 @@ const HERO = {
 
 export const STYLES = {
   blueprint: {
-    label: 'Rysunek techniczny',
+    label: 'Blueprint',
     bg: 0x0b1a33, kind: 'basic', glow: 1,
     edges: { color: 0xcfe3ff, opacity: 0.85 }, grid: true, hatch: true, stars: false, outline: 0x0b1a33,
     // odręczne kontury budynków (szkic architekta): linie za narożnik, przesunięte, przekrzywione, drżące.
@@ -39,7 +39,7 @@ export const STYLES = {
     },
   },
   komiks: {
-    label: 'Komiks (toon)',
+    label: 'Comic (toon)',
     bg: 0x2c2a6b, kind: 'toon', glow: 1,
     edges: { color: 0x0d0b1a, opacity: 1 }, grid: false, stars: true, outline: 0x0d0b1a,
     poolOpacity: 0.25, blobOpacity: 0.35,

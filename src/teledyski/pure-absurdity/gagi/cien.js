@@ -13,7 +13,7 @@ import { createHero, kf } from '../postac.js';
 
 const BEAT = BEAT_SEC;
 
-export const SHADOW_DANCE = { label: 'Tańczący cień' };
+export const SHADOW_DANCE = { label: 'Dancing shadow' };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (v) => {

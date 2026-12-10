@@ -8,7 +8,7 @@
 import { beat } from './muzyka.js';
 import { palColor } from './styl.js';
 
-export const WINDOW_LIFE = { label: 'Okna: miganie i ktoś za firanką' };
+export const WINDOW_LIFE = { label: 'Windows: blinking and someone behind the curtain' };
 
 const hash = (a, b) => {
   const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;

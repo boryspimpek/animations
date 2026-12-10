@@ -2,7 +2,7 @@
 // fx: cut (cięcie), flicker (mrugnięcie: obraz przeskakuje kilka razy w nierównym rytmie jak zepsuty neon),
 // page (przewrócenie strony – tylko styl w Pure Absurdity, pure-absurdity/przejscie-fx.js). Czas trwania: FX_DUR.
 
-export const FX = { cut: 'cięcie', flicker: 'mrugnięcie', page: 'strona' };
+export const FX = { cut: 'cut', flicker: 'flicker', page: 'page turn' }; // podpisy (klucze zapisują się w os.json)
 export const FX_DUR = { cut: 0, flicker: 0.3, page: 0.6 };
 
 /** mrugnięcie: [chwila 0…1, nowy obraz?] – nierówny rytm, kończy na nowym */

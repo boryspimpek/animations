@@ -25,7 +25,7 @@ DEF.bendL = DEF.bendR = 0.15;
 
 export const MOVES = {
   spiew: {
-    label: 'śpiew przy mikrofonie',
+    label: 'singing at the mic',
     ekran: () => ({ mode: 'fala' }),
     fn: (u, b) => {
       const p = pulse(b);
@@ -60,7 +60,7 @@ export const MOVES = {
     },
   },
   biodra: {
-    label: 'krążenie biodrami (przy mikrofonie)',
+    label: 'hip circles (at the mic)',
     ekran: () => ({ mode: 'oczy' }),
     look: (u, b) => Math.cos(Math.PI * b),
     fn: (u, b) => {
@@ -101,7 +101,7 @@ export const MOVES = {
     },
   },
   fala: {
-    label: 'fala ręką (przy mikrofonie)',
+    label: 'arm wave (at the mic)',
     ekran: () => ({ mode: 'kropki' }),
     fn: (u, b) => {
       // prawa trzyma mikrofon, lewa robi falę bark → łokieć → nadgarstek (opóźnione fazy), ciało faluje razem z nią;
@@ -220,7 +220,7 @@ export const MOVES = {
     },
   },
   wskazuje: {
-    label: 'wskazuje (roast)',
+    label: 'pointing (roast)',
     ekran: (u) => ({ mode: u < 2 ? 'przewraca' : u < 6 ? 'e404' : 'pytajnik' }),
     fn: (u, b) => {
       const p = pulse(b, 7);
@@ -256,7 +256,7 @@ export const MOVES = {
     },
   },
   uklon: {
-    label: 'ukłon (ciężka głowa)',
+    label: 'bow (heavy head)',
     ekran: (u) => ({ mode: u < 4 ? 'oczy' : u < 6.5 ? 'kropki' : 'wzrusza' }),
     fn: (u) => {
       // ukłon, przy którym ciężki monitor prawie ją przewraca
@@ -290,7 +290,7 @@ export const MOVES = {
     },
   },
   shimmy: {
-    label: 'shimmy (trzęsie ramionami)',
+    label: 'shimmy (shoulder shake)',
     ekran: (u) => ({ mode: u < 4 ? 'haha' : 'wykrzyknik' }),
     fn: (u, b) => {
       // szybkie trzęsienie ramion (ósemki), w dół przez 4 beaty i z powrotem; frędzle latają od skrętu tułowia
@@ -330,7 +330,7 @@ export const MOVES = {
     },
   },
   piruet: {
-    label: 'piruet (obrót)',
+    label: 'pirouette (spin)',
     ekran: (u) => ({ mode: u < 2 ? 'oczy' : u < 4.2 ? 'ladowanie' : 'wykrzyknik' }),
     fn: (u, b) => {
       // zamach (0–2), pełny obrót na palcach (2–3,8), lądowanie „voilà” z ręką w górze, powrót
@@ -373,7 +373,7 @@ export const MOVES = {
     },
   },
   kankan: {
-    label: 'kankan (wysokie kopnięcia)',
+    label: 'can-can (high kicks)',
     ekran: (u) => ({ mode: u < 4 ? 'wykrzyknik' : 'haha' }),
     fn: (u, b) => {
       // na 2 beaty: kolano w górę, na beat kopnięcie prostą nogą; najpierw lewa, potem prawa
@@ -414,7 +414,7 @@ export const MOVES = {
     },
   },
   pstryk: {
-    label: 'pstrykanie palcami (luz)',
+    label: 'finger snaps (chill)',
     ekran: () => ({ mode: 'oczy' }),
     look: (u, b) => Math.sin((Math.PI * b) / 2),
     fn: (u, b) => {
@@ -461,7 +461,7 @@ export const MOVES = {
     },
   },
   palec: {
-    label: 'nie-nie (grozi palcem)',
+    label: 'no-no (finger wag)',
     ekran: (u) => ({ mode: u < 3 ? 'przewraca' : 'wykrzyknik' }),
     fn: (u, b) => {
       // „tsk tsk”: lewa na biodrze, prawa z palcem w górze macha na ósemki, głowa kręci przeciwnie
@@ -496,7 +496,7 @@ export const MOVES = {
     },
   },
   wzrusza: {
-    label: 'wzruszenie ramion (no i co?)',
+    label: 'shrug (so what?)',
     ekran: () => ({ mode: 'wzrusza' }),
     fn: (u, b) => {
       // dwa wzruszenia (na beat 0 i 4): podskok ramion, dłonie wnętrzem do góry, głowa przechylona
@@ -538,7 +538,7 @@ export const MOVES = {
     },
   },
   koniec: {
-    label: 'koniec (wyłączenie)',
+    label: 'the end (switch off)',
     ekran: (u) => ({ mode: u < 2 ? 'wykrzyknik' : 'micdrop', off: kf(u, [[4, 0], [5.2, 1]]) }),
     fn: (u, b) => {
       const up = kf(u, [[0, 0], [0.6, 1], [4, 1], [4.6, 0.6]]);

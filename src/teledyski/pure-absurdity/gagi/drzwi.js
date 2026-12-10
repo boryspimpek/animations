@@ -6,7 +6,7 @@
 import { SONG, beatPos, beatTime } from '../muzyka.js';
 import { makeTextTexture } from '../styl.js';
 
-export const DOOR = { label: 'Drzwi i koniec' };
+export const DOOR = { label: 'Door and the end' };
 
 const smooth = (v) => {
   const u = Math.min(1, Math.max(0, v));

@@ -11,12 +11,12 @@ import { momentValues } from '../../../core/sceny.js';
 
 // momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy)
 export const MOMENTY = {
-  taniec: { t: 55.46, label: 'kot tańczy' }, // „Pure” (L13) – staje na tylnych łapach
-  obrot: { t: 57.741, label: 'kot: obrót' }, // „heavy”
-  tada: { t: 58.16, label: 'kot: ta-da' }, // „beat”
+  taniec: { t: 55.46, label: 'cat dances' }, // „Pure” (L13) – staje na tylnych łapach
+  obrot: { t: 57.741, label: 'cat: spin' }, // „heavy”
+  tada: { t: 58.16, label: 'cat: ta-da' }, // „beat”
 };
 
-export const CAT_DANCE = { label: 'Kot tańczy i wskakuje do drzwi' };
+export const CAT_DANCE = { label: 'Cat dances and jumps through the door' };
 
 /**
  * x, z – gdzie tańczy, pojawia – od kiedy tam jest [s], kierunek – obrót przodem do kamery [rad],

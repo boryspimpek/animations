@@ -17,8 +17,8 @@ import ustawieniaOryginal from '../teledyski/roast/dane/oryginal/ustawienia.json
 import { asset } from '../core/tryb.js';
 
 export const meta = {
-  title: 'Roast · teledysk',
-  opis: 'AI na scenie stand-upu roastuje ludzkość.',
+  title: 'Roast · music video',
+  opis: 'An AI on a stand-up stage roasts humanity.',
   order: 31,
   background: 0x07060c,
   frame: { width: 1920, height: 1080 },
@@ -44,7 +44,7 @@ export default function setup(ctx) {
   const crowd = createCrowd();
   const crowdMarks = (tr) => crowd.setMarks(tr.marks.map((m) => ({ t: m.t, moc: m.wartosc })));
   const crowdTrack = timeline.stateTrack({
-    id: 'widownia', label: '😂 widownia', values: MOC, start: 'cisza',
+    id: 'widownia', label: '😂 crowd', values: MOC, start: 'cisza',
     keys: { Digit1: 'cisza', Digit2: 'smiech', Digit3: 'ryk', Numpad1: 'cisza', Numpad2: 'smiech', Numpad3: 'ryk' },
     colors: MOC_KOLORY,
     onChange: crowdMarks,
@@ -61,7 +61,7 @@ export default function setup(ctx) {
     momenty: () => timeline.track('momenty')?.marks ?? [],
     sceny: [
       // stała scena w głównej scenie three.js (kamera teledysku); sceny pełnoekranowe – własna scena i kamera, zob. Fix That
-      defineScene({ id: 'klub', label: 'klub', stala: true, build: () => createKlub(THREE, { scene, renderer, camera, settings, crowd, momenty: sceneMoments('klub'), size: ctx.size }) }),
+      defineScene({ id: 'klub', label: 'club', stala: true, build: () => createKlub(THREE, { scene, renderer, camera, settings, crowd, momenty: sceneMoments('klub'), size: ctx.size }) }),
     ],
   });
 

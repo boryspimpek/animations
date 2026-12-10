@@ -23,7 +23,7 @@ $('cards').innerHTML = animations
   .map(
     (a) => `<a class="card" href="#${a.id}">
       <div class="thumb"><img src="${BASE}assets/miniatury/${a.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></div>
-      <div class="info"><h2>${a.title.replace(/ · teledysk$/, '')}</h2><div class="opis">${a.mod.meta?.opis ?? ''}</div></div>
+      <div class="info"><h2>${a.title.replace(/ · music video$/, '')}</h2><div class="opis">${a.mod.meta?.opis ?? ''}</div></div>
     </a>`,
   )
   .join('');
@@ -54,13 +54,14 @@ function load() {
   if (!anim) {
     unmount();
     document.body.classList.add('home');
-    document.title = 'Teledyski';
+    document.title = 'Music videos';
     return;
   }
   unmount();
   document.body.classList.remove('home', 'show-settings', 'show-help');
   document.body.classList.toggle('song-pure', anim.id.includes('pure'));
   document.body.classList.toggle('song-fix', anim.id.includes('fixthat'));
+  document.body.classList.toggle('song-roast', anim.id.includes('roast'));
   current = mountAnimation(container, anim.mod, { guiContainer: $('settings'), rebuild });
   currentId = anim.id;
   addCaptureFolder(current.gui);
@@ -107,13 +108,13 @@ function rebuild() {
 /** ⚙ → „Zrzut i nagranie” (to samo co S i R) */
 function addCaptureFolder(gui) {
   const canvas = () => current.renderer.domElement;
-  const f = gui.addFolder('Zrzut i nagranie').close();
-  const rec = f.add({ r: () => toggleRecording(canvas(), currentId) }, 'r').name('⏺ nagrywanie WebM – start/stop (R)');
-  f.add({ s: () => screenshot(canvas(), currentId) }, 's').name('📷 zrzut PNG (S)');
-  rec.domElement.title = 'nagrywa obraz kadru do pliku WebM (bez dźwięku)';
+  const f = gui.addFolder('Screenshot and recording').close();
+  const rec = f.add({ r: () => toggleRecording(canvas(), currentId) }, 'r').name('⏺ record WebM – start/stop (R)');
+  f.add({ s: () => screenshot(canvas(), currentId) }, 's').name('📷 PNG screenshot (S)');
+  rec.domElement.title = 'records the frame to a WebM file (no sound)';
   // tylko na stronie (widz): nic się nie zapisuje, więc wczytanie strony od nowa = wersja autora (ujęcia, kolory, ustawienia)
-  if (!AUTOR) gui.add({ o: () => confirm('Wrócić do wersji autora? Twoje zmiany ujęć, kolorów i ustawień znikną.') && location.reload() }, 'o')
-    .name('↺ wróć do oryginału');
+  if (!AUTOR) gui.add({ o: () => confirm('Go back to the original version? Your changes to shots, colors and settings will be lost.') && location.reload() }, 'o')
+    .name('↺ back to original');
 }
 
 // ⚙: po kliknięciu pola wyboru fokus wraca do strony – inaczej skróty (T, M, 1/2/3, spacja) trafiałyby w pole

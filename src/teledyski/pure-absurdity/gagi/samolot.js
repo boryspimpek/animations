@@ -9,12 +9,12 @@ import { momentValues } from '../../../core/sceny.js';
 
 // momenty (pas „⏱ momenty” na osi czasu; tu domyślne sekundy); przecięcie nitki i „5” – momenty neonu (neon.times)
 export const MOMENTY = {
-  wlot: { t: 28.79, label: 'samolocik wlatuje' }, // „Stuff” (L5)
-  trafia: { t: 31.536, label: 'samolocik: BONK' }, // „speak”
+  wlot: { t: 28.79, label: 'paper plane flies in' }, // „Stuff” (L5)
+  trafia: { t: 31.536, label: 'paper plane: BONK' }, // „speak”
 };
 
 export const PLANE = {
-  label: 'Samolocik i „4 → 5”',
+  label: 'Paper plane and “4 → 5”',
 };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));

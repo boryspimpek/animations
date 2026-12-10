@@ -11,7 +11,7 @@ const BEAT = BEAT_SEC;
 const STAR_LEN = 1.3;
 const START_ANGLE = Math.PI * 0.35;
 
-export const MOON = { label: 'Księżyc z cyrkla i spadająca gwiazda' };
+export const MOON = { label: 'Compass-drawn moon and a falling star' };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const easeOutBack = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;

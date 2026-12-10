@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Teledyski</title>
+    <title>Music videos</title>
   </head>
   <body class="home">
     <!-- strona startowa: miniatury teledysków (main.js) -->
     <section id="start">
       <header>
-        <h1>Teledyski</h1>
-        <p>Animacje three.js do piosenek. Wybierz teledysk – możesz go oglądać, przewijać, reżyserować ujęcia i zmieniać ustawienia.</p>
+        <h1>Music videos</h1>
+        <p>three.js animations for songs. Pick a video – you can watch it, scrub through it, direct the shots and change the settings.</p>
       </header>
       <div id="cards"></div>
     </section>
@@ -20,36 +20,37 @@
     <!-- nakładka teledysku: górny pasek, ustawienia, pomoc, odtwarzacz (src/core/odtwarzacz.js) -->
     <div id="ui">
       <header id="topbar" class="bar">
-        <a id="home" href="#" title="strona startowa">←</a>
-        <select id="switch" title="przełącz teledysk"></select>
+        <a id="home" href="#" title="home">←</a>
+        <select id="switch" title="switch video"></select>
         <span id="rec-indicator">● REC</span>
         <span class="spacer"></span>
-        <button id="btn-free" title="Wolna kamera – rozglądaj się myszką (C)">🎥 Wolna kamera</button>
-        <button id="btn-rez" title="Reżyseruj – oś czasu: ujęcia kamery i znaczniki">🎬 Reżyseruj</button>
-        <button id="btn-set" title="Ustawienia">⚙ Ustawienia</button>
-        <button id="btn-help" title="Skróty klawiszowe">?</button>
+        <button id="btn-free" title="Free camera – look around with the mouse (C)">🎥 Free cam</button>
+        <button id="btn-rez" title="Direct – timeline: camera shots and markers">🎬 Direct</button>
+        <button id="btn-set" title="Settings">⚙ Settings</button>
+        <button id="btn-help" title="Keyboard shortcuts">?</button>
       </header>
 
       <div id="settings"></div>
 
       <div id="help">
-        <h2>Skróty klawiszowe</h2>
-        <div><kbd>Spacja</kbd> odtwarzaj / pauza</div>
-        <div><kbd>←</kbd> <kbd>→</kbd> przewiń 2 s (z <kbd>Shift</kbd> 0,1 s)</div>
-        <div><kbd>Home</kbd> na początek</div>
-        <div><kbd>S</kbd> zrzut PNG · <kbd>R</kbd> nagrywanie WebM (start/stop)</div>
-        <div><kbd>H</kbd> ukryj wszystko poza obrazem</div>
-        <div><kbd>Esc</kbd> zamknij okienka</div>
-        <div><kbd>C</kbd> 🎥 wolna kamera – myszką: lewy przycisk obrót, prawy przesuw, kółko przybliżenie</div>
-        <h3>Przy otwartym 🎬 Reżyseruj – oś czasu nad odtwarzaczem</h3>
-        <div><kbd>K</kbd> zapisz bieżący widok jako kadr kamery – przejazd albo nowe ujęcie, wg „K dodaje” na pasku osi (pauza, potem myszka: lewy obrót, prawy przesuw, kółko przybliżenie)</div>
-        <div class="only-pure"><kbd>T</kbd> przejście stylu rysunek ↔ komiks</div>
-        <div class="only-fix"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> moc dęciaków · <kbd>M</kbd> ruch diwy (wybrany na pasku osi)</div>
-        <div>Kliknij znacznik – edycja · przeciągnij – przesunięcie (na beat, z <kbd>Shift</kbd> dowolnie) · <kbd>Delete</kbd> usuń (moment – wartość z kodu) · <kbd>Ctrl</kbd>+<kbd>Z</kbd> cofnij · kółko nad ścieżkami – powiększ, <kbd>Shift</kbd> + kółko – przewiń, „↔ całość”</div>
-        <div>Momenty (⏱) – przeciągnij, a teledysk przebuduje się w tej samej chwili</div>
+        <h2>Keyboard shortcuts</h2>
+        <div><kbd>Space</kbd> play / pause</div>
+        <div><kbd>←</kbd> <kbd>→</kbd> skip 2 s (with <kbd>Shift</kbd> 0.1 s)</div>
+        <div><kbd>Home</kbd> back to start</div>
+        <div><kbd>S</kbd> PNG screenshot · <kbd>R</kbd> record WebM (start/stop)</div>
+        <div><kbd>H</kbd> hide everything but the picture</div>
+        <div><kbd>Esc</kbd> close panels</div>
+        <div><kbd>C</kbd> 🎥 free cam – mouse: left button orbit, right button pan, wheel zoom</div>
+        <h3>With 🎬 Direct open – the timeline above the player</h3>
+        <div><kbd>K</kbd> save the current view as a camera keyframe – a move or a new shot, as set in “K adds” on the timeline bar (pause, then mouse: left orbit, right pan, wheel zoom)</div>
+        <div class="only-pure"><kbd>T</kbd> style transition blueprint ↔ comic</div>
+        <div class="only-roast"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> crowd: quiet / laugh / roar</div>
+        <div class="only-fix"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> brass power · <kbd>M</kbd> diva move (chosen on the timeline bar)</div>
+        <div>Click a marker – edit · drag – move (snaps to the beat, with <kbd>Shift</kbd> freely) · <kbd>Delete</kbd> delete (a moment – back to its session-start time) · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · wheel over the tracks – zoom, <kbd>Shift</kbd> + wheel – scroll, “↔ fit all”</div>
+        <div>Moments (⏱) – drag one and the video rebuilds at the same moment</div>
       </div>
 
-      <button id="bigplay" title="odtwarzaj">▶</button>
+      <button id="bigplay" title="play">▶</button>
 
       <footer id="player" class="bar">
         <div id="track">
@@ -59,8 +60,8 @@
           <div id="tip"></div>
         </div>
         <div class="row">
-          <button id="play" title="odtwarzaj / pauza (spacja)">▶</button>
-          <button id="mute" title="muzyka">🔊</button>
+          <button id="play" title="play / pause (space)">▶</button>
+          <button id="mute" title="music">🔊</button>
           <span id="time">0:00 / 0:00</span>
           <span id="line"></span>
         </div>

@@ -5,34 +5,34 @@ import { STYLES, codeColor, setStyleColor } from './styl.js';
 
 /** role w panelu: [rola w palecie, nazwa w panelu] */
 const ROLES = [
-  ['neon', 'neon (rurki, deski mostu)'],
-  ['sign', 'tabliczki neonu i mostu'],
-  ['windowLit', 'zapalone okna'],
-  ['window', 'ciemne okna'],
-  ['building', 'budynki'],
-  ['far', 'dalsze budynki'],
-  ['metal', 'metal (rusztowania)'],
-  ['bulb', 'żarówki latarni'],
-  ['pool', 'światło latarni na chodniku'],
-  ['accent', 'akcenty (strzałka HOME…)'],
-  ['moon', 'księżyc'],
-  ['hero', 'bohater'],
-  ['heroCap', 'czapka bohatera'],
-  ['heroCapLine', 'czapka: obrys, szwy, znak'],
-  ['comicText', 'komiks: litery (BONK!)'],
-  ['comicFill', 'komiks: wybuch i chmurki'],
-  ['comicInk', 'komiks: kontury'],
-  ['comicStar', 'komiks: gwiazdki nad głową'],
-  ['typo', 'napisy'],
-  ['typoAccent', 'napisy: wyróżnienia'],
-  ['typoCoral', 'napisy: koral (CHAOS, ABSURDITY)'],
-  ['typoShadow', 'napisy: cień liter'],
-  ['windowFrameLit', 'framuga zapalonego okna (rysunek)'],
-  ['cat', 'kot'],
-  ['catEye', 'kot: oczy'],
-  ['catRim', 'kot: obrys'],
+  ['neon', 'neon (tubes, bridge planks)'],
+  ['sign', 'neon and bridge signs'],
+  ['windowLit', 'lit windows'],
+  ['window', 'dark windows'],
+  ['building', 'buildings'],
+  ['far', 'far buildings'],
+  ['metal', 'metal (scaffolding)'],
+  ['bulb', 'street lamp bulbs'],
+  ['pool', 'lamp light on the sidewalk'],
+  ['accent', 'accents (HOME arrow…)'],
+  ['moon', 'moon'],
+  ['hero', 'hero'],
+  ['heroCap', 'hero cap'],
+  ['heroCapLine', 'cap: outline, seams, logo'],
+  ['comicText', 'comic: letters (BONK!)'],
+  ['comicFill', 'comic: burst and clouds'],
+  ['comicInk', 'comic: outlines'],
+  ['comicStar', 'comic: stars over the head'],
+  ['typo', 'lettering'],
+  ['typoAccent', 'lettering: highlights'],
+  ['typoCoral', 'lettering: coral (CHAOS, ABSURDITY)'],
+  ['typoShadow', 'lettering: letter shadow'],
+  ['windowFrameLit', 'lit window frame (blueprint)'],
+  ['cat', 'cat'],
+  ['catEye', 'cat: eyes'],
+  ['catRim', 'cat: outline'],
   ['hydrant', 'hydrant'],
-  ['edges', 'linie rysunku'],
+  ['edges', 'drawing lines'],
 ];
 
 /** kolory z pliku → palety stylów (przed budową sceny; STYLES przeżywa przebudowę, więc najpierw wszystko z kodu) */
@@ -61,7 +61,7 @@ export function createColorPanel(settings, { styleKey, onChange, after = null })
       vals[role] = v;
       defs[role] = { label, kolor: true };
     }
-    folders[key] = settings.folder(`kolory.${key}`, `Kolory – ${S.label}`, vals, defs, {
+    folders[key] = settings.folder(`kolory.${key}`, `Colors – ${S.label}`, vals, defs, {
       zastosowane: true, // applySavedColors zrobił to przed budową sceny
       onChange: (role, c) => {
         setStyleColor(key, role, c);

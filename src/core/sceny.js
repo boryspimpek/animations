@@ -51,11 +51,11 @@ export function createScenes(ctx, { timeline, sceny, shots = () => [], momenty =
   const track = timeline.stateTrack({
     id: 'sceny',
     root: 'sceny',
-    label: '🎞 sceny',
+    label: '🎞 scenes',
     values: Object.fromEntries(sceny.map((d) => [d.id, d.label])),
     start: main,
     colors: Object.fromEntries(sceny.map((d) => [d.id, colorOf(d.id)])),
-    extra: [{ key: 'wejscie', label: 'wejście', options: { flicker: FX.flicker }, empty: FX.cut }],
+    extra: [{ key: 'wejscie', label: 'entrance', options: { flicker: FX.flicker }, empty: FX.cut }],
     edges: true,
     drag: {
       // cały blok: jego początek, koniec (początek następnego) i ujęcia jego sceny w środku; edge – sam początek
@@ -80,8 +80,8 @@ export function createScenes(ctx, { timeline, sceny, shots = () => [], momenty =
     },
     tools: (el) => {
       const lab = document.createElement('label');
-      lab.title = 'odtwarzanie w kółko bieżącego bloku sceny';
-      lab.innerHTML = '<input type="checkbox"> 🔁 zapętl scenę';
+      lab.title = 'play the current scene block over and over';
+      lab.innerHTML = '<input type="checkbox"> 🔁 loop scene';
       const box = lab.querySelector('input');
       box.onchange = () => {
         loop = box.checked;

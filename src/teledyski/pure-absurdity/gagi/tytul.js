@@ -6,7 +6,7 @@
 // Stan liczony z czasu – przewijanie działa.
 import { beat, beatPos, beatTime } from '../muzyka.js';
 
-export const TITLE = { label: 'Napis tytułowy na wstępie' };
+export const TITLE = { label: 'Opening title' };
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const smooth = (x) => {

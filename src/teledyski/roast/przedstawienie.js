@@ -9,10 +9,10 @@ import { rng, smooth01, clamp } from './wspolne.js';
 
 /** momenty sceny „klub” (sekundy od początku utworu) */
 export const MOMENTY = {
-  wjazd: { t: 0.2, label: 'wjazd na scenę' }, // robot wyjeżdża zza kurtyny, staje przed „Alright, meatbags”
-  gniew: { t: 81.95, label: 'gniew [angry]' }, // „it's not gonna be enough...”
+  wjazd: { t: 0.2, label: 'rolls on stage' }, // robot wyjeżdża zza kurtyny, staje przed „Alright, meatbags”
+  gniew: { t: 81.95, label: 'anger [angry]' }, // „it's not gonna be enough...”
   zart: { t: 84.2, label: "I'm kidding" },
-  chichot: { t: 84.9, label: 'chichot [chuckling]' }, // po „I'm kidding”, do „Maybe...”
+  chichot: { t: 84.9, label: 'chuckle [chuckling]' }, // po „I'm kidding”, do „Maybe...”
 };
 
 export const SHOW = {
