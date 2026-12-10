@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>plansza filmu</title>
+<!--
+  Warstwa filmu „jak to działa” (rysunek techniczny) nakładana na nagranie edytora: papier z dziurą na edytor,
+  ramka z wymiarami, tabliczka, napisy narratora (kinetic typography), kursor, klawisze, objaśnienia.
+  Czysta funkcja czasu: window.renderAt(T). Dane: scenariusz (film/sceny/<id>.js) + log z nagrania (window.__ustaw).
+  Uruchamia film/film.mjs (zrzut z przezroczystym tłem → ffmpeg kładzie go na nagranie edytora).
+-->
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  body { font-family: Bahnschrift, 'DIN Alternate', 'Arial Narrow', sans-serif; color: #eef3ff; }
+  .papier {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(rgba(255,255,255,.085) 1.5px, transparent 1.5px) 0 0 / 100px 100px,
+      linear-gradient(90deg, rgba(255,255,255,.085) 1.5px, transparent 1.5px) 0 0 / 100px 100px,
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 20px 20px,
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 20px 20px,
+      radial-gradient(ellipse at 50% 45%, #1d4d8f 0%, #163d74 55%, #0f2d58 100%);
+  }
+  svg { position: absolute; inset: 0; overflow: visible; }
+  .napisy { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+  .fraza { position: absolute; white-space: nowrap; text-transform: uppercase; font-weight: 700; font-stretch: 75%;
+    letter-spacing: .01em; transform-origin: 50% 100%; }
+  .fraza span { display: inline-block; transform-origin: 50% 80%; }
+  .fraza .wyr { color: #ffcf4a; }
+  .tab { position: absolute; font-stretch: 85%; color: #e9f0ff; }
+  .tab td { border: 1.5px solid rgba(233,240,255,.75); padding: 4px 10px; font-size: 15px; letter-spacing: .08em; white-space: nowrap; }
+  .tab td b { display: block; font-size: 10px; letter-spacing: .14em; opacity: .65; font-weight: 400; }
+  .tab .duzy { font-size: 24px; font-weight: 700; letter-spacing: .04em; }
+  .klawisz { position: absolute; width: 88px; height: 82px; border-radius: 14px; background: #f3f0e6; color: #12284a;
+    font-size: 50px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 8px 0 #9fa7b8, 0 12px 22px rgba(0,0,0,.45); }
+  .klawisz-opis { position: absolute; font-size: 22px; font-weight: 700; letter-spacing: .14em; color: #ffcf4a; white-space: nowrap;
+    text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  .etykieta { position: absolute; font-size: 25px; font-weight: 700; font-stretch: 85%; letter-spacing: .12em; color: #ffcf4a;
+    background: rgba(9, 24, 50, .9); border: 2px solid #ffcf4a; padding: 5px 14px 4px; white-space: nowrap; }
+  .koniec { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; font-stretch: 75%; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="papier" id="papier"></div>
+<svg id="linie" width="1920" height="1080"></svg>
+<div id="warstwa"></div>
+<svg id="kursor" width="1920" height="1080"></svg>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const S = (await import(`/film/sceny/${q.get('scena') ?? 'ujecia'}.js`)).default;
+const [AX, AY] = S.app.at;
+const [AW, AH] = S.app.size;
+const W = 1920, H = 1080;
+const ZOLTY = '#ffcf4a', BIALY = '#eef3ff';
+let LOG = { fps: 30, klatki: [], kliki: [], klawisze: [] };
+window.__ustaw = (log) => (LOG = log);
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lin = (T, a, b) => clamp((T - a) / (b - a));
+const easeOut = (u) => 1 - Math.pow(1 - u, 3);
+const easeInOut = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const backOut = (u) => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+
+// ------------------------------------------------------------------ narrator: frazy ze słów
+const slowa = S.slowa.map(([w, t, e]) => ({ w: w.replace(/^\*/, ''), wyr: w.startsWith('*'), t, e }));
+const frazy = [];
+let cur = [];
+slowa.forEach((s, i) => {
+  cur.push(s);
+  if (/[.…!?]$/.test(s.w) || i === slowa.length - 1) { frazy.push(cur); cur = []; }
+});
+frazy.forEach((f, i) => {
+  f.od = f[0].t - 0.05;
+  const nast = frazy[i + 1]?.[0].t ?? Infinity;
+  f.do = i === frazy.length - 1 ? Math.max(f.at(-1).e + 1.1, S.dur - 1.5) : Math.min(nast - 0.32, f.at(-1).e + 1.1);
+});
+// pomiar szerokości słów (raz) – fraza w jednej linii, dopasowana do miejsca pod edytorem
+const ROZMIAR = 76;
+function ukladFrazy(f) {
+  if (f.uklad) return f.uklad;
+  const el = document.createElement('div');
+  el.className = 'fraza';
+  el.style.cssText = `font-size:${ROZMIAR}px;visibility:hidden`;
+  el.innerHTML = f.map((s) => `<span>${s.w}</span>`).join(' ');
+  document.body.appendChild(el);
+  const szer = el.getBoundingClientRect().width;
+  el.remove();
+  const maks = 1180;
+  const px = szer > maks ? Math.floor((ROZMIAR * maks) / szer) : ROZMIAR;
+  return (f.uklad = { px });
+}
+
+// ------------------------------------------------------------------ rysunek: ramka edytora, wymiary, tabliczka
+function linia(x1, y1, x2, y2, p, attrs = '') {
+  if (p <= 0) return '';
+  const x = x1 + (x2 - x1) * p, y = y1 + (y2 - y1) * p;
+  return `<line x1="${x1}" y1="${y1}" x2="${x}" y2="${y}" ${attrs}/>`;
+}
+function strzalka(x, y, kat, k = 12) {
+  const a = (d) => [x + Math.cos(kat + d) * k, y + Math.sin(kat + d) * k];
+  const [p1, p2] = [a(Math.PI - 0.35), a(Math.PI + 0.35)];
+  return `<path d="M${x},${y} L${p1} L${p2} Z" fill="${BIALY}"/>`;
+}
+function ramka(T) {
+  const p = easeInOut(lin(T, 0.05, 1.0));
+  const o = 22; // linie wychodzą za narożnik (szkic)
+  const x1 = AX, y1 = AY, x2 = AX + AW, y2 = AY + AH;
+  const st = `stroke="${BIALY}" stroke-width="2.2" stroke-linecap="round"`;
+  let s = '';
+  s += linia(x1 - o, y1, x2 + o, y1, p, st) + linia(x2 + o, y2, x1 - o, y2, p, st);
+  s += linia(x1, y1 - o, x1, y2 + o, p, st) + linia(x2, y2 + o, x2, y1 - o, p, st);
+  // wymiar nad ramką
+  const pw = easeOut(lin(T, 0.6, 1.3));
+  const yw = 30, xm = (x1 + x2) / 2;
+  const sd = `stroke="${BIALY}" stroke-width="1.4" opacity="${0.85 * pw}"`;
+  if (pw > 0) {
+    s += `<line x1="${x1}" y1="${y1 - 8}" x2="${x1}" y2="${yw - 10}" ${sd}/><line x1="${x2}" y1="${y1 - 8}" x2="${x2}" y2="${yw - 10}" ${sd}/>`;
+    s += linia(xm - 110, yw, x1 + 2, yw, pw, sd) + linia(xm + 110, yw, x2 - 2, yw, pw, sd);
+    if (pw > 0.98) s += `<g opacity=".85">${strzalka(x1 + 1, yw, Math.PI)}${strzalka(x2 - 1, yw, 0)}</g>`;
+    s += `<text x="${xm}" y="${yw + 7}" fill="${BIALY}" opacity="${pw}" font-size="20" font-weight="700" letter-spacing="4" text-anchor="middle" font-family="Bahnschrift">THE EDITOR · LIVE</text>`;
+    // wymiar z lewej
+    const xv = AX - 34, ym = (y1 + y2) / 2;
+    s += `<line x1="${x1 - 8}" y1="${y1}" x2="${xv - 10}" y2="${y1}" ${sd}/><line x1="${x1 - 8}" y1="${y2}" x2="${xv - 10}" y2="${y2}" ${sd}/>`;
+    s += linia(xv, ym - 60, xv, y1 + 2, pw, sd) + linia(xv, ym + 60, xv, y2 - 2, pw, sd);
+    if (pw > 0.98) s += `<g opacity=".85">${strzalka(xv, y1 + 1, -Math.PI / 2)}${strzalka(xv, y2 - 1, Math.PI / 2)}</g>`;
+    s += `<text x="${xv + 7}" y="${ym}" fill="${BIALY}" opacity="${pw}" font-size="20" font-weight="700" letter-spacing="4" text-anchor="middle" font-family="Bahnschrift" transform="rotate(-90 ${xv + 7} ${ym})">16 : 9</text>`;
+  }
+  return s;
+}
+function tabliczka(T) {
+  const p = easeOut(lin(T, 0.9, 1.5));
+  if (p <= 0) return '';
+  return `<table class="tab" style="right:30px;bottom:24px;opacity:${p};transform:translateX(${(1 - p) * 30}px);border-collapse:collapse">
+    <tr><td colspan="2"><b>PROJECT</b>MUSIC VIDEOS · HOW IT WORKS</td></tr>
+    <tr><td><b>SHEET</b><span class="duzy">${S.arkusz.nr}</span></td><td><b>TITLE</b><span class="duzy">${S.arkusz.tytul}</span></td></tr>
+    <tr><td><b>DIRECTOR</b>A HUMAN</td><td><b>DRAWN BY</b>AN AI</td></tr>
+  </table>`;
+}
+
+// ------------------------------------------------------------------ napisy narratora
+function napisy(T) {
+  let html = '';
+  for (const f of frazy) {
+    if (T < f.od || T > f.do + 0.3) continue;
+    const { px } = ukladFrazy(f);
+    const wyj = lin(T, f.do, f.do + 0.3);
+    const cx = AX + 610; // środek miejsca pod edytorem (tabliczka z prawej)
+    const y = AY + AH + 60;
+    const slowaHtml = f.map((s) => {
+      const u = lin(T, s.t - 0.04, s.t + 0.2);
+      if (u <= 0) return `<span style="opacity:0">${s.w}</span>`;
+      const k = 1.45 - 0.45 * backOut(u);
+      const dy = (1 - easeOut(u)) * 26;
+      const teraz = T >= s.t && T <= s.e + 0.05;
+      const kol = s.wyr ? '' : teraz ? 'color:#fff' : 'color:#d6e2f7';
+      return `<span class="${s.wyr ? 'wyr' : ''}" style="opacity:${clamp(u * 2.5)};transform:translateY(${dy}px) scale(${k});${kol}">${s.w}</span>`;
+    }).join(' ');
+    html += `<div class="fraza" style="font-size:${px}px;left:${cx}px;top:${y}px;transform:translate(-50%,0) translateY(${-wyj * 24}px);opacity:${1 - wyj};text-shadow:0 4px 0 rgba(6,18,40,.55)">${slowaHtml}</div>`;
+  }
+  return html;
+}
+
+// ------------------------------------------------------------------ kursor, kliknięcia, klawisze
+const KURSOR = 'M0,0 L0,30 L7.5,23 L12.5,34.5 L17.5,32.3 L12.6,21.3 L22.5,21.3 Z';
+function kursor(T, fr) {
+  if (!fr?.vis) return '';
+  const x = AX + fr.x, y = AY + fr.y;
+  let s = '';
+  for (const k of LOG.kliki) {
+    const u = lin(T, k.T, k.T + 0.5);
+    if (u <= 0 || u >= 1) continue;
+    const r = 8 + easeOut(u) * 34;
+    s += `<circle cx="${AX + k.x}" cy="${AY + k.y}" r="${r}" fill="none" stroke="${ZOLTY}" stroke-width="${4 * (1 - u) + 1}" opacity="${1 - u}"/>`;
+  }
+  if (fr.down) s += `<circle cx="${x}" cy="${y}" r="17" fill="rgba(255,207,74,.28)" stroke="${ZOLTY}" stroke-width="2.5"/>`;
+  s += `<g transform="translate(${x},${y}) scale(1.35)"><path d="${KURSOR}" fill="#fff" stroke="#0b1a33" stroke-width="2" stroke-linejoin="round"/></g>`;
+  return s;
+}
+function klawisze(T) {
+  let html = '';
+  LOG.klawisze.forEach((k, i) => {
+    const nast = LOG.klawisze[i + 1];
+    const koniec = nast && nast.T - k.T < 1.1 ? nast.T : k.T + 1.1;
+    if (T < k.T || T > koniec + 0.25) return;
+    const u = lin(T, k.T, k.T + 0.16);
+    const wyj = nast && nast.T === koniec ? (T >= koniec ? 1 : 0) : lin(T, koniec, koniec + 0.25);
+    const sc = u < 1 ? 1.7 - 0.78 * easeOut(u) : 0.92 + 0.08 * easeOut(lin(T, k.T + 0.16, k.T + 0.3));
+    let x = AX + k.x + 46, y = AY + k.y - 150;
+    x = clamp(x, AX + 20, AX + AW - 120);
+    y = clamp(y, AY + 20, AY + AH - 120);
+    const op = clamp(u * 3) * (1 - wyj);
+    html += `<div class="klawisz" style="left:${x}px;top:${y}px;opacity:${op};transform:rotate(-5deg) scale(${sc})">${k.napis}</div>`;
+    if (k.opis) html += `<div class="klawisz-opis" style="left:${x + 104}px;top:${y + 26}px;opacity:${op * clamp((T - k.T - 0.12) * 6)}">${k.opis}</div>`;
+  });
+  return html;
+}
+
+// ------------------------------------------------------------------ objaśnienia (strzałka + podpis do elementu edytora)
+function objasnienia(T, fr) {
+  let svg = '', html = '';
+  S.objasnienia.forEach((o, i) => {
+    if (T < o.od || T > o.do + 0.25) return;
+    const r = fr?.cele?.[i];
+    if (!r) return;
+    const p = easeOut(lin(T, o.od, o.od + 0.35));
+    const wyj = lin(T, o.do, o.do + 0.25);
+    const op = 1 - wyj;
+    const pad = r.w < 30 ? 9 : 4;
+    const x = AX + r.x - pad, y = AY + r.y - pad, w = r.w + 2 * pad, h = r.h + 2 * pad;
+    svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${ZOLTY}" stroke-width="2.5" stroke-dasharray="9 6" opacity="${op * p}"/>`;
+    let ax, ay, lx, ly, kot; // punkt na celu, punkt etykiety, zakotwiczenie etykiety
+    if (o.strona === 'lewo-dol') { ax = x; ay = y + h; lx = x - 150; ly = y + h + 90; kot = 'prawo'; }
+    else if (o.strona === 'gora') { ax = x + w / 2; ay = y; lx = x + w / 2; ly = y - 95; kot = 'dol'; }
+    else { ax = x + 150; ay = y; lx = x + 90; ly = y - 80; kot = 'lewo'; } // lewo-gora
+    svg += linia(lx, ly, ax, ay, p, `stroke="${ZOLTY}" stroke-width="2.5" opacity="${op}"`);
+    if (p > 0.95) svg += `<circle cx="${ax}" cy="${ay}" r="5" fill="${ZOLTY}" opacity="${op}"/>`;
+    const tr = kot === 'prawo' ? 'translate(-100%,-50%)' : kot === 'dol' ? 'translate(-50%,-100%)' : 'translate(0,-100%)';
+    html += `<div class="etykieta" style="left:${lx}px;top:${ly}px;transform:${tr} scale(${0.85 + 0.15 * p});opacity:${op * clamp(p * 1.6)}">${o.tekst}</div>`;
+  });
+  return { svg, html };
+}
+
+// ------------------------------------------------------------------ zasłona edytora na początku i na końcu
+function zaslona(T) {
+  const wej = easeInOut(lin(T, 0.45, 1.25)); // edytor odsłania się od lewej
+  const zak = easeInOut(lin(T, S.dur - 1.3, S.dur - 0.6)); // i zasłania na końcu
+  const papier = document.getElementById('papier');
+  // papier z dziurą na edytor (evenodd); szerokość dziury rośnie przy odsłanianiu
+  const x1 = AX, y1 = AY, y2 = AY + AH;
+  const x2 = AX + AW * (wej * (1 - zak));
+  const dziura = x2 - x1 > 0.5;
+  papier.style.clipPath = dziura
+    ? `polygon(evenodd, 0 0, ${W}px 0, ${W}px ${H}px, 0 ${H}px, 0 0, ${x1}px ${y1}px, ${x2}px ${y1}px, ${x2}px ${y2}px, ${x1}px ${y2}px, ${x1}px ${y1}px)`
+    : 'none';
+  let s = '';
+  const krawedz = (wej > 0 && wej < 1) || (zak > 0 && zak < 1);
+  if (krawedz) s += `<line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ZOLTY}" stroke-width="4"/>`;
+  return s;
+}
+function koniec(T) {
+  const p = easeOut(lin(T, S.dur - 0.9, S.dur - 0.5));
+  if (p <= 0) return '';
+  const kroki = ['PAUSE', 'FRAME', 'K', 'PLAY'];
+  const html = kroki.map((k, i) => {
+    const u = easeOut(lin(T, S.dur - 0.9 + i * 0.09, S.dur - 0.6 + i * 0.09));
+    return `<span style="display:inline-block;opacity:${u};transform:translateY(${(1 - u) * 30}px) scale(${1.3 - 0.3 * u});${k === 'K' ? 'color:#ffcf4a' : ''}">${k}</span>`;
+  }).join('<span style="opacity:.45"> · </span>');
+  return `<div class="koniec" style="top:${AY + AH / 2 - 70}px;font-size:120px">${html}</div>`;
+}
+
+window.renderAt = (T) => {
+  const fps = LOG.fps || 30;
+  const fr = LOG.klatki[Math.min(LOG.klatki.length - 1, Math.max(0, Math.round(T * fps)))];
+  const ob = objasnienia(T, fr);
+  document.getElementById('linie').innerHTML = zaslona(T) + ramka(T) + ob.svg;
+  document.getElementById('kursor').innerHTML = kursor(T, fr);
+  document.getElementById('warstwa').innerHTML = tabliczka(T) + `<div class="napisy">${napisy(T)}</div>` + ob.html + klawisze(T) + koniec(T);
+  return T;
+};
+window.__gotowe = true;
+</script>
+</body>
+</html>

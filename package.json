@@ -11,7 +11,8 @@
     "render": "node scripts/render.mjs",
     "porownaj": "node scripts/porownaj.mjs",
     "publikuj": "node scripts/publikuj.mjs",
-    "nowy": "node scripts/nowy.mjs"
+    "nowy": "node scripts/nowy.mjs",
+    "film": "node film/film.mjs"
   },
   "dependencies": {
     "lil-gui": "^0.21.0",
