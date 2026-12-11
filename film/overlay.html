@@ -268,8 +268,10 @@ window.renderAt = (T) => {
   const co = callouts(T, fr);
   const own = S.draw?.(T, { log: LOG, scene: S }) ?? {};
   document.getElementById('lines-g').innerHTML = edges + frames.svg + (own.svg ?? '') + co.svg;
+  // ?bare=1 – without the title block and the narrator's captions (the vertical version draws its own)
+  const bare = q.get('bare') === '1';
   document.getElementById('layer').innerHTML =
-    titleBlock(T) + frames.html + (own.html ?? '') + `<div>${captions(T)}</div>` + co.html + keys(T) + (own.top ?? '');
+    (bare ? '' : titleBlock(T)) + frames.html + (own.html ?? '') + (bare ? '' : `<div>${captions(T)}</div>`) + co.html + keys(T) + (own.top ?? '');
   document.getElementById('cursor').innerHTML = cursor(T, fr);
   return T;
 };

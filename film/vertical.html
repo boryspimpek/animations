@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>film · vertical frame</title>
+<!--
+  The vertical (9:16) frame of the "how it works" film: blueprint paper with a hole where the sheet's picture goes,
+  a sketched frame round it, the sheet's number and title above, the narrator's captions big above the picture
+  and the credits (director / drawn by) below it. A pure function of time: window.renderAt(T), after window.__setup(plan) from
+  film/vertical.mjs (sheets with their offsets and crops, the narrator's words with film times).
+-->
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+  body { font-family: Bahnschrift, 'DIN Alternate', 'Arial Narrow', sans-serif; color: #eef3ff; }
+  .paper {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(rgba(255,255,255,.085) 1.5px, transparent 1.5px) 0 0 / 90px 90px,
+      linear-gradient(90deg, rgba(255,255,255,.085) 1.5px, transparent 1.5px) 0 0 / 90px 90px,
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 18px 18px,
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 18px 18px,
+      radial-gradient(ellipse at 50% 45%, #1d4d8f 0%, #163d74 55%, #0f2d58 100%);
+  }
+  svg.full { position: absolute; inset: 0; overflow: visible; }
+  .head { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; }
+  .caption { position: absolute; left: 50px; right: 50px; text-align: center; text-transform: uppercase; font-weight: 700;
+    font-stretch: 75%; line-height: 1.02; letter-spacing: .01em; }
+  .caption span { display: inline-block; transform-origin: 50% 80%; }
+  .caption .hl { color: #ffcf4a; }
+  .tb { position: absolute; font-stretch: 85%; color: #e9f0ff; border-collapse: collapse; left: 50%; }
+  .tb td { border: 2px solid rgba(233,240,255,.75); padding: 6px 16px; font-size: 22px; letter-spacing: .08em; white-space: nowrap; }
+  .tb td b { display: block; font-size: 14px; letter-spacing: .14em; opacity: .65; font-weight: 400; }
+  .tb .big { font-size: 34px; font-weight: 700; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<div class="paper" id="paper"></div>
+<svg class="full" id="lines" width="1080" height="1920"></svg>
+<div id="layer"></div>
+<script type="module">
+import { YELLOW, WHITE, clamp, lin, easeOut, backOut, sketchRect } from '/film/draw.js';
+import { VFRAME, picHeight } from '/film/vertical.js';
+
+const W = VFRAME.w;
+let PLAN = null;
+let phrases = [];
+const CAP = { top: 340, bottom: 610, size: 92, width: W - 100 };
+
+/** words → phrases (as in overlay.html): a phrase ends at a piece end, a sentence mark, a comma after a few words */
+window.__setup = (plan) => {
+  PLAN = plan;
+  const words = plan.words.map(([w, t, e]) => ({ w: w.replace(/^\*/, '').replace(/\/$/, ''), hl: w.startsWith('*'), cut: w.endsWith('/'), t, e }));
+  let cur = [];
+  phrases = [];
+  words.forEach((s, i) => {
+    cur.push(s);
+    if (s.cut || /[.…!?:]$/.test(s.w) || (/,$/.test(s.w) && cur.length >= 5) || cur.length >= 11 || i === words.length - 1) {
+      phrases.push(cur);
+      cur = [];
+    }
+  });
+  phrases.forEach((f, i) => {
+    f.from = f[0].t - 0.05;
+    const next = phrases[i + 1]?.[0].t ?? Infinity;
+    // a phrase stays until the next one, but not past the end of its sheet
+    const sheet = plan.sheets.find((s) => f[0].t >= s.offset && f[0].t < s.offset + s.dur);
+    const end = sheet ? sheet.offset + sheet.dur - 0.4 : Infinity;
+    f.to = Math.min(next - 0.3, f.at(-1).e + 1.6, end);
+  });
+};
+
+/** font size so the phrase fits in at most three lines of the caption box */
+function fit(f) {
+  if (f.px) return f.px;
+  const el = document.createElement('div');
+  el.className = 'caption';
+  el.style.visibility = 'hidden';
+  document.body.appendChild(el);
+  let px = CAP.size;
+  for (; px > 48; px -= 4) {
+    el.style.fontSize = `${px}px`;
+    el.innerHTML = f.map((s) => `<span>${s.w}</span>`).join(' ');
+    if (el.getBoundingClientRect().height <= CAP.bottom - CAP.top) break;
+  }
+  el.remove();
+  return (f.px = px);
+}
+
+function captions(T) {
+  let html = '';
+  for (const f of phrases) {
+    if (T < f.from || T > f.to + 0.3) continue;
+    const px = fit(f);
+    const exit = lin(T, f.to, f.to + 0.3);
+    const spans = f.map((s) => {
+      const u = lin(T, s.t - 0.04, s.t + 0.2);
+      if (u <= 0) return `<span style="opacity:0">${s.w}</span>`;
+      const k = 1.45 - 0.45 * backOut(u);
+      const dy = (1 - easeOut(u)) * 26;
+      const now = T >= s.t && T <= s.e + 0.05;
+      const col = s.hl ? '' : now ? 'color:#fff' : 'color:#d6e2f7';
+      return `<span class="${s.hl ? 'hl' : ''}" style="opacity:${clamp(u * 2.5)};transform:translateY(${dy}px) scale(${k});${col}">${s.w}</span>`;
+    }).join(' ');
+    // bottom-aligned in the caption box: the last line always sits just above the picture
+    html += `<div class="caption" style="font-size:${px}px;bottom:${1920 - CAP.bottom}px;transform:translateY(${-exit * 24}px);opacity:${1 - exit};
+      text-shadow:0 4px 0 rgba(6,18,40,.55)">${spans}</div>`;
+  }
+  return html;
+}
+
+function sheetAt(T) {
+  return PLAN.sheets.find((s) => T >= s.offset && T < s.offset + s.dur) ?? PLAN.sheets.at(-1);
+}
+
+window.renderAt = (T) => {
+  const s = sheetAt(T);
+  const t = T - s.offset;
+  const h = picHeight(s.crop);
+  const y = VFRAME.top;
+  // paper with a hole for the picture
+  document.getElementById('paper').style.clipPath = `path(evenodd, "M0 0 H${W} V1920 H0 Z M0 ${y} h${W} v${h} h${-W} Z")`;
+  // the sketched frame round the picture (drawn in again when the film starts)
+  const p = easeOut(lin(T, 0, 0.8));
+  const svg = sketchRect(1, y, W - 2, h, p, { over: 26, attrs: `stroke="${WHITE}" stroke-width="2.4" stroke-linecap="round" opacity=".9"` });
+  document.getElementById('lines').innerHTML = svg;
+  // the sheet's number and title: slides in at every new sheet
+  const u = easeOut(lin(t, 0, 0.45));
+  const head = `<div class="head" style="top:228px;font-size:24px;letter-spacing:.3em;opacity:.75">MUSIC VIDEOS · HOW IT WORKS</div>
+    <div class="head" style="top:266px;font-size:38px;font-weight:700;letter-spacing:.14em;color:${YELLOW};opacity:${u};transform:translateY(${(1 - u) * 14}px)">
+      SHEET ${s.sheet.no} · ${s.sheet.title}</div>`;
+  // the title block below the picture: only the credits (number and title are already above)
+  const tb = `<table class="tb" style="top:${y + h + 56}px;transform:translateX(-50%);opacity:${easeOut(lin(T, 0.4, 1.0))}">
+    <tr><td><b>DIRECTOR</b><span class="big">A HUMAN</span></td><td><b>DRAWN BY</b><span class="big">AN AI</span></td></tr></table>`;
+  document.getElementById('layer').innerHTML = head + captions(T) + tb;
+  return T;
+};
+window.__ready = true;
+</script>
+</body>
+</html>

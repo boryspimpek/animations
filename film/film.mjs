@@ -6,6 +6,7 @@
 //   npm run film -- cold-open --sound               → only the sound again (narration, effects), picture kept
 //   npm run film -- free-cam --log-only             → only the cursor / clicks / keys of the editor (for the preview)
 //   npm run film -- cold-open --win-video           → only the small window videos for film/preview.html
+//   npm run film -- cold-open --bare                → the picture without captions and title block (vertical version)
 //   node film/assemble.mjs                          → the whole film (film/sheets.js) with the narrator
 //
 // A scene (film/scenes/<id>.js) lists windows. Each window is either
@@ -35,7 +36,10 @@ const flag = (name) => {
   return v;
 };
 const fps = Number(flag('--fps') ?? 30);
-const overlayOnly = !!flag('--overlay-only');
+// --bare: the picture without the narrator's captions and the title block (for the vertical version, film/vertical.mjs)
+// → film/out/<scene>/bare.mp4, from the windows of the last full run
+const bare = !!flag('--bare');
+const overlayOnly = bare || !!flag('--overlay-only');
 // --log-only: drive the editor and save the log (cursor, clicks, keys) without any picture – enough for preview.html
 const logOnly = !!flag('--log-only');
 const previewArg = flag('--preview');
@@ -389,7 +393,8 @@ async function recordClip(w) {
 
 try {
   for (const w of windows) await mkdir(w.dir, { recursive: true });
-  await mkdir(path.join(out, 'overlay'), { recursive: true });
+  const ovDir = path.join(out, bare ? 'overlay-bare' : 'overlay');
+  await mkdir(ovDir, { recursive: true });
   const logFile = path.join(out, 'log.json');
   let log;
   if (!overlayOnly) {
@@ -410,13 +415,13 @@ try {
   const ov = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   ov.on('console', (m) => m.type() === 'error' && errors.push(`[overlay] ${m.text()}`));
   ov.on('pageerror', (e) => errors.push(`[overlay] ${e.message}`));
-  await ov.goto(`${url}film/overlay.html?scene=${sceneId}`);
+  await ov.goto(`${url}film/overlay.html?scene=${sceneId}${bare ? '&bare=1' : ''}`);
   await ov.waitForFunction(() => window.__ready);
   await ov.evaluate((l) => window.__setLog(l), log);
   const list = keep ? [...keep].sort((a, b) => a - b) : [...Array(N).keys()];
   for (const [i, n] of list.entries()) {
     await ov.evaluate((T) => window.renderAt(T), n / fps);
-    await ov.screenshot({ path: path.join(out, 'overlay', `${num(n)}.png`), omitBackground: true, timeout: 120000 });
+    await ov.screenshot({ path: path.join(ovDir, `${num(n)}.png`), omitBackground: true, timeout: 120000 });
     progress('overlay', i, list.length);
   }
   console.log('');
@@ -439,7 +444,7 @@ try {
         chain.push(`[${last}][${k}:v]overlay=${w.at[0]}:${w.at[1]}[b${k}]`);
         last = `b${k++}`;
       }
-      inputs.push('-i', path.join(out, 'overlay', `${num(n)}.png`));
+      inputs.push('-i', path.join(ovDir, `${num(n)}.png`));
       chain.push(`[${last}][${k}:v]overlay=0:0`);
       const file = path.join(out, `preview-${T.toFixed(2)}.png`);
       await run(ff, ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, '-filter_complex', chain.join(';'), '-frames:v', '1', file]);
@@ -458,14 +463,18 @@ try {
       last = `b${k}`;
     });
     const k = windows.length + 1;
-    inputs.push('-framerate', String(fps), '-i', path.join(out, 'overlay', '%05d.png'));
+    inputs.push('-framerate', String(fps), '-i', path.join(ovDir, '%05d.png'));
     chain.push(`[${last}][${k}:v]overlay=0:0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`);
     const file = path.resolve('film/out', `${sceneId}.mp4`);
-    const silent = path.join(out, 'silent.mp4');
+    const silent = path.join(out, bare ? 'bare.mp4' : 'silent.mp4');
     await run(ff, ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, '-filter_complex', chain.join(';'),
       '-t', String(S.dur), '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-tune', 'animation', '-profile:v', 'high',
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-movflags', '+faststart', silent]);
+    if (bare) {
+      console.log(`→ ${silent}`);
+      throw Object.assign(new Error('bare'), { done: true });
+    }
     // the narrator's pieces of this sheet, then picture + sound
     const voice = path.join(out, 'narration.m4a');
     const placed = [{ scene: S, log, offset: 0 }];
