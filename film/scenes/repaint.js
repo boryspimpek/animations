@@ -22,8 +22,8 @@ export default {
       conceal: [DUR - 1.0, DUR - 0.35],
     },
   ],
-  narration: [[16, 2.4, 0, 6]],
-  highlight: ['repaint', 'city', 'seconds'],
+  narration: [[21, 2.4], [22, 5.0]],
+  highlight: ['repaint', 'city', 'seconds', 'color', 'live'],
   sfx: [['whoosh', 0.3, 0.7]],
   steps: [
     { t: 0.4, from: [700, 600] },

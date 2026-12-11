@@ -110,7 +110,7 @@ export default {
   sheet: { no: '12', title: 'RENDER' },
   data: { stills: STILL_T.map((t) => ({ video: '11-pure-teledysk', t })) },
   captions: { x: 820, y: 930, max: 1300 },
-  narration: [[18, 0.4, 0, 9], [18, 4.9, 10]],
+  narration: [[26, 0.4, 0, 9], [26, 4.9, 10]],
   highlight: ['cut', 'every', 'frame', 'youtube'],
   draw(T, { log }) {
     const stills = log.data?.stills;

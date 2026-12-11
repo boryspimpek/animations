@@ -1,17 +1,34 @@
-// SHEET 05 · THE CUTTING ROOM FLOOR – real ideas that were turned down get pinned to the sheet,
-// each one is stamped CUT, then they all fall off the paper.
+// SHEET 05 · THE CUTTING ROOM FLOOR – real ideas that were turned down get pinned to the sheet with
+// coloured push pins, each one is stamped CUT, then they tear off and fall – only the pins and torn scraps stay.
+// Into the empty space swoops the one card that stays: LESS IS MORE, pinned with a gold pin and stamped KEPT.
 //
 // "Of course, plenty of ideas got cut along the way. Half the job was just telling the AI what not to do."
 import { WHITE, YELLOW, CORAL, FONT, clamp, lin, easeOut, backOut, label } from '../draw.js';
 
 const DUR = 10;
-const CARD = { w: 380, h: 250 };
-const PIN_AT = 0.4; // first card pinned
+const CARD = { w: 380, h: 250, pin: 18 }; // pin: how far below the top edge the pin goes through
+const PIN_AT = 0.4; // first card arrives
 const PIN_STEP = 0.32;
+const PIN_LAND = 0.2; // the pin goes in this long after its card arrives
 const CUT_AT = 3.35; // first CUT stamp ("cut")
 const CUT_STEP = 0.26;
-const FALL_AT = 6.95; // cards start falling ("what not to do")
+const FALL_AT = 6.95; // cards start tearing off ("what not to do")
 const FALL_STEP = 0.09;
+const TEAR = 0.16; // the card swings on its pin this long before the paper tears
+// the card that stays
+const KEEP = { t0: 7.8, land: 8.12, letters: 8.3, step: 0.05, line: 8.9, stamp: 9.2, x: 960, y: 455, w: 920, h: 320, rot: -1.5 };
+
+// push pins: [head, rim (darker), highlight]
+const PINS = [
+  ['#ff5a3c', '#b8321c', '#ffb3a1'], // red
+  ['#ffcf4a', '#c28f14', '#fff0b8'], // yellow
+  ['#4fd18b', '#23904f', '#bff3d6'], // green
+  ['#58b6ff', '#2a74bf', '#c8e7ff'], // blue
+  ['#f2f2f2', '#a9b3c4', '#ffffff'], // white
+  ['#b48cff', '#7652c4', '#e3d4ff'], // purple
+  ['#ff9f43', '#c4661a', '#ffd9b3'], // orange
+];
+const GOLD = ['#ffd84a', '#b8860b', '#fff6c2'];
 
 // sketches: simple white line drawings in a 380 x 170 box
 const S = `fill="none" stroke="${WHITE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
@@ -54,78 +71,196 @@ const PLACES = [
   [330, 265, -3], [750, 255, 2], [1170, 268, -1.5], [1590, 258, 3],
   [540, 595, 2.5], [960, 605, -2], [1380, 592, 1.5],
 ];
-// pin and fall order: stamps go left to right, cards fall in a shuffled order
+// cards tear off in a shuffled order
 const FALL_ORDER = [3, 0, 5, 2, 6, 1, 4];
+const tPinOf = (i) => PIN_AT + i * PIN_STEP;
+const tCutOf = (i) => CUT_AT + i * CUT_STEP;
+const tFallOf = (i) => FALL_AT + FALL_ORDER.indexOf(i) * FALL_STEP;
 
-// the pin stays on the paper after its card has fallen
-const leftPin = (cx, cy, rot) => {
+// the torn-off scrap that stays under the pin, relative to the pin; the card gets the same notch cut out
+const SCRAP = [[-14, -CARD.pin], [-13, 2], [-9, 11], [-3, 6], [4, 10], [10, 4], [14, -CARD.pin]];
+const NOTCH = `polygon(0 0, ${SCRAP.map(([x, y]) => `calc(50% + ${x}px) ${y + CARD.pin}px`).join(', ')}, 100% 0, 100% 100%, 0 100%)`;
+
+/** damped swing of a card on its pin after a kick at t0 (degrees) */
+const swing = (T, t0, amp) => (T > t0 ? amp * Math.exp(-(T - t0) * 4.2) * Math.sin((T - t0) * 11) : 0);
+
+/** the point where the pin goes through a card */
+function pinPoint(cx, cy, rot, h = CARD.h) {
   const a = (rot * Math.PI) / 180;
-  const px = cx + Math.sin(a) * (CARD.h / 2 + 1);
-  const py = cy - Math.cos(a) * (CARD.h / 2 + 1);
-  return `<div style="position:absolute;left:${px - 8}px;top:${py - 8}px;width:16px;height:16px;border-radius:50%;
-    background:${CORAL};box-shadow:0 3px 0 rgba(6,18,40,.5)"></div>`;
-};
+  const d = h / 2 - CARD.pin;
+  return [cx + Math.sin(a) * d, cy - Math.cos(a) * d];
+}
+
+/**
+ * A push pin seen from above at (x, y). lift 0…1: still in the air above the paper – bigger, with its shadow
+ * further away; it presses in with a small squash.
+ */
+function pushpin(x, y, [head, rim, hi], lift = 0, k = 1.4) {
+  const s = (1 + lift * 0.7) * k;
+  const sx = 4 + lift * 34;
+  const sy = 6 + lift * 46;
+  const so = 0.45 * (1 - lift * 0.6);
+  return `<svg width="120" height="120" viewBox="-60 -60 120 120" style="position:absolute;left:${x - 60}px;top:${y - 60}px;overflow:visible">
+    <g opacity="${so}"><path d="M0 0 L${sx * 1.15} ${sy * 1.15}" stroke="#06122a" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="${sx}" cy="${sy}" rx="${12 * s}" ry="${11 * s}" fill="#06122a"/></g>
+    <g transform="scale(${s})">
+      <circle r="13" fill="${rim}"/><circle r="11.5" cy="-0.8" fill="${head}"/>
+      <circle r="6.5" cy="-1" fill="none" stroke="${rim}" stroke-width="1.6" opacity=".55"/>
+      <ellipse cx="-4.5" cy="-5.5" rx="4" ry="2.6" fill="${hi}" opacity=".9" transform="rotate(-35 -4.5 -5.5)"/>
+      <circle cx="4.5" cy="4.2" r="1.3" fill="${hi}" opacity=".5"/>
+    </g></svg>`;
+}
+
+/** pin lift and press for a pin landing at tLand */
+function pinState(T, tLand) {
+  const lift = 1 - easeOut(lin(T, tLand - 0.16, tLand));
+  const press = T > tLand ? 1 - 0.12 * Math.exp(-(T - tLand) * 20) * Math.cos((T - tLand) * 50) : 1;
+  return [lift, press];
+}
+
+function scrap(px, py, rot) {
+  const pts = SCRAP.map(([x, y]) => `${x},${y}`).join(' ');
+  return `<svg width="60" height="60" viewBox="-30 -30 60 60" style="position:absolute;left:${px - 30}px;top:${py - 30}px;overflow:visible">
+    <g transform="rotate(${rot})"><polygon points="${pts}" fill="rgb(16,48,96)" stroke="${WHITE}" stroke-width="1.6" stroke-linejoin="round"/></g></svg>`;
+}
 
 function card(T, i) {
   const idea = IDEAS[i];
   const [cx, cy, rot0] = PLACES[i];
-  const tPin = PIN_AT + i * PIN_STEP;
+  const tPin = tPinOf(i);
   if (T < tPin) return '';
-  const pin = lin(T, tPin, tPin + 0.28);
-  let x = cx;
-  let y = cy - (1 - easeOut(pin)) * 60;
-  let rot = rot0 + (1 - pin) * 6;
-  let sc = 0.9 + 0.1 * backOut(pin);
-  let op = clamp(pin * 3);
-  // the fall: a tiny lift, then gravity and a spin
-  const tFall = FALL_AT + FALL_ORDER.indexOf(i) * FALL_STEP;
-  const s = T - tFall;
+  const [px, py] = pinPoint(cx, cy, rot0);
+  const tLand = tPin + PIN_LAND;
+  const dir = i % 2 ? 1 : -1;
+  // arrival: the card is held up and slid into place, then the pin goes in
+  const arr = easeOut(lin(T, tPin, tLand));
+  let dx = (1 - arr) * dir * -30;
+  let dy = -(1 - arr) * 70;
+  let rot = rot0 + (1 - arr) * dir * 7;
+  let sc = 0.92 + 0.08 * backOut(arr);
+  const op = clamp(lin(T, tPin, tPin + 0.1));
+  // it swings on its pin: when the pin goes in, when it gets stamped
+  const tCut = tCutOf(i);
+  rot += swing(T, tLand, dir * 6) + swing(T, tCut, -dir * 3.5);
+  // the fall: it swings out, the paper tears round the pin, gravity and a spin
+  const s = T - tFallOf(i);
+  let torn = false;
   if (s > 0) {
-    const dir = i % 2 ? 1 : -1;
-    y += -40 * Math.min(s, 0.12) / 0.12 + 2600 * Math.max(0, s - 0.12) ** 2;
-    x += dir * 120 * s;
-    rot += dir * 140 * s * s + dir * 10 * Math.min(s, 0.15) / 0.15;
-    if (y > 1300) return leftPin(cx, cy, rot0);
+    rot += dir * 26 * easeOut(clamp(s / TEAR));
+    if (s > TEAR) {
+      torn = true;
+      const f = s - TEAR;
+      dy += 2600 * f * f;
+      dx += dir * 140 * f;
+      rot += dir * 220 * f * f;
+    }
   }
+  const [lift, press] = pinState(T, tLand);
+  const pin = pushpin(px, py, PINS[i], lift, 1.4 * press);
+  const left = torn ? scrap(px, py, rot0) + pin : pin;
+  if (py + dy > 1500) return left;
   // CUT stamp inside the card, so it falls with it
-  const tCut = CUT_AT + i * CUT_STEP;
   let cut = '';
   if (T >= tCut) {
     const u = lin(T, tCut, tCut + 0.12);
     const k = u < 1 ? 2.2 - 1.2 * easeOut(u) : 1;
-    cut = `<div style="position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(${i % 2 ? 9 : -11}deg) scale(${k});
+    cut = `<div style="position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(${i % 2 ? 9 : -11}deg) scale(${k});
       opacity:${clamp(u * 2) * 0.93};color:${CORAL};font:800 74px ${FONT};letter-spacing:.06em;border:5px double ${CORAL};
       padding:0 18px;border-radius:8px;filter:url(#ink-rough)">CUT</div>`;
   }
-  // the pin (a small coral circle) stays on the paper when the card falls
-  const pinDot = s > 0 ? '' : `<div style="position:absolute;left:50%;top:-9px;width:16px;height:16px;margin-left:-8px;border-radius:50%;
-    background:${CORAL};box-shadow:0 3px 0 rgba(6,18,40,.5)"></div>`;
-  const shadow = s > 0 ? 0 : 1;
-  return `<div style="position:absolute;left:${x}px;top:${y}px;width:${CARD.w}px;height:${CARD.h}px;
-    transform:translate(-50%,-50%) rotate(${rot}deg) scale(${sc});opacity:${op};
-    background:rgba(16,48,96,.92);border:2px solid ${WHITE};border-radius:3px;box-shadow:${shadow * 8}px ${shadow * 10}px 0 rgba(6,18,40,.45)">
-    <svg width="${CARD.w}" height="170" viewBox="0 0 380 170" style="position:absolute;left:0;top:14px">${SKETCH[idea.sketch]}</svg>
+  // shadow: close while pinned, gone once it falls
+  const lifted = 1 - arr + (s > 0 ? clamp(s / TEAR) : 0);
+  const shadow = s > TEAR ? '' : `box-shadow:${7 + lifted * 10}px ${9 + lifted * 14}px 0 rgba(6,18,40,${0.45 - lifted * 0.15});`;
+  const html = `<div style="position:absolute;left:${px - CARD.w / 2 + dx}px;top:${py - CARD.pin + dy}px;width:${CARD.w}px;height:${CARD.h}px;
+    transform-origin:${CARD.w / 2}px ${CARD.pin}px;transform:rotate(${rot}deg) scale(${sc});opacity:${op};
+    background:rgba(16,48,96,.94);border:2px solid ${WHITE};border-radius:3px;${shadow}${torn ? `clip-path:${NOTCH};` : ''}">
+    <svg width="${CARD.w}" height="170" viewBox="0 0 380 170" style="position:absolute;left:0;top:30px">${SKETCH[idea.sketch]}</svg>
     <div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;color:${WHITE};font:700 ${idea.title.length > 24 ? 18 : 21}px ${FONT};letter-spacing:.1em;white-space:nowrap">${idea.title}</div>
-    ${cut}${pinDot}</div>` + (s > 0 ? leftPin(cx, cy, rot0) : '');
+    ${cut}</div>`;
+  // a falling card goes over the pins left on the sheet
+  return torn ? left + html : html + pin;
+}
+
+/** the card that stays: swoops in over the empty sheet, gold pin, letters slammed on one by one, KEPT */
+function keeper(T) {
+  const K = KEEP;
+  if (T < K.t0) return '';
+  const [px, py] = pinPoint(K.x, K.y, K.rot, K.h);
+  // swoop: from above right, turning, then it is slapped flat onto the paper
+  const u = lin(T, K.t0, K.land);
+  const e = easeOut(u);
+  const dx = (1 - e) * 520;
+  const dy = -(1 - e) * 760;
+  const rot = K.rot + (1 - e) * 24 + swing(T, K.land, -4) + swing(T, K.stamp, 2);
+  const sc = u < 1 ? 1.12 - 0.12 * e : 1 - 0.02 * Math.exp(-(T - K.land) * 14) * Math.cos((T - K.land) * 40);
+  const lifted = 1 - e;
+  // letters: each one stamped in, with a little ink shake; MORE in yellow
+  const words = [['LESS', WHITE], ['IS', WHITE], ['MORE', YELLOW]];
+  let n = 0;
+  const text = words
+    .map(([w, color]) =>
+      `<span style="display:inline-block;margin:0 .22em;color:${color}">` +
+      [...w]
+        .map((ch) => {
+          const t = K.letters + n++ * K.step;
+          const v = lin(T, t, t + 0.09);
+          const k = T < t ? 0 : v < 1 ? 2.1 - 1.1 * easeOut(v) : 1 + 0.05 * Math.exp(-(T - t - 0.09) * 16) * Math.sin((T - t) * 55);
+          const r = ((n * 37) % 9) - 4;
+          return `<span style="display:inline-block;transform:rotate(${r * 0.8}deg) scale(${k});opacity:${clamp(v * 2.5)}">${ch}</span>`;
+        })
+        .join('') +
+      `</span>`,
+    )
+    .join('');
+  // a quick double underline under MORE
+  const l1 = lin(T, K.line, K.line + 0.16);
+  const l2 = lin(T, K.line + 0.12, K.line + 0.28);
+  const uline = `<svg width="${K.w}" height="${K.h}" style="position:absolute;left:0;top:0;overflow:visible">
+    <path d="M530 214 q90 -8 205 2" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${1 - l1}" fill="none" stroke="${YELLOW}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M542 232 q80 -6 180 -1" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${1 - l2}" fill="none" stroke="${YELLOW}" stroke-width="5" stroke-linecap="round" opacity=".8"/></svg>`;
+  // KEPT stamp in the bottom right corner
+  let kept = '';
+  if (T >= K.stamp) {
+    const v = lin(T, K.stamp, K.stamp + 0.12);
+    const k = v < 1 ? 2.3 - 1.3 * easeOut(v) : 1;
+    kept = `<div style="position:absolute;right:26px;bottom:20px;transform:rotate(-9deg) scale(${k});opacity:${clamp(v * 2) * 0.95};
+      color:${YELLOW};font:800 46px ${FONT};letter-spacing:.08em;border:4px double ${YELLOW};padding:0 14px;border-radius:7px;
+      filter:url(#ink-rough)">KEPT</div>`;
+  }
+  const [lift, press] = pinState(T, K.land + 0.08);
+  const html = `<div style="position:absolute;left:${px - K.w / 2 + dx}px;top:${py - CARD.pin + dy}px;width:${K.w}px;height:${K.h}px;
+    transform-origin:${K.w / 2}px ${CARD.pin}px;transform:rotate(${rot}deg) scale(${sc});
+    background:rgb(16,48,96);border:2.5px solid ${WHITE};border-radius:4px;
+    box-shadow:${8 + lifted * 40}px ${10 + lifted * 50}px 0 rgba(6,18,40,${0.45 - lifted * 0.2})">
+    <div style="position:absolute;inset:12px;border:1.5px solid rgba(238,243,255,.35);border-radius:2px"></div>
+    <div style="position:absolute;left:0;right:0;top:52px;text-align:center;color:rgba(238,243,255,.7);font:700 20px ${FONT};letter-spacing:.3em">RULE Nº 1</div>
+    <div style="position:absolute;left:0;right:0;top:96px;text-align:center;font:800 104px/1 ${FONT};letter-spacing:.04em;white-space:nowrap">${text}</div>
+    ${uline}${kept}</div>`;
+  return html + (T >= K.land - 0.16 ? pushpin(px, py, GOLD, lift, press * 1.7) : '');
 }
 
 export default {
   dur: DUR,
   sheet: { no: '05', title: 'THE CUTTING ROOM FLOOR' },
   captions: { x: 820, y: 930, max: 1300 },
-  narration: [[9, 0.35], [10, 4.9]],
-  highlight: ['cut', 'what', 'not', 'do'],
+  narration: [[9, 0.35], [10, 4.9], [11, 7.7]],
+  highlight: ['cut', 'what', 'not', 'do', 'less', 'more'],
   sfx: [
-    ...IDEAS.map((_, i) => ['pop', PIN_AT + i * PIN_STEP, 0.6]),
-    ...IDEAS.map((_, i) => ['stamp', CUT_AT + i * CUT_STEP, 0.9]),
-    ['paper', FALL_AT, 1],
-    ['whoosh', FALL_AT + 0.15, 0.7],
+    ...IDEAS.map((_, i) => ['pop', tPinOf(i) + PIN_LAND, 0.6]),
+    ...IDEAS.map((_, i) => ['stamp', tCutOf(i), 0.9]),
+    ['paper', FALL_AT + TEAR, 1],
+    ['whoosh', FALL_AT + TEAR + 0.15, 0.7],
+    ['whoosh', KEEP.t0, 0.6],
+    ['paper', KEEP.land - 0.05, 0.5],
+    ['pop', KEEP.land + 0.08, 0.8],
+    ...Array.from({ length: 10 }, (_, n) => ['tick', KEEP.letters + n * KEEP.step, 0.45]),
+    ['stamp', KEEP.stamp, 1],
   ],
   draw(T) {
     let html = label(T, { t0: 0.2, x: 120, y: 88, text: 'IDEAS THAT DIDN’T MAKE IT', size: 22, anchor: 'start', out: FALL_AT + 0.6 });
+    html += label(T, { t0: KEEP.stamp + 0.1, x: 120, y: 88, text: 'THE ONE THAT STAYED', size: 22, anchor: 'start', color: YELLOW });
     for (let i = 0; i < IDEAS.length; i++) html += card(T, i);
-    // the empty sheet answers back
-    html += label(T, { t0: 8.4, x: 960, y: 420, text: 'LESS IS MORE', size: 54, color: YELLOW, spacing: 0.22 });
+    html += keeper(T);
     return { html };
   },
 };

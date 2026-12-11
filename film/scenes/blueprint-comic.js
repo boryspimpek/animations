@@ -22,8 +22,8 @@ export default {
       conceal: [DUR - 1.1, DUR - 0.4],
     },
   ],
-  narration: [[15, 4.6]],
-  highlight: ['key', 'flips', 'blueprint', 'comic', 'book'],
+  narration: [[18, 0.5], [19, 4.6], [20, 9.9]],
+  highlight: ['style', 'key', 'flips', 'blueprint', 'comic', 'book', 'paper'],
   sfx: [['whoosh', 0.3, 0.7], ['paper', FLIP + 0.05, 0.8], ['paper', BACK + 0.05, 0.6]],
   steps: [
     { t: 0.5, from: [1300, 750] },

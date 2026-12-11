@@ -471,7 +471,7 @@ try {
     const placed = [{ scene: S, log, offset: 0 }];
     await renderNarration(ff, placePieces(placed), S.dur, voice, placeSfx(placed));
     await run(ff, ['-hide_banner', '-loglevel', 'error', '-y', '-i', silent, '-i', voice, '-map', '0:v', '-map', '1:a',
-      '-c', 'copy', '-shortest', '-movflags', '+faststart', file]);
+      '-t', String(S.dur), '-c', 'copy', '-movflags', '+faststart', file]); // full sheet length – the voice track ends at its last sound
     await windowVideos();
     console.log(`→ ${file}`);
   }

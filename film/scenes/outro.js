@@ -126,7 +126,7 @@ export default {
   dur: DUR,
   sheet: { no: '13', title: 'THE END' },
   captions: { x: 820, y: 930, max: 1300 },
-  narration: [[19, 0.3], [20, 2.3], [21, 7.3]],
+  narration: [[27, 0.3], [28, 2.3], [29, 7.3]],
   highlight: ['code', 'clear', 'idea', 'patience', 'link', 'description'],
   draw(T) {
     const a = partA(T);

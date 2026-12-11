@@ -1,5 +1,6 @@
-// SHEET 07 · FREE CAM – in Fix That the free camera is switched on and the mouse flies round the stage (backstage,
-// low under the stage), then a cut to Pure Absurdity where the camera flies off down the street.
+// SHEET 07 · FREE CAM – in Roast the free camera is switched on and the mouse flies round the stage (behind the
+// robot – the room as the comic sees it, then low by the stage), then a cut to Pure Absurdity where the camera flies
+// off down the street. (Until 11.12 this was Fix That – a CENSORED card and black shots behind the curtains.)
 // Steps and targets: see frame-your-shot.js.
 const DUR = 14;
 const CUT = 9.8; // editor → the street
@@ -13,14 +14,18 @@ const flight = (os) => ({
   ],
 });
 
+// the club: one wide shot only in this recording, so the free cam starts from the whole stage
+const wide = (os) => ({ ...os, kamera: [{ t: 0, pos: [0, 4.6, 13], look: [0, 2.9, 0], fov: 40, move: 'stop' }] });
+
 export default {
   dur: DUR,
   sheet: { no: '07', title: 'FREE CAM' },
   windows: [
     {
       editor: true,
-      video: '21-fixthat-teledysk',
-      from: 41.2,
+      video: '31-roast-teledysk',
+      from: 19.0, // the IKEA joke and the pizza one, laughs at 21.8 and 26.7 s (16.6 s has an uncensored swear word)
+      data: { 'roast/dane/os.json': wide },
       T1: CUT,
       size: [1440, 810],
       at: [240, 60],
@@ -44,18 +49,17 @@ export default {
       data: { 'pure-absurdity/dane/os.json': flight },
     },
   ],
-  narration: [[14, 1.0, 0, 13], [14, 6.0, 14, 14], [14, 8.0, 15, 17], [14, 10.3, 18]],
+  narration: [[17, 1.0, 0, 13], [17, 6.0, 14, 14], [17, 8.0, 15, 17], [17, 10.3, 18]],
   highlight: ['free', 'cam', 'backstage', 'under', 'stage', 'street'],
   sfx: [['whoosh', 0.3, 0.7], ['whoosh', CUT - 0.2, 0.8]],
   steps: [
     { t: 0.6, from: [1400, 700] },
     { t: 0.8, moveTo: '#btn-free', dur: 1.3 },
     { t: 2.3, click: true },
-    { t: 2.6, moveTo: [720, 380], dur: 0.6 },
-    { t: 3.3, drag: [-330, 0], dur: 2.2 }, // orbit round the stage
-    { t: 5.7, drag: [-220, 30], dur: 1.6 }, // on round to the back
-    { t: 6.2, wheel: -500, dur: 0.8 },
-    { t: 7.6, drag: [0, -180], dur: 1.6 }, // down, under the stage
+    { t: 2.6, moveTo: [520, 420], dur: 0.6 },
+    { t: 3.2, wheel: -350, dur: 0.7 }, // closer first, so the orbit stays inside the room
+    { t: 4.0, drag: [600, 0], dur: 2.7 }, // round the robot to the back of the stage: the room as the comic sees it
+    { t: 6.9, drag: [-600, -15], dur: 2.1 }, // back to the front, a little lower: up at the stage
     { t: 9.6, hide: true },
   ],
   callouts: [

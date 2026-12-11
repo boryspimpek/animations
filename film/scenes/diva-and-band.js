@@ -11,15 +11,30 @@ const FRAME = { at: [100, 70], size: [1120, 630] };
 const PANEL = { x: 1300, y: 110, w: 520, h: 520 };
 // the camera for the piano and the brass: one fixed shot each, only in this recording
 const shot = (pos, look, fov) => (os) => ({ ...os, kamera: [{ t: 0, pos, look, fov, move: 'stop' }] });
+// the brass shot is lit up only in this recording: more stage wash, less vignette
+const brighter = (u) => ({ ...u, swiatlo: { ...u.swiatlo, 'params.plama': 240, 'params.reflektory': 260 }, 'obraz.klub': { ...u['obraz.klub'], winieta: 0.35 } });
+// a clip can have several shots (parts); the panel beside it runs over the whole clip
 const CLIPS = [
-  { T0: 0, T1: 5.2, from: 11.75, label: 'FIG. 4A · THE DIVA', panel: 'voice' },
+  { T0: 0, T1: 5.2, label: 'FIG. 4A · THE DIVA', panel: 'voice',
+    parts: [
+      { T0: 0, T1: 2.7, from: 11.75 }, // the diva from the front, wide
+      { T0: 2.7, T1: 5.2, from: 28.5 }, // close-up of the screen-head ("ripples")
+    ] },
   { T0: 5.2, T1: 10.2, from: 1.0, label: 'FIG. 4B · THE PLAYER PIANO', panel: 'piano',
     data: { 'fix-that/dane/os.json': shot([-3.386, 1.15, 2.079], [-4.252, 0.92, 1.203], 32) } },
-  { T0: 10.2, T1: DUR, from: 4.6, label: 'FIG. 4C · THE BRASS SECTION', panel: 'brass',
-    data: { 'fix-that/dane/os.json': shot([0.15, 1.5, 1.9], [1.45, 1.4, -1.5], 30) } },
+  // lyrics cards off here (a full-frame card covers the stage then); the section plays "very loud" from 37.45 s on (brass track of the timeline)
+  { T0: 10.2, T1: DUR, from: 42.0, video: `${VIDEO}?napisy=0`, label: 'FIG. 4C · THE BRASS SECTION', panel: 'brass',
+    data: {
+      'fix-that/dane/os.json': shot([0.35, 1.55, 1.75], [1.45, 1.32, -1.45], 21),
+      'fix-that/dane/ustawienia.json': brighter,
+    } },
 ];
+for (const c of CLIPS) c.parts ??= [{ T0: c.T0, T1: c.T1, from: c.from }];
 const clipAt = (T) => CLIPS.find((c) => T >= c.T0 && T < c.T1) ?? CLIPS[CLIPS.length - 1];
-const songT = (c, T) => c.from + (T - c.T0);
+const songT = (c, T) => {
+  const p = c.parts.find((q) => T >= q.T0 && T < q.T1) ?? c.parts[c.parts.length - 1];
+  return p.from + (T - p.T0);
+};
 
 function panelFrame(T, c, title, sub) {
   const a = easeOut(lin(T, c.T0 + 0.15, c.T0 + 0.55));
@@ -119,16 +134,19 @@ export default {
   dur: DUR,
   sheet: { no: '04', title: 'THE DIVA AND THE BAND' },
   data: { json: { wokal: 'fix-that/dane/wokal.json', pianino: 'fix-that/dane/pianino.json', dety: 'fix-that/dane/dety.json', os: 'fix-that/dane/os.json' } },
-  windows: CLIPS.map((c, i) => ({
-    video: VIDEO, from: c.from, T0: c.T0, T1: c.T1, size: FRAME.size, at: FRAME.at, label: c.label, data: c.data,
-    frameIn: i === 0 ? [0, 0.5] : [c.T0 - 0.01, c.T0],
-    reveal: i === 0 ? [0.2, 0.8] : [c.T0 - 0.001, c.T0],
-    conceal: null,
-  })),
+  windows: CLIPS.flatMap((c, i) =>
+    c.parts.map((p, j) => ({
+      video: c.video ?? VIDEO, from: p.from, T0: p.T0, T1: p.T1, size: FRAME.size, at: FRAME.at, label: c.label, data: c.data,
+      // a later shot of the same clip: frame and caption are already there (no new fade)
+      frameIn: i === 0 && j === 0 ? [0, 0.5] : j > 0 ? [p.T0 - 1, p.T0 - 0.99] : [p.T0 - 0.01, p.T0],
+      reveal: i === 0 && j === 0 ? [0.2, 0.8] : [p.T0 - 0.001, p.T0],
+      conceal: null,
+    })),
+  ),
   captions: { x: 820, y: 930, max: 1300 },
   narration: [[7, 0.3], [8, 5.4, 0, 10], [8, 10.3, 11]],
   highlight: ['diva', 'tv', 'ripples', 'piano', 'notes', 'brass', 'horns', 'mix'],
-  sfx: [['whoosh', 0.1, 0.8], ...CLIPS.slice(1).map((c) => ['whoosh', c.T0 - 0.2, 0.55])],
+  sfx: [['whoosh', 0.1, 0.8], ...CLIPS.slice(1).map((c) => ['whoosh', c.T0 - 0.2, 0.55]), ['whoosh', 2.55, 0.3]],
   draw(T, { log }) {
     const j = log.data?.json ?? {};
     const c = clipAt(T);

@@ -17,9 +17,8 @@
 //   { t, key: 'KeyK', label: 'K', caption }    – key press + key cap on the film
 //   { t, hide: true }                          – cursor leaves the picture
 // callouts – arrows with a label pointing at editor elements: { from, to, target, text, side }
-import { WHITE, YELLOW, lin, easeOut } from '../draw.js';
-
-const DUR = 23;
+// ends ~5 s after play: the move and the last line (the closing PAUSE · FRAME · K · PLAY card was dropped 11.12)
+const DUR = 21;
 
 export default {
   dur: DUR,
@@ -42,8 +41,8 @@ export default {
       },
     },
   ],
-  narration: [[11, 0.2], [12, 3.9], [13, 12.6]],
-  highlight: ['direct', 'timeline', 'pause', 'shot', 'k', 'another', 'smoothly'],
+  narration: [[12, 0.15], [13, 3.95], [14, 9.2], [15, 12.6], [16, 16.6]],
+  highlight: ['direct', 'timeline', 'pause', 'shot', 'k', 'skip', 'another', 'smoothly', 'two', 'frames'],
   sfx: [['whoosh', 0.4, 0.7]],
   steps: [
     { t: 0.8, from: [1500, 900] },
@@ -66,24 +65,13 @@ export default {
     { t: 14.95, moveTo: '#play', dur: 0.5 },
     { t: 15.5, click: true },
     { t: 16.2, moveTo: [1340, 140], dur: 1.2 },
-    { t: 21.6, hide: true },
+    { t: DUR - 1.4, hide: true },
   ],
   callouts: [
     { from: 2.2, to: 4.0, target: '#btn-rez', text: 'DIRECTOR MODE', side: 'left-below' },
     { from: 3.7, to: 5.6, target: '.os-lane.os-kamera', text: 'CAMERA TRACK', side: 'left-above' },
     { from: 8.35, to: 9.6, target: '.os-lane.os-kamera .os-kadr.sel', text: 'FRAME 1', side: 'above' },
     { from: 13.4, to: 14.6, target: '.os-lane.os-kamera .os-kadr.sel', text: 'FRAME 2', side: 'above' },
-    { from: 15.8, to: 21.5, target: '.os-lane.os-kamera', text: 'ONE SMOOTH MOVE', side: 'left-above' },
+    { from: 15.8, to: DUR - 1.5, target: '.os-lane.os-kamera', text: 'ONE SMOOTH MOVE', side: 'left-above' },
   ],
-  /** closing card on the paper: PAUSE · FRAME · K · PLAY */
-  draw(T) {
-    const p = easeOut(lin(T, DUR - 0.9, DUR - 0.5));
-    if (p <= 0) return {};
-    const parts = ['PAUSE', 'FRAME', 'K', 'PLAY'];
-    const html = parts.map((k, i) => {
-      const u = easeOut(lin(T, DUR - 0.9 + i * 0.09, DUR - 0.6 + i * 0.09));
-      return `<span style="display:inline-block;opacity:${u};transform:translateY(${(1 - u) * 30}px) scale(${1.3 - 0.3 * u});${k === 'K' ? `color:${YELLOW}` : ''}">${k}</span>`;
-    }).join('<span style="opacity:.45"> · </span>');
-    return { html: `<div style="position:absolute;left:0;right:0;top:${60 + 405 - 70}px;text-align:center;font-weight:700;font-stretch:75%;font-size:120px;color:${WHITE}">${html}</div>` };
-  },
 };

@@ -45,7 +45,7 @@ export default {
       conceal: [DUR - 1.0, DUR - 0.35],
     },
   ],
-  narration: [[17, 1.6, 0, 3], [17, 4.9, 4]],
+  narration: [[25, 1.6, 0, 3], [25, 4.9, 4]],
   highlight: ['brass', 'crowd', 'wild'],
   sfx: [['whoosh', 0.3, 0.7], ['whoosh', CUT - 0.2, 0.8], ['click', ROAR - 0.15, 0.8]],
   steps: [

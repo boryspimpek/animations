@@ -10,7 +10,7 @@ const MOVES = [
   ['kankan', 7.2, 'CAN-CAN'],
   ['piruet', 9.4, 'PIROUETTE'],
 ];
-const SELECT = { css: '.os-choices label', text: 'move', inner: 'select' };
+const SELECT = { css: '.os-choices label', text: 'move (M)', inner: 'select' }; // not just 'move': "K adds" has a "move" option too
 
 const stage = (os) => ({
   ...os,
@@ -24,7 +24,7 @@ export default {
   windows: [
     {
       editor: true,
-      video: '21-fixthat-teledysk', // the club; the typewriter scene starts at 56.5 s
+      video: '21-fixthat-teledysk?napisy=0', // lyrics cards off (a CENSORED card covers the frame at 44 s); the club; the typewriter scene starts at 56.5 s
       from: 44.2,
       size: [1440, 810],
       at: [240, 60],
@@ -36,8 +36,8 @@ export default {
       data: { 'fix-that/dane/os.json': stage },
     },
   ],
-  narration: [[16, 1.0, 7, 12], [16, 5.0, 13, 13], [16, 7.2, 14, 14], [16, 9.4, 15]],
-  highlight: ['dance', 'moves', 'charleston', 'shimmy', 'can-can', 'pirouette'],
+  narration: [[23, 1.0, 0, 5], [23, 5.0, 6, 6], [23, 7.2, 7, 7], [23, 9.4, 8], [24, 10.2]],
+  highlight: ['dance', 'moves', 'charleston', 'shimmy', 'can-can', 'pirouette', 'beat'],
   sfx: [['whoosh', 0.3, 0.7]],
   steps: [
     { t: 0.4, from: [1300, 700] },
@@ -47,7 +47,7 @@ export default {
     ...MOVES.flatMap(([value, t, label], i) => [
       ...(i ? [{ t: t - 0.5, moveTo: SELECT, dur: 0.25 }] : []),
       { t: t - 0.35, click: true },
-      { t: t - 0.25, select: '.os-choices select', value },
+      { t: t - 0.25, select: '.os-choices label:first-of-type select', value }, // "move (M)" – the last select is "K adds"
       { t, key: 'KeyM', label: 'M', caption: label },
     ]),
     { t: 10.0, moveTo: [1100, 250], dur: 1.0 },
