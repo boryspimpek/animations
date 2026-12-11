@@ -12,6 +12,8 @@
     "ryk": 0.5
   },
   "klub": {
-    "snop": 0.08
+    "snop": 0.08,
+    "kurzWielkosc": 0.2,
+    "widownia": 0.15
   }
 }
