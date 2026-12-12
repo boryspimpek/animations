@@ -18,6 +18,45 @@ const RYK = ['HAHAHA!', 'HA HA HA!', 'LOL!', 'BRAVO!', 'HAHA!', 'HA!!']; // ryk
 const HA_LIFE = 1.3;
 const OOH = ['OOOH!', 'OOF!', 'OOOOH!', 'EWW!', 'OHHH!']; // the house winces at the robot's disgust (Roast 2)
 const OOH_LIFE = 1.5;
+const MAX_CHARS = 48; // a longer line is split into several bubbles (Roast 2: big bubbles covered the picture)
+const BREAK_BEFORE = new Set(['and', 'like', 'to', 'that', 'is', 'nobody']);
+
+/** the line's words with dashes ("—", "–") turned into commas (the user found them odd in the bubbles) */
+function cleanWords(words) {
+  const out = [];
+  for (const w of words) {
+    const txt = w.word.replace(/[—–]/g, '').trim();
+    if (!txt) {
+      const prev = out.at(-1);
+      if (prev && !/[,.:;!?]$/.test(prev.word)) out[out.length - 1] = { ...prev, word: prev.word + ',' };
+      continue;
+    }
+    out.push(txt === w.word ? w : { ...w, word: txt });
+  }
+  return out;
+}
+const chars = (ws) => ws.reduce((n, w) => n + w.word.length + 1, -1);
+/** split a run of words into bubbles of at most MAX_CHARS: near the middle, best after a comma / before "and"… */
+function splitWords(ws) {
+  const L = chars(ws);
+  if (L <= MAX_CHARS || ws.length < 4) return [ws];
+  let best = -1,
+    bs = Infinity;
+  for (let k = 2; k <= ws.length - 2; k++) {
+    let sc = Math.abs(chars(ws.slice(0, k)) - L / 2) / L;
+    if (/[,.:;!?]$/.test(ws[k - 1].word)) sc -= 0.25;
+    else if (BREAK_BEFORE.has(ws[k].word.toLowerCase())) sc -= 0.15;
+    if (sc < bs) [bs, best] = [sc, k];
+  }
+  return [...splitWords(ws.slice(0, best)), ...splitWords(ws.slice(best))];
+}
+/** bubbles: { i, li, words, last } – i numbers them, li = the line, last = the line's last bubble */
+const SEGS = [];
+LINES.forEach((l, li) => {
+  const parts = splitWords(cleanWords(l.words));
+  parts.forEach((words, k) => SEGS.push({ i: SEGS.length, li, words, last: k === parts.length - 1 }));
+});
+
 const CW = 1024,
   CH = 512; // canvas dymka (piksele kadru 1080p)
 
@@ -179,6 +218,7 @@ export function createBubbles(THREE, { camera, robot, audience, show, crowd, P =
   }
 
   const V = new THREE.Vector3();
+  const VD = new THREE.Vector3();
   const toScreen = (v) => {
     v.project(camera);
     return { x: ((v.x + 1) / 2) * W, y: ((v.y + 1) / 2) * H, ok: v.z < 1 };
@@ -193,26 +233,28 @@ export function createBubbles(THREE, { camera, robot, audience, show, crowd, P =
       cam.updateProjectionMatrix();
     },
     update(t) {
-      // dymek: od chwili przed linijką do 1,2 s po niej (albo do następnej)
-      let li = -1;
-      for (let i = 0; i < LINES.length; i++) {
-        const l = LINES[i];
-        const hide = Math.min(LINES[i + 1]?.start - 0.08 || Infinity, l.end + 1.2);
-        if (t >= l.start - 0.1 && t < hide) li = i;
-      }
-      bubble.visible = P.dymki && li >= 0;
+      // bubble: from just before its first word until the next bubble (of the same line) or 1.2 s after the line
+      const hideAt = (sg) => {
+        const nx = SEGS[sg.i + 1];
+        if (nx && nx.li === sg.li) return nx.words[0].start - 0.08;
+        return Math.min(nx ? nx.words[0].start - 0.08 : Infinity, sg.words.at(-1).end + 1.2);
+      };
+      let sg = null;
+      for (const s of SEGS) if (t >= s.words[0].start - 0.1 && t < hideAt(s)) sg = s;
+      // the tail aims above the robot's head; camera on the house, or the head out of frame → no bubble (it jumped about)
+      robot.head.getWorldPosition(V);
+      V.y += 1.15;
+      V.x += 0.35;
+      camera.getWorldDirection(VD);
+      const a = toScreen(V);
+      const onHouse = VD.z > 0.3 || !a.ok || a.x < -0.05 * W || a.x > 1.05 * W || a.y < -0.05 * H || a.y > 1.1 * H;
+      bubble.visible = P.dymki && !!sg && !onHouse;
       if (bubble.visible) {
-        const l = LINES[li];
-        const shown = l.words.filter((w) => w.start <= t + 0.02).length;
-        drawBubble(l, Math.max(1, shown), show.punch()[li]);
-        const hide = Math.min(LINES[li + 1]?.start - 0.08 || Infinity, l.end + 1.2);
-        const pop = smooth01((t - (l.start - 0.1)) / 0.18) * (1 - smooth01((t - (hide - 0.15)) / 0.15));
+        const shown = sg.words.filter((w) => w.start <= t + 0.02).length;
+        drawBubble(sg, Math.max(1, shown), sg.last && show.punch()[sg.li]);
+        const hide = hideAt(sg);
+        const pop = smooth01((t - (sg.words[0].start - 0.1)) / 0.18) * (1 - smooth01((t - (hide - 0.15)) / 0.15));
         const k = px() * P.rozmiar * (0.6 + 0.4 * pop);
-        // ogonek celuje nad głowę robota
-        robot.head.getWorldPosition(V);
-        V.y += 1.15;
-        V.x += 0.35;
-        const a = toScreen(V);
         // przesunięcie, żeby dymek mieścił się w kadrze
         let ox = a.x - box.tipX * k,
           oy = a.y - (CH - box.tipY) * k; // lewy dolny róg canvasu w kadrze (oś y w górę)

@@ -71,6 +71,7 @@ export function createKlub(THREE, { scene, renderer, camera, settings, crowd, mo
   settings.folder('stageGear', 'Stage gear and curtains', GEAR, {
     wash: { label: 'coloured wash lights', min: 0, max: 4, step: 0.05 },
     beams: { label: 'PAR beams in the haze', min: 0, max: 1, step: 0.01 },
+    beamsInside: { label: 'PAR beams from inside', min: 0, max: 1, step: 0.01 },
     pump: { label: 'speaker cones move', min: 0, max: 3, step: 0.05 },
   });
   settings.folder('curtains', 'Curtains', CURTAINS, {
@@ -310,6 +311,7 @@ void main(){
       }
       beam.material.uniforms.k.value = P.snop * inside * spotK;
       du.uAlpha.value = P.kurzJasnosc * inside * spotK;
+      gear.fade(camera);
       pipe.render();
       bubbles.render(renderer);
     },

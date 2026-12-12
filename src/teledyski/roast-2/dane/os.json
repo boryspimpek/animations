@@ -3,10 +3,12 @@
   "momenty": {
     "klub.wjazd": 0,
     "klub.sixSeven": 40.27,
+    "klub.crowdSixSeven": 42.95,
     "klub.disgust": 50.39,
     "klub.disgust2": 61.16,
     "klub.micDrop": 77.95,
-    "klub.zejscie": 79.2
+    "klub.zejscie": 79.2,
+    "klub.spotMic": 81
   },
   "kamera": [
     {"t":0,"pos":[0,6.5,17],"look":[-2.5,3,0],"fov":40,"move":"cut"},
@@ -39,7 +41,7 @@
     {"t":41.8,"pos":[-2.85,3.45,4.2],"look":[-2.89,3.35,0.4],"fov":30,"move":"cut"},
     {"t":42.982,"pos":[-2.85,3.45,4],"look":[-2.89,3.35,0.4],"fov":30,"move":"stop"},
     {"t":43.033,"pos":[-1.2,3.5,2.9],"look":[0.4,1.6,9],"fov":44,"move":"cut"},
-    {"t":45.321,"pos":[1.2,3.5,3.0],"look":[-0.4,1.6,9],"fov":44,"move":"smooth"},
+    {"t":45.321,"pos":[1.2,3.5,3],"look":[-0.4,1.6,9],"fov":44,"move":"smooth"},
     {"t":45.372,"pos":[6.6,3.6,5.2],"look":[2.93,3,0.4],"fov":36,"move":"cut"},
     {"t":49.991,"pos":[5.6,3.5,4.6],"look":[2.93,3.1,0.4],"fov":34,"move":"smooth"},
     {"t":50.332,"pos":[2.93,3.4,3.9],"look":[2.93,3.4,0.4],"fov":30,"move":"cut"},
@@ -69,7 +71,7 @@
     {"t":80.69,"pos":[0,5.2,1.6],"look":[0,1.4,10],"fov":52,"move":"cut"},
     {"t":85.09,"pos":[0,5.6,2.2],"look":[0,1.6,10],"fov":50,"move":"smooth"},
     {"t":85.19,"pos":[1.5,1.75,3.6],"look":[0.4,1.15,1.2],"fov":36,"move":"cut"},
-    {"t":91.104,"pos":[0,7.8,17.5],"look":[0.4,3.0,1.2],"fov":46,"move":"smooth"}
+    {"t":91.104,"pos":[0,7.8,17.5],"look":[0.4,3,1.2],"fov":46,"move":"smooth"}
   ],
   "stan": {
     "widownia": { "start": "cisza", "znaczniki": [
@@ -79,9 +81,9 @@
       {"t":5.667,"wartosc":"cisza"},
       {"t":10.612,"wartosc":"smiech"},
       {"t":14.257,"wartosc":"cisza"},
-      {"t":16.833,"wartosc":"ryk"},
+      {"t":16.833,"wartosc":"smiech"},
       {"t":21.167,"wartosc":"cisza"},
-      {"t":24.822,"wartosc":"ryk"},
+      {"t":24.822,"wartosc":"smiech"},
       {"t":27.353,"wartosc":"cisza"},
       {"t":33.065,"wartosc":"ryk"},
       {"t":37.7,"wartosc":"cisza"},

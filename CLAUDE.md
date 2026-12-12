@@ -413,6 +413,10 @@ końcówka może się trochę różnić. Film ok. 1:31, kończy się ze śmiecha
   i zwęża się; finał 85,2–91,1: nisko przy mikrofonie → odjazd w górę do kratownicy. Ujęcia z góry na kratownicę:
   63,2–65,7 i finał (użytkownik lubi kratownicę z reflektorami). Neon-buźka przygaszony (świecił za głową robota).
   Miniatura karty i YouTube (`render/roast-2-youtube-thumbnail.jpg`, 1280×720) z kadru 51,0 s (zielona mina + OOF).
+- Dymki (`dymki.js`, 12.12): kwestia dłuższa niż 48 znaków dzieli się na kilka dymków (`splitWords`: blisko środka, najchętniej
+  po przecinku albo przed and / like / to / that…), kolejny dymek – od swojego pierwszego słowa; żółty dymek puenty tylko
+  na ostatnim kawałku. Myślniki „—” z tekstu zamieniane na przecinki (użytkownik: dziwne). Kamera na widownię (patrzy
+  w stronę +z) albo głowa robota poza kadrem → dymek znika (wcześniej skakał, dopasowując się do krawędzi).
   Stare momenty Roast („I'm kidding”, chichot) usunięte. Czas wjazdu / zjazdu w ⚙ „Performance” (entry, exit).
 - Kulisy: podest sceny przedłużony do ścian bocznych (`room.js`, wings), robot jedzie z x = −11,5 i do +11,5
   (`SHOW.wing`), znika dopiero za |x| 11,2; reflektor zatrzymuje się na krawędzi sceny (|x| 7,5) i przygasa, gdy robot
@@ -433,6 +437,10 @@ Moduły dodane względem Roast (nowe pliki po angielsku, skopiowane pliki zosta�
   z taśmą przez krawędź sceny, znaczniki (spike marks) w 4 najczęstszych miejscach postoju robota, setlista na deskach,
   statyw (przesunięty za robota, z = −0,6 – w Roast robot przejeżdżał przez niego), stołek, butelka wody, kratownica
   z 6 puszkami PAR nad pierwszymi rzędami (smugi w dymie; zewnętrzne = różowe/błękitne światła z Roast). ⚙ „Stage gear and curtains”.
+  Smugi PAR przygasają (`gear.fade(camera)` w `render()` klubu, po reżyserze): gdy kamera stoi w stożku, a przy ujęciach
+  na widownię (kamera patrzy w +z) także gdy jest blisko smugi (do ok. 4 promieni) – ze sceny smugi biegną między kamerą
+  a salą i zasnuwały cały kadr szarą mgłą. Ujęcia zza robota (słupy światła z daleka) i w stronę sceny bez zmian.
+  Suwak „PAR beams from inside” (`beamsInside`, 0,15) – ile smugi zostaje.
 - `neons.js` – Stand-up i ROBO jak w Roast + neonowy mikrofon (promyki mrugają po kolei), roześmiana buźka, podświetlana
   tabliczka LAUGH (ciemna w ciszy, świeci przy śmiechu, mruga przy ryku – `crowd.power`), kable do transformatorów.
   Kolory i LAUGH w ⚙ „Club”.

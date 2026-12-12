@@ -9,6 +9,7 @@ import { vocal } from './muzyka.js';
 export const GEAR = {
   wash: 1.6, // coloured wash lights (outer PAR cans)
   beams: 0.35, // haze beams of the PAR cans
+  beamsInside: 0.15, // a beam with the camera in it or right by it (0 = gone, 1 = as seen from outside)
   pump: 1, // how much the speaker cones move with the voice
 };
 
@@ -341,7 +342,7 @@ export function createGear(THREE, kit, { parent, marks = [], robotZ = 0.4, P = G
     const BR = D * (c.wash ? 0.22 : 0.17);
     beam.scale.set(BR, BR, D);
     gear.add(beam);
-    beams.push({ beam, k: c.wash ? 0.05 : 0.035 });
+    beams.push({ beam, k: c.wash ? 0.05 : 0.035, fade: 1, apex: at.clone(), axis: v.clone().normalize(), tan: BR / D, len: D });
     if (c.wash) {
       const s = new THREE.SpotLight(c.col, P.wash, 0, 0.22, 0.7, 0);
       s.position.copy(at);
@@ -353,8 +354,43 @@ export function createGear(THREE, kit, { parent, marks = [], robotZ = 0.4, P = G
 
   // the sub follows a slower envelope of the voice (average of the last 0.12 s)
   const slow = (t) => (vocal(t) + vocal(t - 0.04) + vocal(t - 0.08) + vocal(t - 0.12)) / 4;
+  const camL = new THREE.Vector3();
+  const camDir = new THREE.Vector3();
+  const smooth = (x) => {
+    const c = Math.min(1, Math.max(0, x));
+    return c * c * (3 - 2 * c);
+  };
   return {
     gear,
+    /** after the director has placed the camera: a beam the camera stands in (or right by) fades – seen from inside it
+     *  was a flat grey wall over the house; beams seen from the side stay */
+    fade(camera) {
+      gear.updateWorldMatrix(true, false);
+      gear.worldToLocal(camL.copy(camera.position));
+      // looking out at the house (+z): beams running between the camera and the seats veil the whole frame even from
+      // just beside them, so there they fade with distance too (up to ~4 beam radii); shots towards the stage keep them
+      camera.getWorldDirection(camDir);
+      const face = smooth((camDir.z - 0.1) / 0.4);
+      for (const b of beams) {
+        camL.sub(b.apex);
+        const along = camL.dot(b.axis);
+        let x = 1;
+        if (along > 0) {
+          const r = Math.sqrt(Math.max(0, camL.lengthSq() - along * along));
+          x = smooth((r / (along * b.tan) - 0.9) / 0.8);
+        }
+        if (face > 0) {
+          const a = Math.min(b.len, Math.max(0.3, along));
+          const d = Math.sqrt(Math.max(0, camL.lengthSq() - 2 * a * along + a * a)); // to the nearest point of the axis
+          const near = smooth((d / (a * b.tan) - 1.2) / 3);
+          x = Math.min(x, 1 - face * (1 - near));
+        }
+        const k = P.beamsInside + (1 - P.beamsInside) * x;
+        camL.add(b.apex);
+        b.fade = k;
+        b.beam.material.uniforms.k.value = b.k * P.beams * 2 * k;
+      }
+    },
     update(t) {
       const vNow = vocal(t);
       const vSlow = slow(t);
@@ -363,7 +399,7 @@ export function createGear(THREE, kit, { parent, marks = [], robotZ = 0.4, P = G
         // in and out a few times per second while the voice is loud (from t, no state)
         c.g.position.z = c.base + c.k * a * Math.sin(t * (c.sub ? 31 : 53));
       }
-      for (const b of beams) b.beam.material.uniforms.k.value = b.k * P.beams * 2;
+      for (const b of beams) b.beam.material.uniforms.k.value = b.k * P.beams * 2 * b.fade;
       for (const s of washes) s.intensity = P.wash;
     },
   };
