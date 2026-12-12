@@ -4,6 +4,7 @@ dist
 .snapshots
 .porownanie
 render
+.mix
 .claude/settings.local.json
 
 # materiały źródłowe od autora (mp3, wokal, teksty) – tylko lokalnie, nie w publicznym repozytorium

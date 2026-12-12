@@ -18,8 +18,8 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   - `oryginal/os.json`, `oryginal/ustawienia.json` – zamrożone wersje autora.
   **os.json, ustawienia.json i kopie w `oryginal/` to ręczna praca użytkownika – nie nadpisuj, testuj na podmienionych (`--dane`).**
 - `src/animations/NN-<utwor>-teledysk.js` – teledysk jako animacja strony (karta na stronie startowej, przełącznik w górnym
-  pasku, adres `#NN-…`); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That, 3x = następny.
-- `src/core/` – rdzeń wspólny dla teledysków (niżej), `scripts/` – narzędzia (nowy, beaty, wokal, snap, render, porównanie).
+  pasku, adres `#NN-…`); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That, 3x = Roast (31, Roast 2 = 32), 4x = następny.
+- `src/core/` – rdzeń wspólny dla teledysków (niżej), `scripts/` – narzędzia (nowy, beaty, wokal, miks, snap, render, porównanie).
 - Do rdzenia trafia tylko to, czego używa więcej niż jeden teledysk (np. łańcuch obrazu z konturem jest w Fix That).
 
 ## Rdzeń (`src/core/`)
@@ -378,6 +378,68 @@ z którego przeniesiono scenę. Beaty wykryte automatycznie – przy mowie prawi
   Kamera w stożku światła (zbliżenia z przodu, widownia ze sceny) widziała całą jego „ścianę” – kadr zamglony; smuga
   i kurz przygasają płynnie, gdy kamera w niego wchodzi (w `render()`, po reżyserze), suwak „snop z wnętrza” (0,15).
   Kroje: systemowe zamienniki Bangers / Comic Neue / Pacifico (`FONT`).
+  **Roast (31) jest skończony i opublikowany (ok. 1000 wyświetleń na IG w jedną noc) – nie zmieniać; nowe rzeczy idą do Roast 2.**
+
+## Teledysk „Roast 2” – drugi występ robota (src/teledyski/roast-2/, animacja `32-roast2-teledysk`)
+Osobny film (12.12): kopia całego Roast, ten sam klub (ceglana ściana zostaje), tylko bogatszy, z nowym tekstem.
+Materiały: `piosenki/roast 2/` (ze spacją; utwór w kodzie = `roast-2`). Od 12.12 po południu użytkownik daje GOTOWE
+nagranie: `nagranie.mp3` (głos + śmiechy, sam miksuje i przesuwa śmiechy; 91,13 s), `text.mp3` (sam głos, 77,5 s),
+`text_timings.json`, `text_vocals.wav`, `text.txt`. Głos się nie zmienia, śmiechy tak; eksport zaznacza ręcznie, więc
+końcówka może się trochę różnić. Film ok. 1:31, kończy się ze śmiechami (celowo ponad 1:30 – na YouTube zwykły film, nie short).
+- Nowy eksport: `npm run mix -- --song roast-2` (`scripts/mix.mjs`, pliki zapamiętane w `dane/mix.json` z obwiednią
+  głośności poprzedniego nagrania): kopiuje nagranie 1:1 do `public/assets/roast-2/roast-2.mp3`, wpisuje `duration`
+  w `dane/timings.json`, sprawdza, czy głos w nagraniu leży na timingach słów (szuka `text.mp3` w nagraniu; ≥ 0,04 s →
+  pytanie: [a] przytnij / dołóż ciszę na początku, [k] zostaw), i podaje, gdzie nagranie brzmi inaczej niż poprzednie
+  (tam użytkownik poprawia znaczniki widowni). `--check` – sam raport. Zmieniony `text.mp3` → ostrzeżenie (timingi,
+  usta, kamera i momenty były pod stary). Eksport użytkownika ma głos 10 ms za timingami – w normie.
+  `wokal.json`: `python scripts/obwiednia.py --utwor roast-2 --wokal "piosenki/roast 2/text_vocals.wav"`.
+- Ścieżka „😂 crowd”: pierwsza wersja z `smiech.py` (starego `laugh.mp3`); użytkownik dopasowuje ją NA UCHO – skrypty
+  jej nie ruszają (wyraźna prośba 12.12).
+- Nowe nagranie (12.12) dodało 1,58 s przerwy po wersie 6 („…step-counter app”): od wersu 7 słowa są o tyle później;
+  kadry kamery i momenty przesunięte za słowami (kopie sprzed zmiany w `.mix/roast-2/`). W tej przerwie robot nie jedzie
+  (`STAY` w przedstawienie.js) – inaczej losowanie miejsc przesuwa się o jedno i zbliżenia trafiają obok robota.
+- Momenty (`przedstawienie.js`): wjazd 0 s (z lewych kulis, mówiąc „Chill out”), six-seven 40,27 (obie ręce przed sobą,
+  na zmianę góra–dół jak w memie, ok. 1,6 s; cięcie na zbliżenie przesunięte za gest, na 41,8), niesmak „Pathetic.” 50,39
+  i „telling ME” 61,16 (ZIELONA zdegustowana twarz zamiast czerwonego gniewu – użytkownik 12.12; krzywe brwi, falujące
+  „ugh”, język, gdy milczy; robot się odchyla i macha ręką „fuj”; trwa do końca linijki; kolor w ⚙ Robot → disgusted face),
+  mic drop 77,95 (od „losers” ręka z mikrofonem w bok, puszcza – mikrofon spada, przewraca się i zostaje na deskach do
+  końca; osobna kopia mikrofonu w grupie sceny, poza w chwili puszczenia odczytana z robota; kadr planu pełnego 77,55–79,3),
+  zjazd do prawych kulis 79,2. Gesty nakładane na wygładzoną pozę w `robot.js` (`apply`).
+- Dalsze gagi (12.12): „crowd does six-seven” 42,95 – pierwsze 3 rzędy (i część 4.) powtarzają gest robota przez 2,4 s,
+  na siedząco (`widownia.js`, osobne ziarno `rng(67)` – reszta sali bez zmian); ujęcie ze sceny na widownię 43,0–45,3
+  (zastąpiło przelot użytkownika nad salą od tyłu – kopia w `.mix/roast-2/`). „OOOH!/OOF!/EWW!” (zielone) nad salą
+  po obu niesmakach (`dymki.js`); gdy sali nie ma w kadrze (zbliżenie), wyskakują od dolnej krawędzi obrazu – sala
+  „zza kamery”. „spotlight finds the mic” 81,0: reflektor przy pustej scenie przejeżdża na leżący mikrofon (`robot.micRest`)
+  i zwęża się; finał 85,2–91,1: nisko przy mikrofonie → odjazd w górę do kratownicy. Ujęcia z góry na kratownicę:
+  63,2–65,7 i finał (użytkownik lubi kratownicę z reflektorami). Neon-buźka przygaszony (świecił za głową robota).
+  Miniatura karty i YouTube (`render/roast-2-youtube-thumbnail.jpg`, 1280×720) z kadru 51,0 s (zielona mina + OOF).
+  Stare momenty Roast („I'm kidding”, chichot) usunięte. Czas wjazdu / zjazdu w ⚙ „Performance” (entry, exit).
+- Kulisy: podest sceny przedłużony do ścian bocznych (`room.js`, wings), robot jedzie z x = −11,5 i do +11,5
+  (`SHOW.wing`), znika dopiero za |x| 11,2; reflektor zatrzymuje się na krawędzi sceny (|x| 7,5) i przygasa, gdy robot
+  jest w kulisach – na końcu pusta scena przy brawach.
+- `dane/os.json`: pierwszy plan ujęć Claude'a (12.12, 58 kadrów pod nowy tekst: szerokie na wjazd/zjazd, średnie na długie
+  linijki, zbliżenia na „Ever.”, „Pathetic.”, „telling ME”, „Peace out”, kontrplany na salę przy rykach, dwa ujęcia zza
+  pleców robota na widownię) – dalej poprawia użytkownik. `oryginal/os.json` pusty (jak w nowym teledysku);
+  `ustawienia.json` z Roast (strojenie użytkownika). Antena robota bez cienia (od tyłu robiła zaciek na głowie).
+Moduły dodane względem Roast (nowe pliki po angielsku, skopiowane pliki zostały z polskimi nazwami):
+- `room.js` – sala: tylna ściana z jednej dużej tekstury 4096×2048 (cegły z fazą, przypalone/blade, wyszczerbienia,
+  sadza u góry, wykwity soli nisko, kołki), ściany boczne z kinkietami (szklane tulipany + poświata na cegłach) i drzwiami
+  EXIT, tylna ściana sali z podestem baru (półki z butelkami, podświetlenie, neon BAR – widać go w ujęciach ze sceny),
+  scena (deski z przesuniętymi łączeniami, rysy, ślady kuli robota), czarny front, listwa, biała taśma na krawędzi,
+  oprawki rampy, schodki z prawej, plakaty obok kurtyn (OPEN MIC, ROBO · LIVE TONIGHT…), rury w narożnikach.
+- `curtains.js` – aksamitne kurtyny podwiązane złotym sznurem z chwostem (`CURTAINS.tie`), fałdy z ciemnymi dolinami
+  (kolory wierzchołków), rąbek leży na deskach; lambrekin z łukami, złotą lamówką i frędzlami. ⚙ „Curtains”.
+- `gear.js` – kolumny PA na rogach sceny (sub + statyw + paszcza; membrany pompują z `vocal(t)`), dwa odsłuchy, kable
+  z taśmą przez krawędź sceny, znaczniki (spike marks) w 4 najczęstszych miejscach postoju robota, setlista na deskach,
+  statyw (przesunięty za robota, z = −0,6 – w Roast robot przejeżdżał przez niego), stołek, butelka wody, kratownica
+  z 6 puszkami PAR nad pierwszymi rzędami (smugi w dymie; zewnętrzne = różowe/błękitne światła z Roast). ⚙ „Stage gear and curtains”.
+- `neons.js` – Stand-up i ROBO jak w Roast + neonowy mikrofon (promyki mrugają po kolei), roześmiana buźka, podświetlana
+  tabliczka LAUGH (ciemna w ciszy, świeci przy śmiechu, mruga przy ryku – `crowd.power`), kable do transformatorów.
+  Kolory i LAUGH w ⚙ „Club”.
+- `widownia.js` – twarze ku scenie (oczy mrużą się, usta otwierają przy śmiechu), fryzury (krótkie/długie/łyse/czapka
+  z daszkiem), okulary (oprawki – pełny pasek wyglądał jak cenzura na oczach), ręce z dłońmi (na kolanach → klaskanie
+  albo trzymanie się za brzuch → w górę przy ryku u wstających), telefony nagrywające (świecący ekran w stronę tyłu sali),
+  półki ze szklankami za oparciami, światełka na schodach bocznych przejść. Wszystko z t.
 
 ## Render teledysku do MP4 (`scripts/render.mjs`)
 `npm run render` → `render/pure-teledysk-1080p30.mp4` (domyślnie `--id 11-pure-teledysk`, Fix That: `--id 21-fixthat-teledysk`; muzyka z `meta.audio` animacji) (cały utwór 71,6 s, ok. 2,5 min). Opcje: `--od 40 --do 45` (fragment),
