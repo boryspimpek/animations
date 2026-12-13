@@ -1,7 +1,8 @@
 {
   "obraz": {
-    "raster": 0,
-    "oczko": 2
+    "oczko": 2,
+    "poswiata": 0,
+    "raster": 0
   },
   "robot": {
     "gesty": 1.5,
@@ -14,6 +15,12 @@
   "klub": {
     "snop": 0,
     "kurzWielkosc": 0.2,
-    "widownia": 0.15
+    "widownia": 0.15,
+    "snopWnetrze": 0
+  },
+  "stageGear": {
+    "wash": 4,
+    "beams": 1,
+    "pump": 3
   }
 }
