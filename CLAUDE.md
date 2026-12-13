@@ -18,7 +18,7 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   - `oryginal/os.json`, `oryginal/ustawienia.json` – zamrożone wersje autora.
   **os.json, ustawienia.json i kopie w `oryginal/` to ręczna praca użytkownika – nie nadpisuj, testuj na podmienionych (`--dane`).**
 - `src/animations/NN-<utwor>-teledysk.js` – teledysk jako animacja strony (karta na stronie startowej, przełącznik w górnym
-  pasku, adres `#NN-…`); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That, 3x = Roast (31, Roast 2 = 32), 4x = następny.
+  pasku, adres `#NN-…`); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That, 3x = Roast (31, Roast 2 = 32, Roast 3 = 33), 4x = następny.
 - `src/core/` – rdzeń wspólny dla teledysków (niżej), `scripts/` – narzędzia (nowy, beaty, wokal, miks, snap, render, porównanie).
 - Do rdzenia trafia tylko to, czego używa więcej niż jeden teledysk (np. łańcuch obrazu z konturem jest w Fix That).
 
@@ -449,6 +449,64 @@ Moduły dodane względem Roast (nowe pliki po angielsku, skopiowane pliki zosta�
   albo trzymanie się za brzuch → w górę przy ryku u wstających), telefony nagrywające (świecący ekran w stronę tyłu sali),
   półki ze szklankami za oparciami, światełka na schodach bocznych przejść. Wszystko z t.
 
+## Teledysk „Roast 3 · Talk in Progress” (src/teledyski/roast-3/, animacja `33-roast3-teledysk`)
+Osobny film (13.12), kopia Roast 2 (Roast 2 nietknięty): robot prowadzi talk-show w tym samym klubie (ceglana ściana), na
+scenie biurko i kanapa (jak u Fallona i Kimmela). Gość od początku siedzi na kanapie. Dialog trzech głosów: host (robot),
+guest (Helpy), woman (Sarah z miejsca 12 na widowni). Scenariusz, plan scen i momenty: `scenariusz.md`.
+- Nagranie (13.12, wersja finalna): `piosenki/roast 3/audio.MP3` – gotowy miks (głosy + śmiechy + oklaski, 92,06 s;
+  użytkownik rozsunął kwestie – dłuższe przerwy, spokojniejsze ujęcia), `dialog_vocals.wav` – same głosy, co do próbki
+  jak w miksie (miks − głosy = sama widownia), `dialog_timings.json` – JEDNE timingi całego dialogu (osobnych ścieżek
+  głosów nie ma), `role` – tekst z rolami i tagami [laughing], [clears throat]. `narzedzia/role.mjs` → `dane/timings.json`
+  (`speaker`, `soundBefore`/`soundAfter`; `FIX` – poprawki ról: „And actually?” mówi Sarah, choć w `role` stoi HOST).
+  Dźwięk: `npm run mix -- --song roast-3` (zapamiętane w `dane/mix.json`: audio.MP3 + dialog_vocals.wav), obwiednia:
+  `python scripts/obwiednia.py --utwor roast-3 --wokal "piosenki/roast 3/dialog_vocals.wav"`. Na początku 5 s oklasków
+  przed „Welcome”, dialog do 81,8 s, potem ok. 10 s outro z oklaskami. Kopie danych pod wcześniejsze wersje (szkic,
+  sam głos): `.mix/roast-3/`.
+- `muzyka.js` – `SPEAKER[i]`, `LINES[i].speaker`; jedna obwiednia `dane/wokal.json` dzielona przez `owner(t)`: kwestia
+  i przerwa po niej należą do mówiącego, chyba że tag dźwięku stoi tylko na początku następnej kwestii; `voice(kto, t)`,
+  `gapSound(t)` → { who, kind: laugh | sound } (śmiech / chrząknięcie między kwestiami), `vocal(t)` (kolumny PA).
+  Słowa rozciągnięte w scenariuszu tylko dla generatora głosu („Claaassic!”, „Stiiiiiill”, „Iiii'm fiiiine.”) na ekranie
+  są zwykłe (`plain`: 3+ te same litery → jedna; dymki i linijka w odtwarzaczu), timingi bez zmian (użytkownik 13.12).
+  Osobne `wokal-<kto>.json`, jeśli kiedyś będą, wygrywają.
+- `talk.js` (zamiast przedstawienie.js) – `createTalk` → `at(t)`: speaker, toHouse (`HOUSE`), present (`PRESENT` –
+  „Helpy, everybody!”), punch, laughing (sala), sound, think, fine, ex, lean, hand, woman, stare, rash, outro, done,
+  lightsOut; `fines` – okna „I'm fine” ze słowem „fine”. Momenty `MOMENTY` (17: „I'm fine” ×2, ex, pochylenie, Sarah,
+  myślenie po „Legally?”, sala patrzy, sąsiedzi się odsuwają, finał…).
+- Specjalne ujęcie „I'm fine” (18,17–20,01 i 50,85–54,04 s, momenty fine1/fine2 + End; użytkownik nagrał te „I'm fine”
+  szczególnie – callback, oba razy ten sam kadr `FINE_W → FINE → FINE_IN` w `ujecia.mjs`, od frontu po osi kanapy):
+  scena gaśnie (`fineDark`, także PAR – `gear.setDim`), wąski chłodny reflektor na Helpym (`fineSpot`), Helpy
+  nieruchomieje, nogi razem, światło w obiektyw; komiksowy dym z czubka (kule toon z konturem, InstancedMesh, z t) –
+  za 1. razem strużka, za 2. chmura + iskry + mruganie światła. ⚙ Club / Guest (smoke).
+- `set.js` – biurko (orzech, front z logo TALK IN PROGRESS i paskiem postępu: 87%, w finale `progress(k)` → 100% na złoto,
+  kubek, ołówki, kartki, mikrofon retro), kanapa (turkusowy welur), okrągły dywan Art Deco, stolik z lampką i kwiatkiem,
+  niski stolik ze szklanką wody. Kotwice postaci: `hostAnchor`, `guestAnchor`. Kolory w ⚙ „Desk and sofa”.
+- `robot.js` – gospodarz za biurkiem (kula schowana), lewa ręka z kartkami, prawa gestykuluje; obrót do gościa / do sali,
+  przedramiona na blacie, przy śmiechu sali i własnym (tagi) wali w biurko, `serious` przy pochyleniu, pokazuje gościa
+  ręką z kartkami, w finale macha.
+- `guest.js` – Helpy: inteligentny głośnik, BEZ twarzy i BEZ rąk (użytkownik), krótkie gumowe nogi (`hose.js` – kopia
+  makeHose z Fix That) w białych butach, nie sięgają podłogi. Wygląd urządzenia (13.12, użytkownik: „bardziej jak głośnik”):
+  ciemna plastikowa stopka, prosta tuleja z dzianiny (rzędy oczek „V”, melanż; tekstura z ziarnem, v = wysokość),
+  twarda ciemna nakładka u góry (równo z tkaniną, fazka) z napisem „helpy” z przodu, na wierzchu przyciski (kropka,
+  wyciszenie mikrofonu, − / +) i otwory mikrofonów; między tkaniną a nakładką pasek-pierścień światła (własny shader,
+  te same uniformy co tkanina), biały kabel zasilający ze stopki po poduszce w szparę między siedziskami (pierwszy
+  odcinek to rurka idąca za ciałem). Światło spod tkaniny w shaderze materiału (onBeforeCompile): pas z głosem i własnym
+  śmiechem (przesuwa się po walcu – `uAng`, ciało prawie się nie obraca), pierścień z kręcącą się głową przy myśleniu
+  (poświata na tkaninę pod nim), różowe przy „his ex” (⚙ kolor), w finale tęcza. ⚙ „Guest (Helpy)” (też kolor kabla).
+- `widownia.js` – oklaski (4. poziom widowni `brawa`, klawisz 4, `crowd.clap(t)`; w finale owacja na stojąco tych,
+  którzy wstają przy ryku), Sarah (`WOMAN`, 2. rząd): ręka w górę, wstaje w punktowym świetle (`houseSpot`), na „Sarah”
+  sala odwraca do niej głowy (po kolei), na „rash” rumieni się, zakrywa twarz, osuwa się, sąsiedzi odchylają się od niej.
+- `dymki.js` – dymek do mówiącego; gość = dymek czatu („• • •” przy myśleniu – zastępuje dymek skończonej kwestii);
+  mówiący poza kadrem → dymek przy krawędzi; OOOH! po „seat twelve”, zielone EWW! sąsiadów (rozłożone wachlarzem).
+  Kamera na widownię (kierunek z > ok. 0,2) → dymki gospodarza i gościa znikają, dymek Sarah zostaje (użytkownik 13.12,
+  zasada na przyszłość). Ogonek i ramka = jeden kontur (oba obrysy podwójnej grubości, potem oba wypełnienia) – bez kreski
+  w miejscu, gdzie ogonek dochodzi do ramki.
+- Klub: w finale (`lightsOut`) reflektor i światła sceny gasną do 15%, neony zostają.
+- `dane/os.json`: plan ujęć Claude'a z `narzedzia/ujecia.mjs` (53 kadry; otwarcie – zjazd z kratownicy przy oklaskach)
+  i pierwsze znaczniki widowni (`--widownia`, z wybuchów śmiechu i oklasków znalezionych w miksie) – od 13.12 (16:13)
+  poprawia je użytkownik, generatora nie puszczać już na os.json. Generator liczy też momenty ze słów i je wypisuje – wartości wpisane w `MOMENTY` w talk.js.
+- Usunięte z kopii: stołek i butelka (gear.js), znaczniki na deskach, przejazdy, mic drop, six-seven; z pierwszej wersji
+  (stary tekst): zegar 2:00, powiadomienie, mąż z telefonem i jego ucieczka.
+
 ## Render teledysku do MP4 (`scripts/render.mjs`)
 `npm run render` → `render/pure-teledysk-1080p30.mp4` (domyślnie `--id 11-pure-teledysk`, Fix That: `--id 21-fixthat-teledysk`; muzyka z `meta.audio` animacji) (cały utwór 71,6 s, ok. 2,5 min). Opcje: `--od 40 --do 45` (fragment),
 `--fps 60`, `--4k` (1080p przeskalowane lanczosem do 2160p – na YouTube; natywne 4K odchudziłoby linie GL, które mają zawsze 1 px),
@@ -500,4 +558,4 @@ Sięgaj po Blendera tylko gdy three.js nie wystarcza (złożone modele, wypalani
 
 ## Skróty w przeglądarce (lista też pod „?”)
 Spacja – odtwarzaj/pauza · ←/→ – 2 s (Shift 0,1 s) · Home · S – PNG · R – nagrywanie WebM (start/stop) · H – sam obraz ·
-Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – kadr kamery · przeciąganie momentów (przebudowa) · kółko – powiększ, Shift + kółko – przewiń · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · 1/2/3 – moc widowni (Roast) · Delete · Ctrl+Z
+Esc – zamknij okienka · C – 🎥 wolna kamera · przy otwartej osi czasu (🎬): K – kadr kamery · przeciąganie momentów (przebudowa) · kółko – powiększ, Shift + kółko – przewiń · T – przejście stylu (Pure) · 1/2/3 – moc dęciaków, M – ruch diwy (Fix That) · 1/2/3 – moc widowni (Roast; Roast 3 także 4 – oklaski) · Delete · Ctrl+Z
