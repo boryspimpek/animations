@@ -114,6 +114,7 @@ export function createKlub(THREE, { scene, renderer, camera, settings, crowd, mo
   });
   const fPhones = settings.folder('phones', 'Phones', PHONES_P, {
     screenLight: { label: 'light from the screens', min: 0, max: 2, step: 0.01 },
+    size: { label: 'size (the camera plan is set for 1.2)', min: 0.8, max: 1.6, step: 0.01 },
     limbs: { label: 'arms and legs', kolor: true, przebuduj: true },
     gloves: { label: 'gloves', kolor: true, przebuduj: true },
     shoes: { label: 'shoes', kolor: true, przebuduj: true },

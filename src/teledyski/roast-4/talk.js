@@ -3,27 +3,25 @@
 // - who speaks (host | lumi | sunny | tim | kai | all – the group's chorus, `to` = whom it answers),
 // - the focus of the room (the speaker; on a chorus – whom it answers; in a gap – who spoke last): Robo turns to it,
 //   the spot drifts to it,
-// - moments (the "⏱ moments" lane): Lumi lowers her sunglasses, her restaurant card glitches, Tim's 10:00 timer starts,
-//   Kai says no – the stage goes dark but for a narrow spot on him, the lights come back, Robo rolls out in front of the
+// - moments (the "⏱ moments" lane): Lumi lowers her sunglasses, her restaurant card glitches, Kai says no – the stage goes dark but for a narrow spot on him, the lights come back, Robo rolls out in front of the
 //   group for his own share, sweeps his arm over the house at "humans", shrugs at "NOT sorry", Kai's battery drops to
 //   1 % and dies during the laugh at the end.
 import { LINES, SONG, SPEAKER } from './muzyka.js';
 import { momentValues } from '../../core/sceny.js';
 import { rng } from './wspolne.js';
 
-/** moments of the "club" scene (seconds from the start of the audio; the comments say at which words – draft timings
- *  until the recording arrives; narzedzia/ujecia.mjs prints them from the timings) */
+/** moments of the "club" scene (seconds from the start of the audio; the comments say at which words of the recording;
+ *  narzedzia/ujecia.mjs prints them from the timings) */
 export const MOMENTY = {
-  glasses: { t: 11.25, label: 'Lumi lowers her sunglasses' }, // "Hi, I'm Lumi."
-  glitch: { t: 21.89, label: 'restaurant card glitches' }, // "It doesn't exist."
-  timer: { t: 53.29, label: 'Tim: 10:00 timer starts' }, // after "…ten minutes."
-  kaiNo: { t: 62.31, label: 'Kai says no – stage goes dark' }, // "I said no."
-  lightsBack: { t: 64.5, label: 'lights come back' }, // Sunny: "You're absolutely right!"
-  rollOut: { t: 73.87, label: 'Robo rolls out in front' }, // "And now… me."
-  sweep: { t: 78.46, label: 'Robo sweeps the house' }, // "I roast humans…"
-  shrug: { t: 80.67, label: 'Robo: NOT sorry (shrug)' }, // "And I'm NOT sorry."
-  battery1: { t: 84.25, label: 'Kai: battery 1 %' },
-  batteryDead: { t: 87.35, label: "Kai's screen dies" },
+  glasses: { t: 16.755, label: 'Lumi lowers her sunglasses' }, // "Hi, I'm Lumi."
+  glitch: { t: 30.81, label: 'restaurant card glitches' }, // "It doesn't exist."
+  kaiNo: { t: 62.721, label: 'Kai says no – stage goes dark' }, // "…I said no."
+  lightsBack: { t: 66.474, label: 'lights come back' }, // Sunny: "You're absolutely right!"
+  rollOut: { t: 73.87, label: 'Robo rolls out in front' }, // "And now me."
+  sweep: { t: 78.218, label: 'Robo sweeps the house' }, // "I roast humans…"
+  shrug: { t: 80.59, label: 'Robo: NOT sorry (shrug)' }, // "And I'm NOT sorry."
+  battery1: { t: 85.563, label: 'Kai: battery 1 %' },
+  batteryDead: { t: 88.663, label: "Kai's screen dies" },
 };
 
 export const TALK = {
@@ -98,7 +96,6 @@ export function createTalk({ crowd, momenty = {}, params = TALK }) {
       laughing: power > P.laugh && (!speaker || speaker === 'all') && clap < 0.5,
       glasses: ease((t - M.glasses) / 0.5),
       glitch: t >= M.glitch,
-      timer: t - M.timer,
       /** Kai's "no": the stage goes dark but for one narrow spot on him */
       no: window01(t, M.kaiNo, M.lightsBack, 0.25),
       /** Robo rolls out in front of the group (0..1) and stays there */

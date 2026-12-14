@@ -201,13 +201,16 @@ export function createRobot(THREE, kit, { anchor, talk, focusPos, front, P = ROB
   mk(new THREE.PlaneGeometry(0.3, 0.39), toon(0xffffff, sheet), clip, [0, -0.02, 0.009], 0).castShadow = false;
   mk(new RoundedBoxGeometry(0.14, 0.05, 0.03, 2, 0.01), toon(0xb8bec8), clip, [0, 0.2, 0.012], 0.005);
 
-  // whom his own lines are for: "Sunny." / "Kai?" – that phone, the rest – the house
+  // whom his own lines are for: "Sunny." / "Kai?" – that phone, and so are his next lines in a row ("Sunny. … That's
+  // why you're here."); the rest – the house
   const PHONE_NAMES = ['tim', 'lumi', 'sunny', 'kai'];
   const addressee = (li) => {
-    const l = LINES[li];
-    const m = /^(\w+)[.?!]/.exec(l?.text ?? '');
-    const n = m ? m[1].toLowerCase() : null;
-    return PHONE_NAMES.includes(n) ? n : null;
+    for (let i = li; i >= 0 && LINES[i].speaker === 'host'; i--) {
+      const m = /^(\w+)[.?!]/.exec(LINES[i].text);
+      const n = m ? m[1].toLowerCase() : null;
+      if (PHONE_NAMES.includes(n)) return n;
+    }
+    return null;
   };
   // the yaw (anchor frame) towards a point
   const W = new THREE.Vector3();
@@ -228,7 +231,9 @@ export function createRobot(THREE, kit, { anchor, talk, focusPos, front, P = ROB
     const g = 0.5 + 0.5 * Math.sin(t * 3.1);
     const z0 = st.roll * DIST;
     // whom he faces: the addressee of his line, the speaking phone, the one the chorus answers; the house otherwise
-    let who = host ? addressee(st.line) : st.focus && st.focus !== 'host' ? st.focus : null;
+    // (in the pause after his own line – still its addressee)
+    const own = host ? st.line : st.speaker === null && st.last >= 0 && LINES[st.last].speaker === 'host' ? st.last : -1;
+    let who = own >= 0 ? addressee(own) : st.focus && st.focus !== 'host' ? st.focus : null;
     if (st.roll > 0.05) who = null; // out in front – the house
     let yaw = 0,
       look = 0;

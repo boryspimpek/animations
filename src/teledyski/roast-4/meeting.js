@@ -39,8 +39,8 @@ export function createMeeting(THREE, kit, { parent, P = MEETING }) {
 
   // ------------------------------------------------------------ folding chairs
   // a little wider than a real one (the phones are broad); slatted seat and back plate, X-legs seen from the side
-  const SW = 0.66,
-    SD = 0.5,
+  const SW = 0.76,
+    SD = 0.54,
     SH = P.seatH;
   function chair(x, z, ry) {
     const c = new THREE.Group();

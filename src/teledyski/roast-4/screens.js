@@ -1,18 +1,18 @@
 // The phones' screens (Roast 4): one canvas per phone, redrawn only when what it shows changes (animated states at
 // 24 fps). What a screen shows is what happens INSIDE the phone – what the phone SAYS is in its speech bubble, never
 // the same words in both places (dymki.js leaves the screen words out):
-// - idle: a dim lock screen – status bar, big clock, date, a mosaic-blurred wallpaper "for anonymity" (it only hints at
-//   a well-known assistant: Lumi a sparkle, Tim a voice orb, Kai a rosette; Sunny's Clawd is pixel art already, so the
-//   mosaic doesn't hide it – the joke),
+// - idle: a dim lock screen – status bar, big clock, date, a mosaic-blurred wallpaper "for anonymity": the logo of
+//   a well-known assistant, censored but guessable – Sunny (the yes-man) ChatGPT's knot, Lumi Gemini's sparkle, Kai
+//   Clawd (Claude – "I said no."), Tim Grok's slashed ring,
 // - its own line: the lock screen slides up, the screen brightens, a voice waveform at the bottom and the story:
 //   Lumi – a restaurant card (address, menu, reviews as she says them) that glitches into "No results found";
 //   Sunny – "You're ABSOLUTELY right!" as kinetic type with glitter (screen only), the ice and the penguin, confetti for
-//   "What a great idea!", a pin in Antarctica, hearts; Tim – books, languages, equations, the voice assistant writing
-//   down "Set a timer for ten minutes." and then a 10:00 countdown that keeps running on his lock screen to the end;
+//   "What a great idea!", a pin in Antarctica, hearts; Tim – (no lines in the recording, his story stays here unused)
+//   books, languages, equations, "Set a timer for ten minutes." and a 10:00 countdown on his lock screen;
 //   Kai – a request counter, "Shorter." "Longer." "More human." slamming in as notifications (the screen shakes), at
 //   "I said no." black with a small white "no.", later an empty email with a blinking cursor; cracked glass, 2 % battery,
 //   1 % and dead at the end,
-// - the group's chorus ("Hi, Lumi.") on every screen but the addressee's, "…No? What?" small and trembling.
+// - the group's chorus ("Hi, Lumi.") on every screen but the addressee's, "What?" small and trembling.
 // Everything from t.
 import { LINES } from './muzyka.js';
 import { FONT, hash, clamp, smooth01 } from './wspolne.js';
@@ -100,45 +100,65 @@ const WALL = {
       }),
       w / 14,
     ),
+  // Grok: a white ring with a diagonal stroke through it (like "Ø"), sticking out at the upper right, on black
   tim: (w, h) =>
     mosaic(
       canvas(w, h, (g) => {
-        g.fillStyle = '#05060a';
+        g.fillStyle = '#050505';
         g.fillRect(0, 0, w, h);
-        // a glowing voice-assistant orb
         const cx = w / 2,
-          cy = h * 0.55;
-        for (const [dx, dy, r, c] of [
-          [-0.1, -0.06, 0.3, '#ff4fa0'],
-          [0.12, 0.02, 0.32, '#38d6ff'],
-          [-0.02, 0.1, 0.3, '#5b4dff'],
-          [0, 0, 0.18, '#ffffff'],
-        ]) {
-          const gr = g.createRadialGradient(cx + dx * w, cy + dy * w, 0, cx + dx * w, cy + dy * w, r * w);
-          gr.addColorStop(0, c);
-          gr.addColorStop(1, 'rgba(0,0,0,0)');
-          g.globalCompositeOperation = 'lighter';
-          g.fillStyle = gr;
-          g.fillRect(0, 0, w, h);
-        }
-        g.globalCompositeOperation = 'source-over';
+          cy = h * 0.5,
+          R = w * 0.25;
+        g.strokeStyle = '#f2f2f2';
+        g.lineCap = 'butt';
+        g.lineWidth = w * 0.07;
+        g.beginPath();
+        g.arc(cx, cy, R, 0, Math.PI * 2);
+        g.stroke();
+        // a black gap round the stroke where it crosses the ring, then the stroke
+        g.strokeStyle = '#050505';
+        g.lineWidth = w * 0.13;
+        g.beginPath();
+        g.moveTo(cx - R * 0.8, cy + R * 0.8);
+        g.lineTo(cx + R * 1.45, cy - R * 1.45);
+        g.stroke();
+        g.strokeStyle = '#f2f2f2';
+        g.lineWidth = w * 0.065;
+        g.beginPath();
+        g.moveTo(cx - R * 0.8, cy + R * 0.8);
+        g.lineTo(cx + R * 1.45, cy - R * 1.45);
+        g.stroke();
       }),
-      w / 12,
+      w / 11,
     ),
+  // Clawd, Claude's pixel mascot – bigger than a mosaic block's worth of detail, so the blur leaves an orange critter
+  // with stubby legs; high on the screen (Kai's pile of requests covers the middle)
   kai: (w, h) =>
     mosaic(
       canvas(w, h, (g) => {
         const bg = g.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#0d2a26');
-        bg.addColorStop(1, '#04100e');
+        bg.addColorStop(0, '#221a15');
+        bg.addColorStop(1, '#0c0907');
         g.fillStyle = bg;
         g.fillRect(0, 0, w, h);
-        // a six-fold rosette of rounded links
+        drawClawd(g, w / 2, h * 0.45, w / 19, '#d97757');
+      }),
+      w / 13,
+    ),
+  // ChatGPT: the white knot of six rounded links on its green
+  sunny: (w, h) =>
+    mosaic(
+      canvas(w, h, (g) => {
+        const bg = g.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#19b38d');
+        bg.addColorStop(1, '#0a7258');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
         const cx = w / 2,
-          cy = h * 0.5,
-          R = w * 0.26;
-        g.strokeStyle = '#e8fff6';
-        g.lineWidth = w * 0.06;
+          cy = h * 0.52,
+          R = w * 0.28;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = w * 0.075;
         for (let i = 0; i < 6; i++) {
           g.save();
           g.translate(cx, cy);
@@ -148,18 +168,8 @@ const WALL = {
           g.restore();
         }
       }),
-      w / 13,
+      w / 14,
     ),
-  // Clawd is pixel art already – the mosaic doesn't hide it
-  sunny: (w, h) =>
-    canvas(w, h, (g) => {
-      const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#f6e7d4');
-      bg.addColorStop(1, '#efd2b4');
-      g.fillStyle = bg;
-      g.fillRect(0, 0, w, h);
-      drawClawd(g, w / 2, h * 0.56, w / 22, '#d97757');
-    }),
 };
 
 // ---------------------------------------------------------------- Kai's cracked glass (from the bottom right corner)
@@ -329,6 +339,7 @@ export function createScreen(THREE, who, { width, height, cfg, talk, voice }) {
 
   // ---- word anchors for the stories (found by their text – the real timings later work the same)
   const A = {
+    restaurant: wordIn(mine, /^restaurant/),
     address: wordIn(mine, /^address/),
     menu: wordIn(mine, /^menu/),
     reviews: wordIn(mine, /^reviews/),
@@ -393,7 +404,7 @@ export function createScreen(THREE, who, { width, height, cfg, talk, voice }) {
     if (who === 'kai') {
       const n = 7994 + Math.floor(Math.max(0, t - 2) * 1.7);
       for (let i = 0; i < 3; i++) {
-        const y = H * 0.44 + i * H * 0.085;
+        const y = H * 0.62 + i * H * 0.085;
         g.globalAlpha = 1 - i * 0.22;
         card(g, W * 0.06 + i * W * 0.025, y, W * 0.88 - i * W * 0.05, H * 0.07, 'rgba(235,240,245,.86)', 18);
         g.globalAlpha = 1;
@@ -464,22 +475,13 @@ export function createScreen(THREE, who, { width, height, cfg, talk, voice }) {
 
   // ---- Lumi: the restaurant that doesn't exist
   function lumiApp(t, st) {
-    const l4 = A.address && LINES.find((l) => l.words.includes(A.address));
-    if (!l4 || t < l4.start - 0.3) {
-      // "Hi, I'm Lumi" – her sparkle, bright
+    // the card opens at "…the perfect restaurant." (without that word – at the line with "address")
+    const from = A.restaurant ? A.restaurant.start - 0.2 : A.address ? LINES.find((l) => l.words.includes(A.address)).start - 0.3 : Infinity;
+    if (t < from) {
+      // "Hi, I'm Lumi" – her (censored) sparkle, bright, pulsing
       const k = 0.5 + 0.5 * Math.sin(t * 3);
-      g.globalAlpha = 0.85;
-      g.drawImage(wall, W * 0.1, H * 0.22, W * 0.8, H * 0.5);
-      g.globalAlpha = 1;
-      const R0 = W * (0.12 + 0.015 * k);
-      g.fillStyle = '#fff';
-      g.beginPath();
-      g.moveTo(W / 2, H * 0.47 - R0);
-      g.quadraticCurveTo(W / 2, H * 0.47, W / 2 + R0 * 0.8, H * 0.47);
-      g.quadraticCurveTo(W / 2, H * 0.47, W / 2, H * 0.47 + R0);
-      g.quadraticCurveTo(W / 2, H * 0.47, W / 2 - R0 * 0.8, H * 0.47);
-      g.quadraticCurveTo(W / 2, H * 0.47, W / 2, H * 0.47 - R0);
-      g.fill();
+      const sc = 1 + 0.03 * k;
+      g.drawImage(wall, W * (1 - sc) / 2, H * (1 - sc) / 2, W * sc, H * sc);
       return;
     }
     const glitchT = st.glitch ? t - talk.M.glitch : -1;
@@ -1049,14 +1051,14 @@ export function createScreen(THREE, who, { width, height, cfg, talk, voice }) {
     g.restore();
   }
 
-  /** the group's chorus: big on the screen ("Hi, Lumi."), "…No? What?" small and trembling */
+  /** the group's chorus: big on the screen ("Hi, Lumi."), "What?" small and trembling */
   function chorus(t, l) {
     g.fillStyle = 'rgba(5,6,10,.62)';
     g.fillRect(0, 0, W, H);
     const scared = !/^hi/i.test(l.text);
     const words = l.words.map((w) => w.word);
     if (scared) {
-      // "…No? What?" – smaller, trembling, one word under the other
+      // "What?" – smaller, trembling, one word under the other
       g.save();
       g.translate(W / 2 + (hash(Math.floor(t * 30)) - 0.5) * 8, H * 0.44 + (hash(Math.floor(t * 30) + 3) - 0.5) * 8);
       words.forEach((wd, i) => {

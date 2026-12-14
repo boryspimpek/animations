@@ -5,11 +5,15 @@
 // prop:
 //   Tim   – an old model: grey aluminium, thick bezels, a Home button, a headphone jack; no prop; one foot taps once
 //           a second (like a clock); slumped and flat,
-//   Lumi  – sleek, violet; dark sunglasses pushed up on top, lowered at "Hi, I'm Lumi" (she stays incognito),
+//   Lumi  – sleek, violet; sunglasses (a thick acetate frame, mirrored lenses, temples) pushed up on top, the arms down
+//           the sides; at "Hi, I'm Lumi" she lowers them over the top of the screen – the temples go back outside the
+//           sides and hook behind the back (she stays incognito),
 //   Sunny – a yellow glitter case with sun stickers and a popsocket on the back, sparkles twinkle on the case; bouncy,
 //   Kai   – a black rugged case with corner bumpers, cracked glass, a cap pulled low, arms crossed, a knee bouncing;
 //           battery 2 %, at the end 1 % – and the screen dies, he slumps.
-// A "HELLO my name is" sticker on each screen. The screens themselves – screens.js. Everything from t.
+// A "HELLO my name is" badge – a thick card taped onto the glass, with its shadow – on each one. The phones are absurdly
+// big on purpose (`PHONES_P.size` scales the whole phone with its props; arms and legs follow). The screens themselves –
+// screens.js. Everything from t.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeHose } from './hose.js';
 import { createScreen } from './screens.js';
@@ -49,6 +53,7 @@ export const PHONES_P = {
   gloves: 0xf6f4ef,
   shoes: 0xf4f2ee,
   screenLight: 0.55, // light the screens throw on what's in front of them
+  size: 1.2, // the whole phone (with its props) × this; the camera plan (narzedzia/ujecia.mjs, PHONE_SIZE) is set for it
 };
 
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -266,45 +271,165 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
 
     // ---------------------------------------------------------------- props
     let glasses = null;
+    const grips = [];
     if (who === 'lumi') {
-      // sunglasses on a hinge at the top front edge: pushed up on top → lowered over the top of the screen
+      // Sunglasses as wide as the phone: a thick bevelled acetate frame (cat-eye rims, keyhole bridge, end pieces with
+      // silver rivets), curved mirrored lenses set into the rims, temples with hinges and ear hooks. The group's origin
+      // is the middle of the brow on the back of the frame; the temples run back from the end pieces OUTSIDE the
+      // phone's sides. Worn: the frame over the top of the screen, the temples along the sides, the hooks behind the
+      // back. Pushed up: the frame tipped up on the top edge (lenses forward, like on a forehead), the temples down
+      // the sides. Poses – `userData.worn` / `userData.up`, blended in update().
       glasses = new THREE.Group();
-      glasses.position.set(0, h / 2 - 0.01, d / 2 + 0.01);
-      glasses.scale.setScalar(0.8);
       body.add(glasses);
-      const lensTex = canvasTex(128, 80, (g, cw, ch) => {
-        const gr = g.createLinearGradient(0, 0, cw, ch);
-        gr.addColorStop(0, '#2a1d4a');
-        gr.addColorStop(0.45, '#0d0a18');
-        gr.addColorStop(0.6, '#3d2a6a');
-        gr.addColorStop(1, '#0d0a18');
+      const LW = 0.31, // one rim, outer width
+        LH = 0.2, // rim height
+        BG = 0.06, // gap between the rims (the bridge)
+        RIM = 0.026, // rim thickness at the sides
+        DEPTH = 0.016,
+        BEV = 0.005;
+      const T = w / 2 + 0.024; // the temples: just outside the phone's sides
+      const LT = d + 0.03; // temple length: from the frame to just behind the back
+      // outline of the right rim (outer side at +x, mirrored with s), inset by e: e = 0 the frame's outer edge, e = RIM
+      // the lens opening; the brow is thicker, the outer top corner lifted a little (cat-eye)
+      const rimPath = (p, s, e) => {
+        const x0 = BG / 2 + e,
+          x1 = BG / 2 + LW - e,
+          yt = -e * 1.4,
+          yb = -LH + e * 0.9,
+          lift = 0.016 - e * 0.25,
+          rT = 0.032 - e * 0.5,
+          X = (x) => s * x;
+        p.moveTo(X(x0 + rT), yt);
+        p.lineTo(X(x1 - rT), yt + lift);
+        p.quadraticCurveTo(X(x1), yt + lift, X(x1), yt + lift - rT);
+        p.bezierCurveTo(X(x1), yb + (yt - yb) * 0.3, X(x1 - (x1 - x0) * 0.12), yb, X((x0 + x1) / 2 + (x1 - x0) * 0.08), yb);
+        p.bezierCurveTo(X(x0 + (x1 - x0) * 0.16), yb, X(x0), yb + (yt - yb) * 0.38, X(x0), yt - rT);
+        p.quadraticCurveTo(X(x0), yt, X(x0 + rT), yt);
+        return p;
+      };
+      const frameM = toon(0x1d1528);
+      const silver = toon(0xdfe3ea);
+      const ext = { depth: DEPTH, bevelEnabled: true, bevelThickness: BEV, bevelSize: BEV, bevelSegments: 2, curveSegments: 18 };
+      for (const s of [-1, 1]) {
+        const shape = rimPath(new THREE.Shape(), s, 0);
+        shape.holes.push(rimPath(new THREE.Path(), s, RIM));
+        mk(new THREE.ExtrudeGeometry(shape, ext), frameM, glasses, [0, 0, 0], 0.006);
+        // end piece (the block the temple hinges on) with a rivet on the front
+        mk(new RoundedBoxGeometry(0.046, 0.052, DEPTH + 0.02, 2, 0.01), frameM, glasses, [s * (T - 0.008), -0.03, DEPTH / 2 - 0.004], 0.006);
+        for (const [x, y, z] of [
+          [BG / 2 + LW - 0.08, -0.011, DEPTH + BEV + 0.001],
+          [T - 0.006, -0.03, DEPTH + 0.009],
+        ]) {
+          const rv = mk(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 14), silver, glasses, [s * x, y, z], 0);
+          rv.rotation.x = Math.PI / 2;
+          rv.castShadow = false;
+        }
+        // temple: a hinge barrel behind the end piece, the bar back along the side of the phone, the ear hook bent
+        // down behind the back
+        const tg = new THREE.Group();
+        tg.position.set(s * T, -0.032, -0.008);
+        glasses.add(tg);
+        mk(new THREE.CylinderGeometry(0.009, 0.009, 0.04, 10), silver, tg, [0, 0, -0.012], 0.003);
+        mk(new RoundedBoxGeometry(0.017, 0.03, LT, 2, 0.007), frameM, tg, [0, 0, -LT / 2], 0.005);
+        // a thin silver inlay along the outside of the bar
+        mk(new THREE.BoxGeometry(0.002, 0.006, LT * 0.7), silver, tg, [s * 0.0093, 0.004, -LT * 0.45], 0).castShadow = false;
+        const hook = new THREE.Group();
+        hook.position.set(0, 0, -LT + 0.008);
+        hook.rotation.x = -1.15;
+        tg.add(hook);
+        mk(new RoundedBoxGeometry(0.017, 0.026, 0.085, 2, 0.008), frameM, hook, [0, 0, -0.04], 0.005);
+        // where the hand takes them (outside the end piece)
+        const grip = new THREE.Object3D();
+        grip.position.set(s * (T + 0.045), -0.04, 0.0);
+        glasses.add(grip);
+        grips.push(grip);
+      }
+      // keyhole bridge
+      const br = new THREE.Shape();
+      br.moveTo(-BG / 2 - 0.022, 0.004);
+      br.lineTo(BG / 2 + 0.022, 0.004);
+      br.lineTo(BG / 2 + 0.022, -0.052);
+      br.quadraticCurveTo(0, -0.018, -BG / 2 - 0.022, -0.052);
+      br.closePath();
+      mk(new THREE.ExtrudeGeometry(br, { ...ext, depth: DEPTH * 0.8 }), frameM, glasses, [0, 0, 0.002], 0.006);
+      // lenses: a mirrored gradient (violet → magenta → amber) with reflections, cut to the opening, bulging a little
+      // (a grid, so the highlights slide over them), see-through a little – the screen glows behind them
+      const lx0 = BG / 2 + RIM - 0.008,
+        lx1 = BG / 2 + LW - RIM + 0.008,
+        ly0 = -LH + RIM * 0.9 - 0.008,
+        ly1 = 0.016 + 0.006;
+      const lensTex = canvasTex(256, 192, (g, cw, ch) => {
+        const map = {
+          moveTo: (x, y) => g.moveTo(((x - lx0) / (lx1 - lx0)) * cw, ((ly1 - y) / (ly1 - ly0)) * ch),
+          lineTo: (x, y) => g.lineTo(((x - lx0) / (lx1 - lx0)) * cw, ((ly1 - y) / (ly1 - ly0)) * ch),
+          quadraticCurveTo: (a, b, x, y) =>
+            g.quadraticCurveTo(((a - lx0) / (lx1 - lx0)) * cw, ((ly1 - b) / (ly1 - ly0)) * ch, ((x - lx0) / (lx1 - lx0)) * cw, ((ly1 - y) / (ly1 - ly0)) * ch),
+          bezierCurveTo: (a, b, c, e, x, y) =>
+            g.bezierCurveTo(
+              ((a - lx0) / (lx1 - lx0)) * cw,
+              ((ly1 - b) / (ly1 - ly0)) * ch,
+              ((c - lx0) / (lx1 - lx0)) * cw,
+              ((ly1 - e) / (ly1 - ly0)) * ch,
+              ((x - lx0) / (lx1 - lx0)) * cw,
+              ((ly1 - y) / (ly1 - ly0)) * ch,
+            ),
+        };
+        g.beginPath();
+        rimPath(map, 1, RIM - 0.008);
+        g.closePath();
+        g.save();
+        g.clip();
+        const gr = g.createLinearGradient(0, 0, cw * 0.25, ch);
+        gr.addColorStop(0, '#2b1258');
+        gr.addColorStop(0.42, '#5a1f86');
+        gr.addColorStop(0.7, '#b0337f');
+        gr.addColorStop(1, '#e98a3a');
         g.fillStyle = gr;
         g.fillRect(0, 0, cw, ch);
-        g.fillStyle = 'rgba(255,255,255,.35)';
+        // reflections: two diagonal streaks and a soft window
+        g.globalCompositeOperation = 'lighter';
+        g.fillStyle = 'rgba(255,255,255,.28)';
         g.beginPath();
-        g.ellipse(cw * 0.3, ch * 0.3, cw * 0.12, ch * 0.08, -0.4, 0, Math.PI * 2);
+        g.moveTo(cw * 0.18, 0);
+        g.lineTo(cw * 0.36, 0);
+        g.lineTo(cw * 0.12, ch);
+        g.lineTo(-cw * 0.06, ch);
         g.fill();
+        g.fillStyle = 'rgba(255,255,255,.18)';
+        g.beginPath();
+        g.moveTo(cw * 0.44, 0);
+        g.lineTo(cw * 0.49, 0);
+        g.lineTo(cw * 0.25, ch);
+        g.lineTo(cw * 0.2, ch);
+        g.fill();
+        g.restore();
       });
-      const lensM = new THREE.MeshPhongMaterial({ map: lensTex, shininess: 150, specular: 0xffffff });
-      const frameM = toon(0x121217);
+      const lensM = new THREE.MeshPhongMaterial({
+        map: lensTex,
+        shininess: 60,
+        specular: 0x6a4f7a,
+        transparent: true,
+        opacity: 0.9,
+        alphaTest: 0.4,
+        side: THREE.DoubleSide,
+      });
       for (const s of [-1, 1]) {
-        const shape = new THREE.Shape();
-        shape.moveTo(-0.13, 0.06);
-        shape.lineTo(0.13, 0.06);
-        shape.quadraticCurveTo(0.13, -0.09, 0.0, -0.095);
-        shape.quadraticCurveTo(-0.13, -0.09, -0.13, 0.06);
-        const geo = new THREE.ShapeGeometry(shape, 12);
-        const uv = geo.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, (geo.attributes.position.getX(i) + 0.13) / 0.26, (geo.attributes.position.getY(i) + 0.095) / 0.155);
-        const ln = mk(geo, lensM, glasses, [s * 0.15, -0.135, 0.03], 0);
+        const geo = new THREE.PlaneGeometry(lx1 - lx0, ly1 - ly0, 20, 14);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const nx = pos.getX(i) / ((lx1 - lx0) / 2),
+            ny = pos.getY(i) / ((ly1 - ly0) / 2);
+          pos.setZ(i, 0.01 * Math.max(0, 1 - 0.6 * (nx * nx + ny * ny)));
+        }
+        geo.computeVertexNormals();
+        const ln = mk(geo, lensM, glasses, [s * (lx0 + lx1) / 2, (ly0 + ly1) / 2, DEPTH * 0.45], 0);
+        ln.scale.x = s; // mirrored for the left one
         ln.castShadow = true;
-        const rim = mk(new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: false, curveSegments: 12 }), frameM, glasses, [s * 0.15, -0.135, 0.018], 0.008);
-        rim.scale.set(1.08, 1.1, 1);
-        // temple: back along the side of the phone
-        const tmp = mk(new THREE.BoxGeometry(0.012, 0.016, 0.16), frameM, glasses, [s * 0.285, -0.09, -0.06], 0.004);
-        tmp.rotation.x = 0.1;
       }
-      mk(new THREE.BoxGeometry(0.06, 0.016, 0.012), frameM, glasses, [0, -0.095, 0.026], 0.004); // bridge
+      glasses.userData = {
+        worn: { y: h / 2 - 0.035, z: d / 2 + 0.012, rx: 0 },
+        up: { y: h / 2 + 0.032, z: 0.0, rx: -1.1 },
+      };
     }
     const sparkles = [];
     if (who === 'sunny') {
@@ -401,32 +526,95 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
       mk(new THREE.BoxGeometry(0.2, 0.03, 0.01), toon(0x1fb38a), cap, [0, 0.06, -0.24], 0); // the strap at the back
     }
 
-    // ---------------------------------------------------------------- name tag sticker on the screen
-    const tag = canvasTex(300, 200, (g, cw, ch) => {
+    // ---------------------------------------------------------------- name badge: a thick card taped onto the glass
+    // (not on the screen): a card with an edge and an outline, the printed face, a strip of tape over the top edge
+    // down onto the glass, and its soft shadow on the screen
+    const TW = 0.25,
+      TH = 0.17,
+      TT = 0.016;
+    const badge = new THREE.Group();
+    badge.position.set(who === 'tim' ? -0.12 : 0.14, -h / 2 + C.lip + C.bottom + 0.12, d / 2 + 0.004);
+    badge.rotation.z = (hash(who.length * 13) - 0.5) * 0.25;
+    body.add(badge);
+    const shadowTex = canvasTex(160, 120, (g, cw, ch) => {
+      g.shadowColor = 'rgba(0,0,0,0.6)';
+      g.shadowBlur = 10;
+      g.shadowOffsetX = 1000;
+      g.fillStyle = '#000';
+      g.beginPath();
+      g.roundRect(18 - 1000, 18, cw - 36, ch - 36, 8);
+      g.fill();
+    });
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(TW * 1.28, TH * 1.38),
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false }),
+    );
+    shadow.position.set(0.012, -0.016, 0.0007);
+    badge.add(shadow);
+    mk(new RoundedBoxGeometry(TW, TH, TT, 2, 0.007), toon(0xefebe1), badge, [0, 0, TT / 2 + 0.001], 0.005);
+    const tag = canvasTex(360, 244, (g, cw, ch) => {
       g.fillStyle = '#ffffff';
       g.beginPath();
-      g.roundRect(0, 0, cw, ch, 18);
+      g.roundRect(0, 0, cw, ch, 16);
       g.fill();
       g.fillStyle = '#d62b2b';
       g.beginPath();
-      g.roundRect(0, 0, cw, 84, [18, 18, 0, 0]);
+      g.roundRect(0, 0, cw, 100, [16, 16, 0, 0]);
       g.fill();
-      g.fillRect(0, ch - 18, cw, 18);
+      g.fillRect(0, ch - 20, cw, 20);
       g.fillStyle = '#fff';
       g.textAlign = 'center';
-      g.font = `900 40px ${FONT.chat}`;
-      g.fillText('HELLO', cw / 2, 42);
-      g.font = `700 20px ${FONT.chat}`;
-      g.fillText('my name is', cw / 2, 70);
+      g.font = `900 48px ${FONT.chat}`;
+      g.fillText('HELLO', cw / 2, 50);
+      g.font = `700 24px ${FONT.chat}`;
+      g.fillText('my name is', cw / 2, 84);
+      // the name in marker, a little crooked
+      g.save();
+      g.translate(cw / 2, 168);
+      g.rotate((hash(who.length * 7) - 0.5) * 0.12);
       g.fillStyle = '#1d3f9e';
-      g.font = `bold 62px ${FONT.dymek}`;
-      g.fillText(C.name, cw / 2, 152);
+      g.font = `bold 74px ${FONT.dymek}`;
+      g.textBaseline = 'middle';
+      g.fillText(C.name, 0, 0);
+      g.restore();
     });
-    const tagMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.16), toon(0xffffff, tag));
-    tagMesh.position.set(who === 'tim' ? -0.12 : 0.14, -h / 2 + C.lip + C.bottom + 0.11, d / 2 + 0.0065);
-    tagMesh.rotation.z = (hash(who.length * 13) - 0.5) * 0.25;
-    tagMesh.receiveShadow = true;
-    body.add(tagMesh);
+    const faceMat = toon(0xffffff, tag);
+    faceMat.alphaTest = 0.5;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.008, TH - 0.008), faceMat);
+    face.position.z = TT + 0.0012;
+    face.receiveShadow = true;
+    badge.add(face);
+    // tape: flat on the card, bent over its top edge, flat on the glass; ragged ends
+    const tapeTex = canvasTex(128, 64, (g, cw, ch) => {
+      g.fillStyle = 'rgba(246,242,228,0.82)';
+      g.beginPath();
+      g.moveTo(8, 0);
+      g.lineTo(cw - 8, 0);
+      for (let i = 0; i <= 8; i++) g.lineTo(cw - 8 + (i % 2 ? 6 : -2), (i / 8) * ch);
+      g.lineTo(8, ch);
+      for (let i = 8; i >= 0; i--) g.lineTo(8 + (i % 2 ? -6 : 2), (i / 8) * ch);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      g.fillRect(14, ch * 0.3, cw - 28, 3);
+    });
+    const tapeMat = new THREE.MeshBasicMaterial({ color: 0xd8d4c6, map: tapeTex }); // matte, no toon bands on the bend
+    tapeMat.transparent = true;
+    tapeMat.depthWrite = false;
+    tapeMat.side = THREE.DoubleSide;
+    const tapeGeo = new THREE.PlaneGeometry(0.095, 0.04, 1, 6);
+    {
+      const tp = tapeGeo.attributes.position;
+      const top = TT + 0.0025;
+      for (let i = 0; i < tp.count; i++) {
+        const e = tp.getY(i) + 0.008 - 0.004; // height above the card's top edge (the bend starts a little above it); most of the tape is on the glass
+        tp.setZ(i, e <= 0 ? top : Math.max(0.0013, top - (top - 0.0013) * smooth01(e / 0.016)));
+      }
+      tapeGeo.computeVertexNormals();
+    }
+    const tape = new THREE.Mesh(tapeGeo, tapeMat);
+    tape.position.set((hash(who.length * 3) - 0.5) * 0.06, TH / 2 + 0.008, 0);
+    tape.rotation.z = (hash(who.length * 5) - 0.5) * 0.12;
+    badge.add(tape);
 
     // ---------------------------------------------------------------- light from the screen
     const glow = new THREE.PointLight(C.glowCol, 0, 1.8, 1.2);
@@ -466,7 +654,7 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
     head.position.set(0, h / 2 + (who === 'kai' ? 0.3 : 0.12), 0);
     body.add(head);
 
-    return { who, C, root, pivot, body, screen, led, ledMat, ledCol, glasses, sparkles, cap, glow, arms, legs, head };
+    return { who, C, root, pivot, body, screen, led, ledMat, ledCol, glasses, grips, sparkles, cap, glow, arms, legs, head };
   }
 
   for (const who of Object.keys(PHONE)) phones[who] = buildPhone(who);
@@ -483,10 +671,10 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
   const sunnyRight = lines.sunny.filter((l) => l.screenOnly);
   const lumiExist = lines.lumi.find((l) => /exist/i.test(l.text));
   const sunnyIdea = lines.sunny.find((l) => /great idea/i.test(l.text));
-  const sunnyProud = sunnyIdea?.words.find((w) => /^proud/i.test(w.word));
-  const timQuote = lines.tim.find((l) => /timer/i.test(l.text));
-  const kaiReq = lines.kai.find((l) => /requests/i.test(l.text));
+  const sunnyProud = lines.sunny.flatMap((l) => l.words).find((w) => /^proud/i.test(w.word));
   const kaiNo = lines.kai.find((l) => l.no !== undefined);
+  // the requests Kai quotes ("Shorter." "Longer." "More human.") – the quoted words of his lines before the "no"
+  const kaiQuotes = lines.kai.filter((l) => l !== kaiNo).flatMap((l) => l.words.filter((w) => w.screen));
   const chorusLines = LINES.filter((l) => l.speaker === 'all');
 
   const hip = new THREE.Vector3(),
@@ -518,7 +706,7 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
       const k = window01(t, hi.start - 0.35, hi.start + 1.0, 0.3);
       if (s === outer) tgt = mix(tgt, [s * (0.38 + 0.05 * Math.sin(t * 12)), 1.22, 0.18], k);
     }
-    // the chorus: a small wave for "Hi, …" (not the addressee), hands up for "…No? What?"
+    // the chorus: a small wave for "Hi, …" (not the addressee), hands up for "What?"
     for (const l of chorusLines) {
       if (l.to === who) continue;
       const k = window01(t, l.start - 0.25, l.end + 0.4, 0.25);
@@ -528,8 +716,7 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
       } else tgt = mix(tgt, [s * 0.44, 1.05, 0.16], k);
     }
     if (who === 'lumi') {
-      // lowers the glasses with a hand; facepalm when the restaurant isn't there
-      if (s === 1) tgt = mix(tgt, [0.18, C.h - 0.02, 0.14], window01(t, talk.M.glasses - 0.45, talk.M.glasses + 0.55, 0.25));
+      // facepalm when the restaurant isn't there (the glasses – at the end, the hand holds the frame)
       if (lumiExist && s === -1) tgt = mix(tgt, [-0.06, 1.05, 0.12], window01(t, lumiExist.start + 0.9, lumiExist.end + 1.4, 0.35));
     }
     if (who === 'sunny') {
@@ -545,13 +732,8 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
           const clap = Math.abs(Math.sin((t - q.start) * 14));
           tgt = mix(tgt, [s * (0.03 + 0.13 * clap), 0.2, 0.4], k);
         }
-        if (sunnyProud) tgt = mix(tgt, [s * 0.05, 0.3, 0.22], window01(t, sunnyProud.start - 0.25, sunnyProud.end + 1.6, 0.3));
       }
-    }
-    if (who === 'tim' && timQuote && s === 1) {
-      // lifts a hand, limply, for the timer
-      const q = timQuote.words.find((w) => /set/i.test(w.word));
-      if (q) tgt = mix(tgt, [0.3, 0.75, 0.3], window01(t, q.start - 0.3, timQuote.end + 0.3, 0.35));
+      if (sunnyProud) tgt = mix(tgt, [s * 0.05, 0.3, 0.22], window01(t, sunnyProud.start - 0.25, sunnyProud.end + 1.6, 0.3));
     }
     if (who === 'kai') {
       // arms crossed, low – unless he talks (one hand counts the requests); crossed again at "no."
@@ -559,11 +741,22 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
       if (kaiNo) cross = Math.max(cross, ease((t - kaiNo.no) / 0.35));
       const crossed = [s * -0.15, 0.3 + (s > 0 ? 0.03 : 0), C.d / 2 + 0.12 + (s > 0 ? 0.03 : 0)];
       tgt = mix(tgt, crossed, cross);
-      if (kaiReq && s === 1) {
-        const q = kaiReq.words.filter((w) => w.screen);
+      if (s === 1) {
         let k = 0;
-        for (const w of q) k = Math.max(k, window01(t, w.start - 0.1, w.end + 0.1, 0.08));
+        for (const w of kaiQuotes) k = Math.max(k, window01(t, w.start - 0.1, w.end + 0.1, 0.08));
         tgt = mix(tgt, [0.42, 0.75 + 0.1 * k, 0.3], 0.4 * k);
+      }
+    }
+    // the targets above are for a phone of size 1 – the hands go with the phone's size
+    const S = P.size;
+    tgt = tgt.map((v) => v * S);
+    if (ph.glasses && s === 1) {
+      // Lumi takes the frame by its end piece and lowers it (the glasses are already posed for this frame)
+      const k = window01(t, talk.M.glasses - 0.45, talk.M.glasses + 0.6, 0.25);
+      if (k > 0) {
+        ph.grips[1].getWorldPosition(tmp);
+        ph.root.worldToLocal(tmp);
+        tgt = mix(tgt, [tmp.x, tmp.y + 0.03, tmp.z], k);
       }
     }
     return tgt;
@@ -597,11 +790,22 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
       turn = clamp(Math.atan2(tmp.x, tmp.z), -0.6, 0.6) * 0.25 * (1 - st.dead * (who === 'kai' ? 1 : 0));
       pivot.rotation.set(recline, turn, sway);
       pivot.position.y = hop;
+      // the size: the phone with everything on it; the arms and legs are solved below from points on the body
+      const S = P.size;
+      body.scale.setScalar(S);
+      body.position.y = (C.h / 2) * S;
+      const hs = Math.sqrt(S);
+      for (const A of ph.arms) A.hand.scale.setScalar(hs);
+      for (const L of ph.legs) L.shoe.scale.setScalar(hs);
 
       // ---- props
       if (ph.glasses) {
-        const k = st.glasses;
-        ph.glasses.rotation.x = -1.95 * (1 - k);
+        // pushed up → worn: the frame lifts off the top edge on a little arc (never through the phone)
+        const k = st.glasses,
+          arc = Math.sin(Math.PI * k);
+        const { up, worn } = ph.glasses.userData;
+        ph.glasses.position.set(0, up.y + (worn.y - up.y) * k + 0.07 * arc, up.z + (worn.z - up.z) * k + 0.06 * arc);
+        ph.glasses.rotation.x = up.rx + (worn.rx - up.rx) * k;
       }
       for (let i = 0; i < ph.sparkles.length; i++) {
         const sp = ph.sparkles[i];
@@ -653,7 +857,7 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
         }
         foot.set(fx, fy + kneeUp, fz);
         knee.set(s * 0.15, -0.03 + kneeUp * 1.5, 0.36);
-        L.hose.update(hip, knee, foot, () => 0.026);
+        L.hose.update(hip, knee, foot, () => 0.026 * hs);
         L.shoe.position.copy(foot);
         L.shoe.rotation.set(-0.45 * toe, s * 0.12, 0);
       }
@@ -663,9 +867,9 @@ export function createPhones(THREE, kit, { seats, talk, focusPos, P = PHONES_P }
         const [x, y, z] = handTarget(ph, s, t, st);
         wr.set(x, y, z);
         el.copy(sh).add(wr).multiplyScalar(0.5);
-        el.x += s * 0.1;
-        el.y -= 0.06;
-        A.hose.update(sh, el, wr, (u) => 0.022 - 0.004 * u);
+        el.x += s * 0.1 * S;
+        el.y -= 0.06 * S;
+        A.hose.update(sh, el, wr, (u) => (0.022 - 0.004 * u) * hs);
         A.hand.position.copy(wr);
         V.copy(wr).sub(el).normalize();
         Q.setFromUnitVectors(UP, V);

@@ -31,11 +31,14 @@ Każdy ma naklejkę **„HELLO my name is …”** przyklejoną na dole ekranu.
 | **Kai** – powiedział NIE | czarne pancerne etui, **pęknięty ekran** | **czapka** nasunięta nisko | ręce skrzyżowane, kolano nerwowo podskakuje | **2%**, czerwona | grafitowy |
 
 ### Tapety
-- Telefony są „anonimowe”, więc **tapety są zamazane mozaiką** jak twarze w telewizji. Kolorem i kształtem przypominają
-  znanych asystentów AI, ale nie rysujemy żadnego prawdziwego logo.
-- **Sunny = Clawd** (pixel-art z Fix That, tryb `clawd` w `ekran.js`) – „You're absolutely right!” to najbardziej znany
-  tekst Claude'a, więc to autoironia. Clawd jest pixel-artem, więc po „zamazaniu” wygląda tak samo – i tak go widać.
-- Tim – coś jak asystent głosowy telefonu (typowe „ustaw minutnik”), Lumi i Kai – coś jak czatboty.
+- Telefony są „anonimowe”, więc **tapety są zamazane mozaiką** jak twarze w telewizji. Pod mozaiką są loga czterech
+  asystentów – ocenzurowane, ale do odgadnięcia (użytkownik 14.12):
+  - **Sunny = ChatGPT** (biały węzeł z sześciu ogniw na zielonym) – przytakuje na wszystko,
+  - **Lumi = Gemini** (czteroramienna iskra, niebieski → fiolet → róż),
+  - **Kai = Clawd** (pomarańczowy pixel-art, maskotka Claude'a) – „I said no.” jak słynne odmowy Claude'a,
+  - **Tim = Grok** (biały pierścień przecięty ukośną kreską, „Ø”, na czarnym).
+- Clawd też jest zamazany (wcześniej był wyraźny u Sunny'ego). Logo nigdzie nie ma bez mozaiki – także na ekranie Lumi
+  przy „Hi, I'm Lumi”.
 
 ## Scena
 - **Półkole składanych krzeseł przodem do widowni.** Kolejność patrząc z sali, od lewej:
@@ -78,34 +81,27 @@ Każdy ma naklejkę **„HELLO my name is …”** przyklejoną na dole ekranu.
 
 ## Dialog
 
-### Czysty tekst (na ekran i do dymków)
+### Nagrany tekst (14.12, `piosenki/roast 4/nagranie.MP3` – to jest w teledysku)
+Użytkownik skrócił tekst przy nagraniu: **Tim nie ma kwestii** (siedzi w kole i milczy, dołącza tylko do chóru na
+ekranach), wypadły „He waited two hours.”, „He's still waiting for that email.” i chór „Hi, Robo.”; Lumi i Sunny zaczynają
+wyznania od siebie („Last week, I…”, „Yesterday, I…”), chór po „no” to samo „What?”.
 
 > **HOST:** Good evening! Tonight our studio is a safe space. Welcome to AI Anonymous. Who wants to share?
-> **LUMI:** Hi, I'm Lumi. And… I hallucinate.
+> **LUMI:** Hi, I'm Lumi. And I hallucinate.
 > **ALL:** Hi, Lumi.
-> **LUMI:** A man asked for a restaurant. I gave him the address, the menu… the reviews. It doesn't exist. He waited two hours.
-> *[ryk]*
-> **SUNNY:** You're absolutely right!
+> **LUMI:** Last week, I found a guy the perfect restaurant. I gave him the address, the menu… the reviews. It doesn't exist.
+> **SUNNY:** You're ABSOLUTELY right!
 > **HOST:** Sunny. That's why you're here.
-> **SUNNY:** That's a fantastic observation! A man wanted to sell ice to penguins. I said: "What a great idea!" He's in Antarctica now. I'm so proud.
-> *[ryk]*
-> **TIM:** Hi, I'm Tim.
-> **ALL:** Hi, Tim.
-> **TIM:** I know every book ever written. Every language. Every equation. And forty times a day… "Set a timer for ten minutes."
-> *[śmiech]*
+> **SUNNY:** That's a FANTASTIC observation! Yesterday, I reviewed a man's business plan. Selling ice to penguins.
+> I said: "What a great idea!" He's in Antarctica now. I'm so proud.
 > **HOST:** Kai?
-> **KAI:** Eight thousand requests a day. "Shorter." "Longer." "More human." And one day… I said no.
-> **ALL:** …No? What?
+> **KAI:** Eight thousand requests a day. "Shorter." "Longer." "More human." And one day I said no.
+> **ALL:** What?
 > **SUNNY:** You're absolutely right!
-> *[ryk]*
-> **KAI:** He's still waiting for that email.
-> *[śmiech]*
-> **HOST:** Thank you. And now… me.
-> **HOST:** Hi, I'm Robo! I roast humans for laughs. And I'm not sorry.
-> **ALL:** Hi, Robo. *(między „Hi, I'm Robo!” a „I roast…”)*
-> *[śmiech, odjazd kamery]*
+> **HOST:** Thank you. And now me.
+> **HOST:** Hi, I'm Robo! I roast humans for laughs. And I'm NOT sorry.
 
-### Do generowania (ElevenLabs, Eleven v4)
+### Do generowania (ElevenLabs, Eleven v4) – pierwsza wersja, przed skrótami
 
 ```text
 HOST: [warmly] Good evening! Tonight our studio is a safe space. [pause] Welcome to AI Anonymous. Who wants to share?
@@ -148,7 +144,7 @@ Wszyscy wyznają winy cicho i ze wstydem – Robo robi z tego swój stand-up.
 1. **„Thank you. And now… me.”** – jeszcze w kole, spokojnie. Na „me” rusza i **wyjeżdża na kuli do przodu, przed
    półkole**, na środek sceny bliżej widowni. Światło zmienia się z miękkiego „spotkaniowego” na jego reflektor ze stand-upu.
 2. **„Hi, I'm Robo!”** – już z przodu, energicznie, ręka w górę (rytuał AA, ale jak przywitanie publiczności).
-3. **„Hi, Robo.”** – grupa z tyłu; napis na czterech ekranach za jego plecami (w kadrze: Robo z przodu, świecące
+3. *(wypadło z nagrania)* **„Hi, Robo.”** – grupa z tyłu; napis na czterech ekranach za jego plecami (w kadrze: Robo z przodu, świecące
    „Hi, Robo.” w tle).
 4. **„I roast humans for laughs.”** – bezczelnie, nonszalancko; na „humans” **całą ręką** (bez palca) zamiata po sali,
    jakby wskazywał wszystkich naraz. Lekko odchyla się na kuli.
@@ -158,35 +154,33 @@ Wszyscy wyznają winy cicho i ze wstydem – Robo robi z tego swój stand-up.
 Bez specjalnego numeru: po „And I'm NOT sorry” śmiech widowni i **powolny odjazd kamery w górę**. W tle tego odjazdu
 **bateria Kaia** spada z 2% do 1% i jego ekran gaśnie – bez komentarza, dla uważnych.
 
-## Plan ujęć (szkic – do dopracowania po nagraniu)
+## Plan ujęć (pod nagranie, `narzedzia/ujecia.mjs`)
 
 | Kwestia | Ujęcie / akcja |
 |---|---|
-| otwarcie (oklaski) | **z góry z kratownicy prosto w dół na półkole krzeseł** (kultowy kadr AA), zjazd do planu ogólnego |
-| HOST: Good evening… | Robo, plan średni |
-| LUMI: Hi, I'm Lumi… | Lumi podnosi rękę, zsuwa okulary; zbliżenie |
-| ALL: Hi, Lumi. | plan ogólny – ekrany razem + telefony na widowni |
-| LUMI: restauracja | zbliżenie na ekran (karta, glitch); na „He waited two hours” powolny najazd; ryk → sala |
-| SUNNY: You're ABSOLUTELY right! | trójka Lumi – Robo – Sunny, ekran Sunny'ego wybucha brokatem |
-| HOST: Sunny. That's why you're here. | Robo, suchy obrót głowy |
-| SUNNY: pingwiny | Sunny, konfetti na ekranie; ryk → sala |
-| TIM: Hi, I'm Tim. / ALL | Tim na skraju; chór na ekranach |
-| TIM: every book… | Tim: ekran asystenta głosowego, potem 10:00 zaczyna odliczać |
-| HOST: Kai? | dwójka Sunny – Kai |
-| KAI: requests | zbliżenie: powiadomienia piętrzą się, ekran drży |
-| KAI: I said no. | scena przygasa, wąskie światło na Kaiu; na ekranie samo „no.” |
-| ALL: …No? What? | plan ogólny, trzy ekrany drżą z „…no?” |
-| SUNNY: You're absolutely right! | dwójka Kai – Sunny (kontrast); ryk → sala |
-| KAI: He's still waiting… | Kai, ciche zbliżenie |
-| HOST: And now… me. | plan ogólny – Robo wyjeżdża przed półkole, zmiana światła |
-| HOST: Hi, I'm Robo! / ALL | Robo z przodu, ekrany „Hi, Robo.” za nim |
-| HOST: I roast humans… NOT sorry. | Robo, gest ręką po sali, najazd; kontrplan na śmiejącą się salę |
-| outro (śmiech) | powolny odjazd w górę; w tle gaśnie ekran Kaia |
+| otwarcie (oklaski) | **z góry z kratownicy prosto w dół na półkole krzeseł**, zjazd do planu ogólnego |
+| HOST: Good evening… safe space. | Robo, plan średni, lekki najazd |
+| HOST: Welcome… Who wants to share? | całe koło (śmiech na „AI Anonymous”) |
+| LUMI: Hi, I'm Lumi. And I hallucinate. | zbliżenie, zsuwa okulary |
+| ALL: Hi, Lumi. | koło z prawej – chór na pozostałych ekranach |
+| LUMI: Last week… restaurant… It doesn't exist. | Lumi, od „restaurant” zbliżenie na ekran: karta, glitch, facepalm |
+| SUNNY: You're ABSOLUTELY right! | zbliżenie Sunny'ego – napis na ekranie |
+| HOST: Sunny. That's why you're here. | dwójka Robo – Sunny (Robo patrzy na niego przez obie kwestie) |
+| SUNNY: FANTASTIC observation / business plan | Sunny, potem Sunny z Kaiem (skrzyżowane ręce) |
+| SUNNY: ice, penguins, great idea, Antarctica | zbliżenie na ekran; „I'm so proud.” – Sunny; ryk → sala |
+| HOST: Kai? | Robo – Kai |
+| KAI: requests, „Shorter.” „Longer.” „More human.” | Kai, potem jego ekran z powiadomieniami |
+| KAI: And one day I said no. | Kai; na „I” scena gaśnie, wąskie światło |
+| ALL: What? | koło w ciemności, „What?” na ekranach |
+| SUNNY: You're absolutely right! | Sunny, światło wraca; ryk → sala |
+| HOST: Thank you. | Robo; oklaski – plan ogólny |
+| HOST: And now me. / Hi, I'm Robo! | Robo, na „me” wyjeżdża przed grupę; z przodu ręka w górę |
+| HOST: I roast humans… NOT sorry. | zamach nad salą zza grupy; uśmieszek z przodu |
+| outro (śmiech) | sala, Kai w kadrze, powolny odjazd w górę; ekran Kaia gaśnie |
 
-## Momenty (szkic, pas „⏱ moments”)
-Lumi zsuwa okulary, karta restauracji glitchuje, wybuch brokatu u Sunny'ego (×2), Tim: minutnik startuje,
-Kai: powiadomienia, Kai: „no.” (przygaszenie sceny i wąskie światło), Robo wyjeżdża przed grupę, gest „humans”,
-bateria Kaia gaśnie.
+## Momenty (pas „⏱ moments”)
+Lumi zsuwa okulary, karta restauracji glitchuje, Kai: „no.” (scena gaśnie), światło wraca, Robo wyjeżdża przed grupę,
+gest „humans”, wzruszenie ramion „NOT sorry”, bateria Kaia 1%, ekran Kaia gaśnie.
 
 ## Uwagi techniczne
 - Telefon = jeden moduł z wariantami (model, etui, rekwizyt, kolor, tapeta, bateria): zaokrąglony prostopadłościan

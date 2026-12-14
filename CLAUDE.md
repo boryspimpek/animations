@@ -510,34 +510,55 @@ guest (Helpy), woman (Sarah z miejsca 12 na widowni). Scenariusz, plan scen i mo
 ## Teledysk „Roast 4 · AI Anonymous” (src/teledyski/roast-4/, animacja `34-roast4-teledysk`)
 Osobny film (14.12), kopia Roast 3 (Roast 3 nietknięty): grupa wsparcia dla AI w tym samym klubie. Robo prowadzi
 spotkanie, cztery smutne smartfony wyznają winy. Scenariusz, dialog z tagami do ElevenLabs v4, ekrany i plan ujęć:
-`scenariusz.md`. Zbudowany z tabletu, BEZ nagrania: `narzedzia/szkic.mjs` – ROBOCZE timingi z tekstu (24 linijki,
-89,75 s, `dane/timings.json` z `speaker`) i cichy mp3 w `public/assets/roast-4/`; po nagraniu – prawdziwe timingi
-(jak `role.mjs` w Roast 3), `npm run mix -- --song roast-4`, obwiednia, potem `narzedzia/ujecia.mjs` jeszcze raz.
+`scenariusz.md`. Najpierw zbudowany z tabletu bez nagrania (`narzedzia/szkic.mjs` – robocze timingi z tekstu).
+- Nagranie (14.12): `piosenki/roast 4/nagranie.MP3` – gotowy miks (głosy, śmiechy, oklaski, efekty; 91,06 s),
+  `roast_vocals.wav` – same głosy, `roast_timings.json` – timingi całego dialogu (32 linijki), `text.txt`. Tekst
+  SKRÓCONY względem scenariusza: **Tim nie ma kwestii – siedzi w kole i milczy** (stuka nogą, macha w chórze), wypadły
+  „He waited two hours.”, mail Kaia i chór „Hi, Robo.”; chór po „no” to samo „What?”. `narzedzia/role.mjs` (lista
+  `TURNS` – kto mówi, dopasowane po tekście) → `dane/timings.json` ze `speaker`; dźwięk `npm run mix -- --song roast-4`
+  (`dane/mix.json`), obwiednia `python scripts/obwiednia.py --utwor roast-4 --wokal "piosenki/roast 4/roast_vocals.wav"`.
 - Układ (z sali, od lewej): Tim · Lumi · ROBO · Sunny · Kai, krzesła półkolem przodem do widowni (`meeting.js`, `MEETING`:
   miejsca, Robo na kuli w środku, `front` – miejsce przed grupą), stolik z kawą, pączkami i listwą z ładowarkami z prawej,
   flipchart AI ANONYMOUS z lewej, baner ONE PROMPT AT A TIME.
 - `phone.js` – telefony (`PHONE`: wymiary, kolory, bateria, kolor dymka, tło aplikacji `app`): obudowa, szkło, ekran,
-  przyciski, port, głośnik, wyspa aparatów z lampą, mrugająca dioda (każdy inaczej), naklejka HELLO, gumowe rączki
+  przyciski, port, głośnik, wyspa aparatów z lampą, mrugająca dioda (każdy inaczej), plakietka HELLO, gumowe rączki
   i nóżki (`hose.js`) w rękawiczkach i butach. Tim – stary model (ramki, przycisk Home, gniazdo słuchawek, stuka nogą),
   Lumi – fioletowa, okulary na „głowie” zsuwane na ekran („Hi, I'm Lumi”, moment), facepalm; Sunny – żółte etui z brokatem
   i słoneczkami, popsocket, gwiazdki, ręce w górę; Kai – pancerne etui, pęknięta szybka, czapka z daszkiem „404”,
-  skrzyżowane ręce, 2% → w outro 1% i gaśnie (momenty). Ruch: odchylenie, kołysanie, zwrot do mówiącego, przestrach przy „…No?”.
+  skrzyżowane ręce, 2% → w outro 1% i gaśnie (momenty). Ruch: odchylenie, kołysanie, zwrot do mówiącego, ręce w górę przy „What?”.
+  Poprawki użytkownika (14.12): telefony celowo absurdalnie duże – `PHONES_P.size` (1,2; ⚙ Phones → size, na żywo) skaluje
+  całą grupę `body` z rekwizytami, ręce i nogi liczone z punktów na ciele (cele dłoni × size, dłonie/buty i grubość rurek
+  × √size), krzesła szersze (0,76); plan ujęć ma ten sam rozmiar (`PHONE_SIZE` w `ujecia.mjs` – ujęcia telefonów podane
+  dla rozmiaru 1). Plakietka HELLO nie jest na ekranie, tylko PRZYKLEJONA na szybkę: gruby karton z krawędzią i konturem,
+  nadruk, taśma zagięta przez górną krawędź na szkło (matowa, bez pasków toon), miękki cień na ekranie. Okulary Lumi:
+  gruba oprawka ze ściętymi krawędziami (kocie oko, mostek, bloczki zawiasów z nitami), wypukłe lustrzane szkła
+  (fiolet → magenta → bursztyn, lekko prześwitujące, przygaszony połysk – przy pełnym szkła bielały w połowie zsuwania), zawiasy,
+  zauszniki POZA bokami telefonu z hakami za tyłem („okrakiem”, nic nie przenika); podniesione – oprawka przechylona na
+  górnej krawędzi, zauszniki w dół po bokach; zsuwanie po łuku (`userData.up/worn`), ręka trzyma oprawkę (`grips`).
 - `screens.js` – ekrany (canvas): DYMEK = co mówi, EKRAN = co w telefonie, nigdy to samo. Bezczynny – przyciemniony
-  ekran blokady (tapeta zamazana mozaiką „dla anonimowości”, u Sunny'ego wyraźny Clawd), mówiący się odblokowuje
+  ekran blokady (tapeta zamazana mozaiką „dla anonimowości”: logo asystenta ocenzurowane, ale do odgadnięcia –
+  Sunny ChatGPT, Lumi Gemini, Kai Clawd, Tim Grok; `WALL` – użytkownik 14.12), mówiący się odblokowuje
   (fala głosu). Lumi: karta Casa Fantasia → glitch → „No results found”; Sunny: kinetyczne YOU'RE ABSOLUTELY RIGHT!,
-  lód + pingwin, WHAT A GREAT IDEA!, globus; Tim: książki, języki, wzory, „Set a timer…” → minutnik 10:00; Kai: licznik
-  próśb, powiadomienia z cytatami, „I said no.” na czarnym ekranie (scena gaśnie, wąski reflektor), pusty mail do szefa.
+  lód + pingwin, WHAT A GREAT IDEA!, globus; Kai: licznik próśb, powiadomienia z cytatami, „I said no.” na czarnym
+  ekranie (scena gaśnie, wąski reflektor; prośby na ekranie blokady niżej, żeby nie zasłaniały logo). Karta Lumi
+  otwiera się na „restaurant”. Historia Tima (książki, minutnik 10:00)
+  i pusty mail Kaia zostały w kodzie, ale bez kwestii w nagraniu się nie pokazują.
   Chór ALL – bez dymka, na ekranach wszystkich poza adresatem. Bez emoji (w kontenerze nie ma fontu) – ikony rysowane.
-- `talk.js` – `at(t)` (mówiący, chór, fokus, okulary, glitch, minutnik, „no”, wyjazd Robo, gest, wzruszenie ramion,
-  outro, bateria Kaia), `MOMENTY` (10). `robot.js` – Robo na kuli z podkładką SIGN-IN; „And now… me.” – wyjeżdża przed
-  grupę (kula się toczy), „Hi, I'm Robo!” ręka w górę, „humans” – zamach całą ręką nad salą (bez palca), „NOT sorry” –
+- `talk.js` – `at(t)` (mówiący, chór, fokus, okulary, glitch, „no”, wyjazd Robo, gest, wzruszenie ramion,
+  outro, bateria Kaia), `MOMENTY` (9, z nagrania). `robot.js` – Robo na kuli z podkładką SIGN-IN; „And now… me.” – wyjeżdża przed
+  grupę (kula się toczy), „Hi, I'm Robo!” ręka w górę, adresat kwestii („Sunny.”, „Kai?”) obowiązuje też w jego
+  następnych kwestiach z rzędu i w przerwie po nich, „humans” – zamach całą ręką nad salą (bez palca), „NOT sorry” –
   wzruszenie ramion i uśmieszek (twarz `smug` z mówiącym krzywym uśmiechem).
 - `dymki.js` – dymki czatu w kolorach telefonów, żółta puenta tylko u Robo; dymek kończy się przed następną linijką
   (też przed chórem); ujęcie na widownię → wszystkie dymki znikają.
-- `dane/os.json` – plan ujęć Claude'a z `narzedzia/ujecia.mjs` (45 kadrów: otwarcie z kratownicy, zbliżenia telefonów
-  i ich ekranów, kontrplany na salę po rykach, „Hi, Robo.” na ekranach za jego plecami, zamach nad salą zza grupy, odjazd
-  w górę) + momenty + 18 znaczników widowni – pod robocze timingi; po nagraniu generować od nowa, póki użytkownik nie
-  zacznie poprawiać (wtedy do innego pliku i porównać).
+- `dane/os.json` – plan ujęć Claude'a z `narzedzia/ujecia.mjs` pod nagranie (otwarcie przy oklaskach 0–8 s: przelot
+  dookoła grupy zgodnie z ruchem wskazówek zegara – z widowni z lewej, lewym bokiem, wysoko nad ich plecami (niżej głowa
+  Robo zasłaniała kadr), prawym bokiem i bez cięcia w pierwsze ujęcie Robo; dalej
+  zbliżenia telefonów i ich ekranów, kontrplany na salę po rykach, oklaski po „Thank you.” w planie ogólnym, zamach nad
+  salą zza grupy, odjazd w górę) + momenty + 25 znaczników widowni (pierwsza wersja z miksu: głośność tam, gdzie głosy
+  milczą – użytkownik poprawia na ucho). Od 14.12 (12:09) użytkownik poprawia ujęcia – generator puszczać tylko do
+  innego pliku, zmiany w os.json robić punktowo (strona w `npm run dev` nie przeładowuje się po zmianie pliku w `dane/`
+  i przy następnym zapisie z osi nadpisze go swoją wersją – użytkownik musi najpierw odświeżyć stronę).
 
 ## Render teledysku do MP4 (`scripts/render.mjs`)
 `npm run render` → `render/pure-teledysk-1080p30.mp4` (domyślnie `--id 11-pure-teledysk`, Fix That: `--id 21-fixthat-teledysk`; muzyka z `meta.audio` animacji) (cały utwór 71,6 s, ok. 2,5 min). Opcje: `--od 40 --do 45` (fragment),

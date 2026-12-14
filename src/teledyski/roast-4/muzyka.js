@@ -1,12 +1,13 @@
-// "Roast 4" (AI Anonymous) audio: public/assets/roast-4/roast-4.mp3 – until the user's recording arrives a silent
-// placeholder of the film length, and dane/timings.json are draft timings from the script (narzedzia/szkic.mjs).
-// A dialogue of five voices and a chorus – host (Robo, the robot), the phones lumi, sunny, tim and kai, and "all"
-// (the group answering "Hi, Lumi." and so on). Each line in dane/timings.json has `speaker`.
+// "Roast 4" (AI Anonymous) audio: public/assets/roast-4/roast-4.mp3 = the user's finished mix (piosenki/roast 4/
+// nagranie.MP3: voices, laughs, applause; npm run mix -- --song roast-4), dane/timings.json from the recording's
+// timings with the speakers (narzedzia/role.mjs). A dialogue of four voices and a chorus – host (Robo, the robot), the
+// phones lumi, sunny and kai, and "all" (the group: "Hi, Lumi.", "What?"); Tim sits in the group and says nothing
+// (in the recording he has no lines). Each line in dane/timings.json has `speaker`.
 // Voice loudness: dane/wokal.json (scripts/obwiednia.py on the voice-only file), split by `owner` like in Roast 3:
 // a line belongs to its speaker, the gap after it too. A separate dane/wokal-<speaker>.json wins. Without any – the
 // mouth / screen pulse comes from the words.
 // Screen words: what the phones show on their screens instead of saying it in a bubble – the chorus lines, Sunny's
-// "You're absolutely right!", quoted words (“Shorter.”, “Set a timer…”, “What a great idea!”) and Kai's whispered
+// "You're absolutely right!", quoted words (“Shorter.”, “What a great idea!”) and Kai's whispered
 // "I said no." – get `screen: true` (dymki.js leaves them out, telefony show them).
 import timings from './dane/timings.json';
 import { createSong } from '../../core/piosenka.js';
@@ -46,7 +47,7 @@ for (const l of LINES) {
   });
   l.screenOnly = l.words.every((w) => w.screen);
 }
-// whom the chorus answers: "Hi, Lumi." → lumi, "Hi, Robo." → host, "…No? What?" → the one who spoke before
+// whom the chorus answers: "Hi, Lumi." → lumi, "Hi, Robo." → host, "What?" → the one who spoke before
 LINES.forEach((l, i) => {
   if (l.speaker !== 'all') return;
   const m = /hi,?\s+(\w+)/i.exec(l.text);

@@ -1,8 +1,8 @@
-// Roast 4 ("AI Anonymous") camera plan keyed to the dialogue lines → kamera in dane/os.json (first plan by Claude,
-// 14.12, for the DRAFT timings – narzedzia/szkic.mjs; run again on the real timings once the recording arrives, before
-// the user starts editing shots on the timeline – after that, write to another file and compare). It also writes the
+// Roast 4 ("AI Anonymous") camera plan keyed to the dialogue lines → kamera in dane/os.json (plan by Claude, 14.12,
+// for the recording – dane/timings.json from narzedzia/role.mjs; once the user starts editing shots on the timeline,
+// write to another file and compare). It also writes the
 // moments (talk.js MOMENTY, from the same words) to the "momenty" section and prints them, and with --widownia the
-// first crowd markers (😂 crowd) from the laugh gaps of the script – only while the user has not set them by ear.
+// first crowd markers (😂 crowd) from the laughs in the mix – only while the user has not set them by ear.
 // node src/teledyski/roast-4/narzedzia/ujecia.mjs <timings.json> <os.json in> <os.json out> [--widownia]
 import { readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
@@ -19,37 +19,41 @@ const W = (i, re, n = 0) => L[i].words.filter((w) => re.test(clean(w.word)))[n];
 const END = tim.duration;
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
-// lines (draft): 0–1 Robo welcomes; 2 Lumi "Hi"; 3 ALL; 4–5 Lumi's restaurant; 6 Sunny "right!"; 7 Robo "Sunny.";
-// 8–9 Sunny's penguins; 10 Tim "Hi"; 11 ALL; 12–13 Tim; 14 Robo "Kai?"; 15–16 Kai; 17 ALL "…No? What?"; 18 Sunny;
-// 19 Kai's email; 20 Robo "And now… me."; 21 "Hi, I'm Robo!"; 22 ALL; 23 "I roast humans… NOT sorry."
+// lines (the recording, 14.12): 0–3 Robo welcomes; 4–5 Lumi "Hi… I hallucinate."; 6 ALL "Hi, Lumi."; 7–9 Lumi's
+// restaurant; 10 Sunny "You're ABSOLUTELY right!"; 11–12 Robo "Sunny. That's why you're here."; 13–18 Sunny's penguins;
+// 19 Robo "Kai?"; 20–24 Kai (21–23 the quotes, 24 "…I said no."); 25 ALL "What?"; 26 Sunny "You're absolutely right!";
+// 27 Robo "Thank you."; 28 "And now me."; 29 "Hi, I'm Robo!"; 30–31 "I roast humans… NOT sorry." Tim says nothing.
 const M = {
-  glasses: S(2) - 0.11, // "Hi, I'm Lumi."
-  glitch: W(5, /^exist/).start, // "It doesn't exist."
-  timer: E(13), // after "…ten minutes."
-  kaiNo: W(16, /^I$/).start, // "I said no."
-  lightsBack: S(18) - 0.06, // Sunny: "You're absolutely right!"
-  rollOut: W(20, /^me$/).start, // "And now… me."
-  sweep: W(23, /^humans$/).start, // "I roast humans…"
-  shrug: W(23, /^NOT$/).start, // "And I'm NOT sorry."
+  glasses: S(4) - 0.11, // "Hi, I'm Lumi."
+  glitch: W(9, /^exist/).start, // "It doesn't exist."
+  kaiNo: W(24, /^I$/).start, // "…I said no."
+  lightsBack: S(26) - 0.06, // Sunny: "You're absolutely right!"
+  rollOut: W(28, /^me$/).start, // "And now me."
+  sweep: W(30, /^humans$/).start, // "I roast humans…"
+  shrug: W(31, /^NOT$/).start, // "And I'm NOT sorry."
   battery1: END - 5.5,
   batteryDead: END - 2.4,
 };
 
 // ---------------------------------------------------------------- the set (meeting.js MEETING – keep in step)
 const SEATS = { tim: [-3.0, -0.1, 0.46], lumi: [-1.6, -0.8, 0.24], sunny: [1.6, -0.8, -0.24], kai: [3.0, -0.1, -0.46] };
-const SCREEN_Y = 2.25; // the middle of a phone's screen (world)
+const PHONE_SIZE = 1.2; // phone.js PHONES_P.size – the phone shots below are given for size 1 and scaled with it
+const SEAT_Y = 1.495; // the seat tops (world): the phones grow up from here
+const SCREEN_Y = 2.25; // the middle of a phone's screen (world, size 1)
 const ROBO = [0, -1.05];
 const FRONT = 1.55;
-/** a shot on a phone: from in front of it at distance d, swung by `swing` rad round it, camera height y */
+const sz = (y) => r3(SEAT_Y + (y - SEAT_Y) * PHONE_SIZE);
+/** a shot on a phone: from in front of it at distance d, swung by `swing` rad round it, camera height y – all for
+ *  a phone of size 1; distance and heights above the seat grow with PHONE_SIZE */
 const onPhone = (who, d, y, fov, swing = 0, lookY = SCREEN_Y) => {
   const [x, z, ry] = SEATS[who];
-  const a = ry + swing;
-  return [[r3(x + Math.sin(a) * d), y, r3(z + Math.cos(a) * d)], [x, lookY, z], fov];
+  const a = ry + swing,
+    D = d * PHONE_SIZE;
+  return [[r3(x + Math.sin(a) * D), sz(y), r3(z + Math.cos(a) * D)], [x, sz(lookY), z], fov];
 };
 
 // framings: [pos, look, fov]
 const F = {
-  HIGH: [[0.2, 11.6, 2.6], [0, 1.0, -0.7], 46], // from the truss, down on the circle
   WIDE: [[0.4, 4.3, 13.5], [0.2, 2.1, -0.4], 36],
   WIDE_IN: [[0.4, 3.6, 10.5], [0.2, 2.2, -0.5], 34],
   CIRCLE: [[0.2, 3.0, 7.6], [0.1, 2.15, -0.6], 38], // the whole circle from the front edge
@@ -57,7 +61,6 @@ const F = {
   CIRCLE_R: [[2.6, 2.9, 5.4], [-0.3, 2.2, -0.7], 38],
   ROBO: [[0.5, 3.5, 3.4], [0, 3.15, -1.05], 34],
   ROBO_IN: [[0.35, 3.45, 2.6], [0, 3.25, -1.05], 32],
-  LUMI_ROBO: [[-1.9, 2.8, 3.6], [-0.75, 2.6, -1.0], 36],
   ROBO_SUNNY: [[-0.6, 3.0, 3.4], [0.9, 2.7, -0.95], 36],
   ROBO_KAI: [[0.9, 3.0, 3.8], [1.8, 2.5, -0.6], 40],
   SUNNY_KAI: [[3.2, 2.7, 3.6], [2.25, 2.2, -0.5], 38],
@@ -69,8 +72,6 @@ const F = {
   FRONT_IN: [[0.35, 3.4, 4.7], [0.0, 3.25, FRONT], 32],
   PULL: [[1.6, 3.2, 7.4], [1.0, 2.3, 0.0], 38], // the laugh at the end: Kai in the frame
   END: [[0.3, 9.8, 16.0], [0.6, 2.4, 0], 44],
-  TIM_CU: onPhone('tim', 3.3, 2.7, 30, -0.32, 2.55),
-  TIM_SCR: onPhone('tim', 2.3, 2.55, 30, -0.22, 2.45),
   LUMI_CU: onPhone('lumi', 3.3, 2.7, 30, -0.3, 2.55),
   LUMI_SCR: onPhone('lumi', 2.3, 2.55, 30, -0.34, 2.45),
   SUNNY_CU: onPhone('sunny', 3.3, 2.7, 30, 0.3, 2.55),
@@ -86,57 +87,59 @@ const cut = (t, f, move = 'cut') => {
 };
 const to = (t, f) => cut(t, f, 'smooth'); // a move ending at t
 
-// opening: the applause – from the truss down on the circle, Robo welcomes the house
-cut(0, 'HIGH');
-to(S(0) - 0.3, 'CIRCLE');
-cut(S(0) - 0.1, 'ROBO'); // "Good evening! Tonight our studio is a safe space."
-to(E(0), 'ROBO_IN');
-cut(S(1) - 0.12, 'CIRCLE'); // "Welcome to AI Anonymous. Who wants to share?"
+// opening: the applause – an orbit round the group, clockwise seen from above (the user, 14.12): from the house on the
+// left, round the left side, over their backs (high – Robo's head filled the frame lower), the right side, into Robo's
+// first shot without a cut; keyframes timed by the length of the path
+const ORBIT = [
+  [0, [-5.6, 3.9, 4.8], [-0.4, 2.4, -0.6], 40],
+  [1.03, [-6.5, 4.5, 1.9], [-0.2, 2.3, -0.6], 40],
+  [1.79, [-6.3, 5.2, -1.0], [0, 2.2, -0.4], 44],
+  [2.5, [-4.3, 5.9, -2.8], [0, 1.9, 0.1], 48],
+  [3.63, [0, 6.4, -3.15], [0, 1.6, 0.7], 50], // behind their backs, the house beyond
+  [4.76, [4.3, 5.9, -2.8], [0, 1.9, 0.1], 48],
+  [5.47, [6.3, 5.2, -1.0], [0, 2.2, -0.4], 44],
+  [6.72, [4.6, 4.8, 3.5], [0.1, 2.8, -0.8], 38],
+];
+const k0 = (S(0) - 0.1) / 8.01; // the times above are for an orbit ending at 8.01 s
+ORBIT.forEach(([t, pos, look, fov], i) => shots.push({ t: r3(t * k0), pos, look, fov, move: i ? 'smooth' : 'cut' }));
+to(S(0) - 0.1, 'ROBO'); // "Good evening! Tonight our studio is a safe space."
+to(E(1), 'ROBO_IN');
+cut(S(2) - 0.12, 'CIRCLE'); // "Welcome to AI Anonymous. Who wants to share?" (a laugh)
 // Lumi
-cut(S(2) - 0.35, 'LUMI_CU'); // "Hi, I'm Lumi." – lowers her sunglasses; "And… I hallucinate."
-cut(S(3) - 0.1, 'CIRCLE_R'); // "Hi, Lumi." – on the other screens
-cut(S(4) - 0.15, 'LUMI_SCR'); // the restaurant card: address, menu, reviews
-cut(M.glitch - 0.05, 'LUMI_SCR'); // the glitch – "No results found"
-cut(W(5, /^He$/).start - 0.1, 'LUMI_ROBO'); // "He waited two hours." – the facepalm, Robo listens
-cut(E(5) + 0.25, 'HOUSE'); // the roar
+cut(S(4) - 0.35, 'LUMI_CU'); // "Hi, I'm Lumi." – lowers her sunglasses; "And I hallucinate."
+cut(S(6) - 0.1, 'CIRCLE_R'); // "Hi, Lumi." – on the other screens
+cut(S(7) - 0.15, 'LUMI_CU'); // "Last week, I found a guy the perfect…"
+cut(W(7, /^restaurant/).start - 0.2, 'LUMI_SCR'); // the restaurant card: address, menu, reviews; the glitch; the facepalm
 // Sunny
-cut(S(6) - 0.25, 'SUNNY_CU'); // "You're ABSOLUTELY right!" – screen only
-cut(S(7) - 0.12, 'ROBO_SUNNY'); // "Sunny. That's why you're here."
-cut(S(8) - 0.12, 'SUNNY_CU'); // "That's a FANTASTIC observation! A man wanted to sell ice to penguins."
-cut(W(8, /^ice$/).start - 0.2, 'SUNNY_SCR');
-cut(W(9, /^Hes$/).start - 0.1, 'SUNNY_CU'); // "He's in Antarctica now. I'm so proud."
-cut(E(9) + 0.25, 'HOUSE_L'); // the roar
-// Tim
-cut(S(10) - 0.3, 'TIM_CU'); // "Hi, I'm Tim."
-cut(S(11) - 0.1, 'CIRCLE_L'); // "Hi, Tim."
-cut(S(12) - 0.15, 'TIM_SCR'); // books, languages, equations
-cut(S(13) - 0.15, 'TIM_CU'); // "And forty times a day…"
-cut(W(13, /^Set$/).start - 0.15, 'TIM_SCR'); // "Set a timer for ten minutes." – then the countdown
-cut(E(13) + 0.35, 'WIDE_IN'); // the laugh
+cut(S(10) - 0.25, 'SUNNY_CU'); // "You're ABSOLUTELY right!" – screen only
+cut(S(11) - 0.12, 'ROBO_SUNNY'); // "Sunny. … That's why you're here."
+cut(S(13) - 0.12, 'SUNNY_CU'); // "That's a FANTASTIC observation!"
+cut(S(14) - 0.12, 'SUNNY_KAI'); // "Yesterday, I reviewed a man's business plan." – Kai next to him, arms crossed
+cut(W(15, /^ice$/).start - 0.25, 'SUNNY_SCR'); // "Selling ice to penguins. I said: "What a great idea!"" (a laugh), Antarctica
+cut(S(18) - 0.12, 'SUNNY_CU'); // "I'm so proud."
+cut(E(18) + 0.1, 'HOUSE_L'); // the roar
 // Kai
-cut(S(14) - 0.2, 'ROBO_KAI'); // "Kai?"
-cut(S(15) - 0.15, 'KAI_CU'); // "Eight thousand requests a day."
-cut(W(15, /^Shorter$/).start - 0.2, 'KAI_SCR'); // "Shorter." "Longer." "More human."
-cut(S(16) - 0.12, 'KAI_CU'); // "And one day…"
+cut(S(19) - 0.2, 'ROBO_KAI'); // "Kai?"
+cut(S(20) - 0.15, 'KAI_CU'); // "Eight thousand requests a day."
+cut(S(21) - 0.2, 'KAI_SCR'); // "Shorter." "Longer." "More human."
+cut(S(24) - 0.12, 'KAI_CU'); // "And one day…"
 cut(M.kaiNo - 0.05, 'KAI_NO'); // "I said no." – the stage goes dark, one spot on him
-cut(S(17) - 0.12, 'CIRCLE'); // "…No? What?" – in the dark, the screens
-cut(S(18) - 0.15, 'SUNNY_CU'); // "You're absolutely right!" – the lights come back
-cut(E(18) + 0.25, 'HOUSE'); // the roar
-cut(S(19) - 0.2, 'KAI_CU'); // "He's still waiting for that email."
-cut(E(19) + 0.25, 'WIDE_IN'); // the laugh
+cut(S(25) - 0.12, 'CIRCLE'); // "What?" – in the dark, on the screens
+cut(S(26) - 0.15, 'SUNNY_CU'); // "You're absolutely right!" – the lights come back
+cut(E(26) + 0.1, 'HOUSE'); // the roar
 // Robo's own share
-cut(S(20) - 0.12, 'ROBO'); // "Thank you. And now… me."
+cut(S(27) - 0.12, 'ROBO'); // "Thank you."
+cut(E(27) + 0.15, 'WIDE_IN'); // the applause for the group
+cut(S(28) - 0.12, 'ROBO'); // "And now me."
 cut(M.rollOut + 0.1, 'FRONT_W'); // rolls out in front of the group
-to(S(21) - 0.25, 'FRONT');
-cut(S(21) - 0.15, 'FRONT'); // "Hi, I'm Robo!"
-cut(S(22) - 0.1, 'FRONT_W'); // "Hi, Robo." – on the four screens behind him
-cut(S(23) - 0.15, 'FRONT'); // "I roast…"
+to(S(29) - 0.25, 'FRONT');
+cut(S(29) - 0.15, 'FRONT'); // "Hi, I'm Robo!" "I roast…"
 cut(M.sweep - 0.12, 'BEHIND'); // "…humans for laughs." – the sweep over the house, from behind the circle (no bubbles)
 cut(M.shrug - 0.6, 'FRONT'); // "And I'm NOT sorry."
-to(E(23) + 0.2, 'FRONT_IN');
+to(E(31) + 0.2, 'FRONT_IN');
 // the end: the house laughs, a slow pull back up; Kai's battery dies on the way
-cut(E(23) + 0.3, 'HOUSE');
-cut(E(23) + 1.9, 'PULL');
+cut(E(31) + 0.3, 'HOUSE');
+cut(E(31) + 1.9, 'PULL');
 to(END, 'END');
 
 shots.sort((a, b) => a.t - b.t);
@@ -145,30 +148,38 @@ os.sceny ??= { start: 'klub', znaczniki: [] };
 os.momenty = Object.fromEntries(Object.entries(M).map(([k, v]) => [`klub.${k}`, r3(v)]));
 
 if (crowd) {
-  // first crowd markers from the laugh gaps of the script (then the user sets them by ear)
+  // first crowd markers, by ear-free reading of the mix (nagranie.MP3: where the voices are silent, how loud the
+  // rest is) – then the user sets them by ear
   const m = (t, wartosc) => ({ t: r3(t), wartosc });
   os.stan ??= {};
   os.stan.widownia = {
-    start: 'brawa',
+    start: 'brawa', // the opening applause
     znaczniki: [
-      m(S(0) - 0.6, 'cisza'), // the applause dies down for "Good evening!"
-      m(E(5) + 0.1, 'ryk'), // "…He waited two hours."
-      m(E(5) + 1.5, 'smiech'),
-      m(S(6) - 0.3, 'cisza'),
-      m(E(7) + 0.05, 'smiech'), // "Sunny. That's why you're here."
-      m(S(8) - 0.1, 'cisza'),
-      m(E(9) + 0.1, 'ryk'), // "…I'm so proud."
-      m(E(9) + 1.6, 'smiech'),
-      m(S(10) - 0.3, 'cisza'),
-      m(E(13) + 0.1, 'smiech'), // "…ten minutes."
-      m(S(14) - 0.3, 'cisza'),
-      m(E(18) + 0.05, 'ryk'), // Sunny: "You're absolutely right!" after the "no"
-      m(E(18) + 1.5, 'smiech'),
-      m(S(19) - 0.25, 'cisza'),
-      m(E(19) + 0.1, 'smiech'), // "…that email."
-      m(S(20) - 0.3, 'cisza'),
-      m(E(23) + 0.1, 'ryk'), // "And I'm NOT sorry."
-      m(E(23) + 3.5, 'smiech'),
+      m(S(0) - 0.1, 'cisza'), // "Good evening!"
+      m(E(2) + 0.02, 'smiech'), // "Welcome to AI Anonymous."
+      m(E(3) + 0.4, 'cisza'),
+      m(W(5, /^hallucinate/).start + 0.1, 'smiech'), // "…I hallucinate."
+      m(S(6) - 0.1, 'cisza'),
+      m(E(9) + 0.07, 'smiech'), // "It doesn't exist."
+      m(S(11) - 0.4, 'cisza'),
+      m(E(16) + 0.05, 'smiech'), // "What a great idea!"
+      m(E(16) + 1.0, 'cisza'),
+      m(E(18) + 0.04, 'ryk'), // "I'm so proud."
+      m(E(18) + 0.8, 'smiech'),
+      m(E(18) + 1.5, 'cisza'),
+      m(E(23) + 0.03, 'smiech'), // "More human."
+      m(S(24) - 0.1, 'cisza'),
+      m(E(25) + 0.05, 'smiech'), // "What?"
+      m(E(26) + 0.05, 'ryk'), // Sunny: "You're absolutely right!" after the "no"
+      m(S(27) - 0.1, 'cisza'),
+      m(E(27) + 0.05, 'brawa'), // "Thank you." – the applause for the group
+      m(S(28) - 0.1, 'cisza'),
+      m(E(28) + 0.15, 'smiech'), // "And now me."
+      m(S(29) - 0.05, 'cisza'),
+      m(E(30) + 0.05, 'smiech'), // "…for laughs."
+      m(S(31) - 0.05, 'cisza'),
+      m(E(31) + 0.08, 'ryk'), // "And I'm NOT sorry."
+      m(E(31) + 2.8, 'smiech'),
     ],
   };
 }
