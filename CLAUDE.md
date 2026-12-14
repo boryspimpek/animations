@@ -18,7 +18,7 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   - `oryginal/os.json`, `oryginal/ustawienia.json` – zamrożone wersje autora.
   **os.json, ustawienia.json i kopie w `oryginal/` to ręczna praca użytkownika – nie nadpisuj, testuj na podmienionych (`--dane`).**
 - `src/animations/NN-<utwor>-teledysk.js` – teledysk jako animacja strony (karta na stronie startowej, przełącznik w górnym
-  pasku, adres `#NN-…`); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That, 3x = Roast (31, Roast 2 = 32, Roast 3 = 33), 4x = następny.
+  pasku, adres `#NN-…`); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That, 3x = Roast (31, Roast 2 = 32, Roast 3 = 33, Roast 4 = 34), 4x = następny.
 - `src/core/` – rdzeń wspólny dla teledysków (niżej), `scripts/` – narzędzia (nowy, beaty, wokal, miks, snap, render, porównanie).
 - Do rdzenia trafia tylko to, czego używa więcej niż jeden teledysk (np. łańcuch obrazu z konturem jest w Fix That).
 
@@ -506,6 +506,38 @@ guest (Helpy), woman (Sarah z miejsca 12 na widowni). Scenariusz, plan scen i mo
   poprawia je użytkownik, generatora nie puszczać już na os.json. Generator liczy też momenty ze słów i je wypisuje – wartości wpisane w `MOMENTY` w talk.js.
 - Usunięte z kopii: stołek i butelka (gear.js), znaczniki na deskach, przejazdy, mic drop, six-seven; z pierwszej wersji
   (stary tekst): zegar 2:00, powiadomienie, mąż z telefonem i jego ucieczka.
+
+## Teledysk „Roast 4 · AI Anonymous” (src/teledyski/roast-4/, animacja `34-roast4-teledysk`)
+Osobny film (14.12), kopia Roast 3 (Roast 3 nietknięty): grupa wsparcia dla AI w tym samym klubie. Robo prowadzi
+spotkanie, cztery smutne smartfony wyznają winy. Scenariusz, dialog z tagami do ElevenLabs v4, ekrany i plan ujęć:
+`scenariusz.md`. Zbudowany z tabletu, BEZ nagrania: `narzedzia/szkic.mjs` – ROBOCZE timingi z tekstu (24 linijki,
+89,75 s, `dane/timings.json` z `speaker`) i cichy mp3 w `public/assets/roast-4/`; po nagraniu – prawdziwe timingi
+(jak `role.mjs` w Roast 3), `npm run mix -- --song roast-4`, obwiednia, potem `narzedzia/ujecia.mjs` jeszcze raz.
+- Układ (z sali, od lewej): Tim · Lumi · ROBO · Sunny · Kai, krzesła półkolem przodem do widowni (`meeting.js`, `MEETING`:
+  miejsca, Robo na kuli w środku, `front` – miejsce przed grupą), stolik z kawą, pączkami i listwą z ładowarkami z prawej,
+  flipchart AI ANONYMOUS z lewej, baner ONE PROMPT AT A TIME.
+- `phone.js` – telefony (`PHONE`: wymiary, kolory, bateria, kolor dymka, tło aplikacji `app`): obudowa, szkło, ekran,
+  przyciski, port, głośnik, wyspa aparatów z lampą, mrugająca dioda (każdy inaczej), naklejka HELLO, gumowe rączki
+  i nóżki (`hose.js`) w rękawiczkach i butach. Tim – stary model (ramki, przycisk Home, gniazdo słuchawek, stuka nogą),
+  Lumi – fioletowa, okulary na „głowie” zsuwane na ekran („Hi, I'm Lumi”, moment), facepalm; Sunny – żółte etui z brokatem
+  i słoneczkami, popsocket, gwiazdki, ręce w górę; Kai – pancerne etui, pęknięta szybka, czapka z daszkiem „404”,
+  skrzyżowane ręce, 2% → w outro 1% i gaśnie (momenty). Ruch: odchylenie, kołysanie, zwrot do mówiącego, przestrach przy „…No?”.
+- `screens.js` – ekrany (canvas): DYMEK = co mówi, EKRAN = co w telefonie, nigdy to samo. Bezczynny – przyciemniony
+  ekran blokady (tapeta zamazana mozaiką „dla anonimowości”, u Sunny'ego wyraźny Clawd), mówiący się odblokowuje
+  (fala głosu). Lumi: karta Casa Fantasia → glitch → „No results found”; Sunny: kinetyczne YOU'RE ABSOLUTELY RIGHT!,
+  lód + pingwin, WHAT A GREAT IDEA!, globus; Tim: książki, języki, wzory, „Set a timer…” → minutnik 10:00; Kai: licznik
+  próśb, powiadomienia z cytatami, „I said no.” na czarnym ekranie (scena gaśnie, wąski reflektor), pusty mail do szefa.
+  Chór ALL – bez dymka, na ekranach wszystkich poza adresatem. Bez emoji (w kontenerze nie ma fontu) – ikony rysowane.
+- `talk.js` – `at(t)` (mówiący, chór, fokus, okulary, glitch, minutnik, „no”, wyjazd Robo, gest, wzruszenie ramion,
+  outro, bateria Kaia), `MOMENTY` (10). `robot.js` – Robo na kuli z podkładką SIGN-IN; „And now… me.” – wyjeżdża przed
+  grupę (kula się toczy), „Hi, I'm Robo!” ręka w górę, „humans” – zamach całą ręką nad salą (bez palca), „NOT sorry” –
+  wzruszenie ramion i uśmieszek (twarz `smug` z mówiącym krzywym uśmiechem).
+- `dymki.js` – dymki czatu w kolorach telefonów, żółta puenta tylko u Robo; dymek kończy się przed następną linijką
+  (też przed chórem); ujęcie na widownię → wszystkie dymki znikają.
+- `dane/os.json` – plan ujęć Claude'a z `narzedzia/ujecia.mjs` (45 kadrów: otwarcie z kratownicy, zbliżenia telefonów
+  i ich ekranów, kontrplany na salę po rykach, „Hi, Robo.” na ekranach za jego plecami, zamach nad salą zza grupy, odjazd
+  w górę) + momenty + 18 znaczników widowni – pod robocze timingi; po nagraniu generować od nowa, póki użytkownik nie
+  zacznie poprawiać (wtedy do innego pliku i porównać).
 
 ## Render teledysku do MP4 (`scripts/render.mjs`)
 `npm run render` → `render/pure-teledysk-1080p30.mp4` (domyślnie `--id 11-pure-teledysk`, Fix That: `--id 21-fixthat-teledysk`; muzyka z `meta.audio` animacji) (cały utwór 71,6 s, ok. 2,5 min). Opcje: `--od 40 --do 45` (fragment),

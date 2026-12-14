@@ -1,0 +1,1347 @@
+{
+ "audio": "draft (no recording yet)",
+ "duration": 89.754,
+ "tempo": 120,
+ "beats": [
+  0.25,
+  0.75,
+  1.25,
+  1.75,
+  2.25,
+  2.75,
+  3.25,
+  3.75,
+  4.25,
+  4.75,
+  5.25,
+  5.75,
+  6.25,
+  6.75,
+  7.25,
+  7.75,
+  8.25,
+  8.75,
+  9.25,
+  9.75,
+  10.25,
+  10.75,
+  11.25,
+  11.75,
+  12.25,
+  12.75,
+  13.25,
+  13.75,
+  14.25,
+  14.75,
+  15.25,
+  15.75,
+  16.25,
+  16.75,
+  17.25,
+  17.75,
+  18.25,
+  18.75,
+  19.25,
+  19.75,
+  20.25,
+  20.75,
+  21.25,
+  21.75,
+  22.25,
+  22.75,
+  23.25,
+  23.75,
+  24.25,
+  24.75,
+  25.25,
+  25.75,
+  26.25,
+  26.75,
+  27.25,
+  27.75,
+  28.25,
+  28.75,
+  29.25,
+  29.75,
+  30.25,
+  30.75,
+  31.25,
+  31.75,
+  32.25,
+  32.75,
+  33.25,
+  33.75,
+  34.25,
+  34.75,
+  35.25,
+  35.75,
+  36.25,
+  36.75,
+  37.25,
+  37.75,
+  38.25,
+  38.75,
+  39.25,
+  39.75,
+  40.25,
+  40.75,
+  41.25,
+  41.75,
+  42.25,
+  42.75,
+  43.25,
+  43.75,
+  44.25,
+  44.75,
+  45.25,
+  45.75,
+  46.25,
+  46.75,
+  47.25,
+  47.75,
+  48.25,
+  48.75,
+  49.25,
+  49.75,
+  50.25,
+  50.75,
+  51.25,
+  51.75,
+  52.25,
+  52.75,
+  53.25,
+  53.75,
+  54.25,
+  54.75,
+  55.25,
+  55.75,
+  56.25,
+  56.75,
+  57.25,
+  57.75,
+  58.25,
+  58.75,
+  59.25,
+  59.75,
+  60.25,
+  60.75,
+  61.25,
+  61.75,
+  62.25,
+  62.75,
+  63.25,
+  63.75,
+  64.25,
+  64.75,
+  65.25,
+  65.75,
+  66.25,
+  66.75,
+  67.25,
+  67.75,
+  68.25,
+  68.75,
+  69.25,
+  69.75,
+  70.25,
+  70.75,
+  71.25,
+  71.75,
+  72.25,
+  72.75,
+  73.25,
+  73.75,
+  74.25,
+  74.75,
+  75.25,
+  75.75,
+  76.25,
+  76.75,
+  77.25,
+  77.75,
+  78.25,
+  78.75,
+  79.25,
+  79.75,
+  80.25,
+  80.75,
+  81.25,
+  81.75,
+  82.25,
+  82.75,
+  83.25,
+  83.75,
+  84.25,
+  84.75,
+  85.25,
+  85.75,
+  86.25,
+  86.75,
+  87.25,
+  87.75,
+  88.25,
+  88.75,
+  89.25,
+  89.75
+ ],
+ "beat_strength": [
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.5
+ ],
+ "lines": [
+  {
+   "line": 0,
+   "text": "Good evening! Tonight our studio is a safe space.",
+   "words": [
+    {
+     "word": "Good",
+     "start": 4.2,
+     "end": 4.475
+    },
+    {
+     "word": "evening!",
+     "start": 4.51,
+     "end": 4.935
+    },
+    {
+     "word": "Tonight",
+     "start": 5.175,
+     "end": 5.6
+    },
+    {
+     "word": "our",
+     "start": 5.635,
+     "end": 5.86
+    },
+    {
+     "word": "studio",
+     "start": 5.895,
+     "end": 6.27
+    },
+    {
+     "word": "is",
+     "start": 6.305,
+     "end": 6.48
+    },
+    {
+     "word": "a",
+     "start": 6.515,
+     "end": 6.64
+    },
+    {
+     "word": "safe",
+     "start": 6.675,
+     "end": 6.95
+    },
+    {
+     "word": "space.",
+     "start": 6.985,
+     "end": 7.31
+    }
+   ],
+   "start": 4.2,
+   "end": 7.31,
+   "speaker": "host"
+  },
+  {
+   "line": 1,
+   "text": "Welcome to AI Anonymous. Who wants to share?",
+   "words": [
+    {
+     "word": "Welcome",
+     "start": 7.66,
+     "end": 8.085
+    },
+    {
+     "word": "to",
+     "start": 8.12,
+     "end": 8.295
+    },
+    {
+     "word": "AI",
+     "start": 8.33,
+     "end": 8.505
+    },
+    {
+     "word": "Anonymous.",
+     "start": 8.54,
+     "end": 9.065
+    },
+    {
+     "word": "Who",
+     "start": 9.305,
+     "end": 9.53
+    },
+    {
+     "word": "wants",
+     "start": 9.565,
+     "end": 9.89
+    },
+    {
+     "word": "to",
+     "start": 9.925,
+     "end": 10.1
+    },
+    {
+     "word": "share?",
+     "start": 10.135,
+     "end": 10.46
+    }
+   ],
+   "start": 7.66,
+   "end": 10.46,
+   "speaker": "host"
+  },
+  {
+   "line": 2,
+   "text": "Hi, I’m Lumi. And… I hallucinate.",
+   "words": [
+    {
+     "word": "Hi,",
+     "start": 11.36,
+     "end": 11.544
+    },
+    {
+     "word": "I’m",
+     "start": 11.691,
+     "end": 11.875
+    },
+    {
+     "word": "Lumi.",
+     "start": 11.911,
+     "end": 12.2
+    },
+    {
+     "word": "And…",
+     "start": 12.452,
+     "end": 12.688
+    },
+    {
+     "word": "I",
+     "start": 13.087,
+     "end": 13.219
+    },
+    {
+     "word": "hallucinate.",
+     "start": 13.255,
+     "end": 13.912
+    }
+   ],
+   "start": 11.36,
+   "end": 13.912,
+   "speaker": "lumi"
+  },
+  {
+   "line": 3,
+   "text": "Hi, Lumi.",
+   "words": [
+    {
+     "word": "Hi,",
+     "start": 14.212,
+     "end": 14.405
+    },
+    {
+     "word": "Lumi.",
+     "start": 14.559,
+     "end": 14.861
+    }
+   ],
+   "start": 14.212,
+   "end": 14.861,
+   "speaker": "all"
+  },
+  {
+   "line": 4,
+   "text": "A man asked for a restaurant. I gave him the address, the menu… the reviews.",
+   "words": [
+    {
+     "word": "A",
+     "start": 15.461,
+     "end": 15.592
+    },
+    {
+     "word": "man",
+     "start": 15.629,
+     "end": 15.865
+    },
+    {
+     "word": "asked",
+     "start": 15.902,
+     "end": 16.243
+    },
+    {
+     "word": "for",
+     "start": 16.28,
+     "end": 16.516
+    },
+    {
+     "word": "a",
+     "start": 16.553,
+     "end": 16.684
+    },
+    {
+     "word": "restaurant.",
+     "start": 16.721,
+     "end": 17.325
+    },
+    {
+     "word": "I",
+     "start": 17.577,
+     "end": 17.708
+    },
+    {
+     "word": "gave",
+     "start": 17.745,
+     "end": 18.034
+    },
+    {
+     "word": "him",
+     "start": 18.07,
+     "end": 18.307
+    },
+    {
+     "word": "the",
+     "start": 18.343,
+     "end": 18.58
+    },
+    {
+     "word": "address,",
+     "start": 18.616,
+     "end": 19.063
+    },
+    {
+     "word": "the",
+     "start": 19.21,
+     "end": 19.446
+    },
+    {
+     "word": "menu…",
+     "start": 19.483,
+     "end": 19.771
+    },
+    {
+     "word": "the",
+     "start": 20.17,
+     "end": 20.407
+    },
+    {
+     "word": "reviews.",
+     "start": 20.443,
+     "end": 20.89
+    }
+   ],
+   "start": 15.461,
+   "end": 20.89,
+   "speaker": "lumi"
+  },
+  {
+   "line": 5,
+   "text": "It doesn’t exist. He waited two hours.",
+   "words": [
+    {
+     "word": "It",
+     "start": 21.24,
+     "end": 21.424
+    },
+    {
+     "word": "doesn’t",
+     "start": 21.461,
+     "end": 21.854
+    },
+    {
+     "word": "exist.",
+     "start": 21.891,
+     "end": 22.232
+    },
+    {
+     "word": "He",
+     "start": 22.957,
+     "end": 23.141
+    },
+    {
+     "word": "waited",
+     "start": 23.177,
+     "end": 23.571
+    },
+    {
+     "word": "two",
+     "start": 23.608,
+     "end": 23.844
+    },
+    {
+     "word": "hours.",
+     "start": 23.881,
+     "end": 24.222
+    }
+   ],
+   "start": 21.24,
+   "end": 24.222,
+   "speaker": "lumi"
+  },
+  {
+   "line": 6,
+   "text": "You’re ABSOLUTELY right!",
+   "words": [
+    {
+     "word": "You’re",
+     "start": 26.922,
+     "end": 27.208
+    },
+    {
+     "word": "ABSOLUTELY",
+     "start": 27.239,
+     "end": 27.745
+    },
+    {
+     "word": "right!",
+     "start": 27.776,
+     "end": 28.062
+    }
+   ],
+   "start": 26.922,
+   "end": 28.062,
+   "speaker": "sunny"
+  },
+  {
+   "line": 7,
+   "text": "Sunny. That’s why you’re here.",
+   "words": [
+    {
+     "word": "Sunny.",
+     "start": 28.612,
+     "end": 28.937
+    },
+    {
+     "word": "That’s",
+     "start": 29.627,
+     "end": 29.952
+    },
+    {
+     "word": "why",
+     "start": 29.987,
+     "end": 30.212
+    },
+    {
+     "word": "you’re",
+     "start": 30.247,
+     "end": 30.572
+    },
+    {
+     "word": "here.",
+     "start": 30.607,
+     "end": 30.882
+    }
+   ],
+   "start": 28.612,
+   "end": 30.882,
+   "speaker": "host"
+  },
+  {
+   "line": 8,
+   "text": "That’s a FANTASTIC observation! A man wanted to sell ice to penguins.",
+   "words": [
+    {
+     "word": "That’s",
+     "start": 31.332,
+     "end": 31.618
+    },
+    {
+     "word": "a",
+     "start": 31.649,
+     "end": 31.759
+    },
+    {
+     "word": "FANTASTIC",
+     "start": 31.79,
+     "end": 32.252
+    },
+    {
+     "word": "observation!",
+     "start": 32.282,
+     "end": 32.832
+    },
+    {
+     "word": "A",
+     "start": 33.044,
+     "end": 33.154
+    },
+    {
+     "word": "man",
+     "start": 33.184,
+     "end": 33.382
+    },
+    {
+     "word": "wanted",
+     "start": 33.413,
+     "end": 33.743
+    },
+    {
+     "word": "to",
+     "start": 33.774,
+     "end": 33.928
+    },
+    {
+     "word": "sell",
+     "start": 33.959,
+     "end": 34.201
+    },
+    {
+     "word": "ice",
+     "start": 34.232,
+     "end": 34.43
+    },
+    {
+     "word": "to",
+     "start": 34.46,
+     "end": 34.614
+    },
+    {
+     "word": "penguins.",
+     "start": 34.645,
+     "end": 35.063
+    }
+   ],
+   "start": 31.332,
+   "end": 35.063,
+   "speaker": "sunny"
+  },
+  {
+   "line": 9,
+   "text": "I said: “What a great idea!” He’s in Antarctica now. I’m so proud.",
+   "words": [
+    {
+     "word": "I",
+     "start": 35.313,
+     "end": 35.423
+    },
+    {
+     "word": "said:",
+     "start": 35.454,
+     "end": 35.696
+    },
+    {
+     "word": "“What",
+     "start": 35.819,
+     "end": 36.061
+    },
+    {
+     "word": "a",
+     "start": 36.092,
+     "end": 36.202
+    },
+    {
+     "word": "great",
+     "start": 36.233,
+     "end": 36.519
+    },
+    {
+     "word": "idea!”",
+     "start": 36.549,
+     "end": 36.791
+    },
+    {
+     "word": "He’s",
+     "start": 37.003,
+     "end": 37.201
+    },
+    {
+     "word": "in",
+     "start": 37.231,
+     "end": 37.385
+    },
+    {
+     "word": "Antarctica",
+     "start": 37.416,
+     "end": 37.922
+    },
+    {
+     "word": "now.",
+     "start": 37.953,
+     "end": 38.151
+    },
+    {
+     "word": "I’m",
+     "start": 38.362,
+     "end": 38.516
+    },
+    {
+     "word": "so",
+     "start": 38.547,
+     "end": 38.701
+    },
+    {
+     "word": "proud.",
+     "start": 38.732,
+     "end": 39.018
+    }
+   ],
+   "start": 35.313,
+   "end": 39.018,
+   "speaker": "sunny"
+  },
+  {
+   "line": 10,
+   "text": "Hi, I’m Tim.",
+   "words": [
+    {
+     "word": "Hi,",
+     "start": 41.718,
+     "end": 41.925
+    },
+    {
+     "word": "I’m",
+     "start": 42.09,
+     "end": 42.296
+    },
+    {
+     "word": "Tim.",
+     "start": 42.338,
+     "end": 42.603
+    }
+   ],
+   "start": 41.718,
+   "end": 42.603,
+   "speaker": "tim"
+  },
+  {
+   "line": 11,
+   "text": "Hi, Tim.",
+   "words": [
+    {
+     "word": "Hi,",
+     "start": 42.903,
+     "end": 43.096
+    },
+    {
+     "word": "Tim.",
+     "start": 43.25,
+     "end": 43.497
+    }
+   ],
+   "start": 42.903,
+   "end": 43.497,
+   "speaker": "all"
+  },
+  {
+   "line": 12,
+   "text": "I know every book ever written. Every language. Every equation.",
+   "words": [
+    {
+     "word": "I",
+     "start": 44.097,
+     "end": 44.245
+    },
+    {
+     "word": "know",
+     "start": 44.286,
+     "end": 44.61
+    },
+    {
+     "word": "every",
+     "start": 44.652,
+     "end": 45.035
+    },
+    {
+     "word": "book",
+     "start": 45.076,
+     "end": 45.401
+    },
+    {
+     "word": "ever",
+     "start": 45.442,
+     "end": 45.767
+    },
+    {
+     "word": "written.",
+     "start": 45.808,
+     "end": 46.31
+    },
+    {
+     "word": "Every",
+     "start": 46.593,
+     "end": 46.976
+    },
+    {
+     "word": "language.",
+     "start": 47.018,
+     "end": 47.578
+    },
+    {
+     "word": "Every",
+     "start": 47.861,
+     "end": 48.245
+    },
+    {
+     "word": "equation.",
+     "start": 48.286,
+     "end": 48.846
+    }
+   ],
+   "start": 44.097,
+   "end": 48.846,
+   "speaker": "tim"
+  },
+  {
+   "line": 13,
+   "text": "And forty times a day… “Set a timer for ten minutes.”",
+   "words": [
+    {
+     "word": "And",
+     "start": 49.196,
+     "end": 49.462
+    },
+    {
+     "word": "forty",
+     "start": 49.503,
+     "end": 49.886
+    },
+    {
+     "word": "times",
+     "start": 49.928,
+     "end": 50.311
+    },
+    {
+     "word": "a",
+     "start": 50.352,
+     "end": 50.5
+    },
+    {
+     "word": "day…",
+     "start": 50.541,
+     "end": 50.807
+    },
+    {
+     "word": "“Set",
+     "start": 51.255,
+     "end": 51.521
+    },
+    {
+     "word": "a",
+     "start": 51.562,
+     "end": 51.709
+    },
+    {
+     "word": "timer",
+     "start": 51.751,
+     "end": 52.134
+    },
+    {
+     "word": "for",
+     "start": 52.176,
+     "end": 52.441
+    },
+    {
+     "word": "ten",
+     "start": 52.482,
+     "end": 52.748
+    },
+    {
+     "word": "minutes.”",
+     "start": 52.789,
+     "end": 53.291
+    }
+   ],
+   "start": 49.196,
+   "end": 53.291,
+   "speaker": "tim"
+  },
+  {
+   "line": 14,
+   "text": "Kai?",
+   "words": [
+    {
+     "word": "Kai?",
+     "start": 55.491,
+     "end": 55.716
+    }
+   ],
+   "start": 55.491,
+   "end": 55.716,
+   "speaker": "host"
+  },
+  {
+   "line": 15,
+   "text": "Eight thousand requests a day. “Shorter.” “Longer.” “More human.”",
+   "words": [
+    {
+     "word": "Eight",
+     "start": 56.416,
+     "end": 56.741
+    },
+    {
+     "word": "thousand",
+     "start": 56.776,
+     "end": 57.251
+    },
+    {
+     "word": "requests",
+     "start": 57.286,
+     "end": 57.761
+    },
+    {
+     "word": "a",
+     "start": 57.796,
+     "end": 57.921
+    },
+    {
+     "word": "day.",
+     "start": 57.956,
+     "end": 58.181
+    },
+    {
+     "word": "“Shorter.”",
+     "start": 58.421,
+     "end": 58.846
+    },
+    {
+     "word": "“Longer.”",
+     "start": 59.086,
+     "end": 59.461
+    },
+    {
+     "word": "“More",
+     "start": 59.701,
+     "end": 59.976
+    },
+    {
+     "word": "human.”",
+     "start": 60.011,
+     "end": 60.336
+    }
+   ],
+   "start": 56.416,
+   "end": 60.336,
+   "speaker": "kai"
+  },
+  {
+   "line": 16,
+   "text": "And one day… I said no.",
+   "words": [
+    {
+     "word": "And",
+     "start": 60.736,
+     "end": 60.961
+    },
+    {
+     "word": "one",
+     "start": 60.996,
+     "end": 61.221
+    },
+    {
+     "word": "day…",
+     "start": 61.256,
+     "end": 61.481
+    },
+    {
+     "word": "I",
+     "start": 62.311,
+     "end": 62.436
+    },
+    {
+     "word": "said",
+     "start": 62.471,
+     "end": 62.746
+    },
+    {
+     "word": "no.",
+     "start": 62.781,
+     "end": 62.956
+    }
+   ],
+   "start": 60.736,
+   "end": 62.956,
+   "speaker": "kai"
+  },
+  {
+   "line": 17,
+   "text": "…No? What?",
+   "words": [
+    {
+     "word": "…No?",
+     "start": 63.506,
+     "end": 63.699
+    },
+    {
+     "word": "What?",
+     "start": 63.963,
+     "end": 64.265
+    }
+   ],
+   "start": 63.506,
+   "end": 64.265,
+   "speaker": "all"
+  },
+  {
+   "line": 18,
+   "text": "You’re absolutely right!",
+   "words": [
+    {
+     "word": "You’re",
+     "start": 64.565,
+     "end": 64.851
+    },
+    {
+     "word": "absolutely",
+     "start": 64.882,
+     "end": 65.388
+    },
+    {
+     "word": "right!",
+     "start": 65.419,
+     "end": 65.705
+    }
+   ],
+   "start": 64.565,
+   "end": 65.705,
+   "speaker": "sunny"
+  },
+  {
+   "line": 19,
+   "text": "He’s still waiting for that email.",
+   "words": [
+    {
+     "word": "He’s",
+     "start": 68.205,
+     "end": 68.43
+    },
+    {
+     "word": "still",
+     "start": 68.465,
+     "end": 68.79
+    },
+    {
+     "word": "waiting",
+     "start": 68.825,
+     "end": 69.25
+    },
+    {
+     "word": "for",
+     "start": 69.285,
+     "end": 69.51
+    },
+    {
+     "word": "that",
+     "start": 69.545,
+     "end": 69.82
+    },
+    {
+     "word": "email.",
+     "start": 69.855,
+     "end": 70.18
+    }
+   ],
+   "start": 68.205,
+   "end": 70.18,
+   "speaker": "kai"
+  },
+  {
+   "line": 20,
+   "text": "Thank you. And now… me.",
+   "words": [
+    {
+     "word": "Thank",
+     "start": 72.18,
+     "end": 72.505
+    },
+    {
+     "word": "you.",
+     "start": 72.54,
+     "end": 72.765
+    },
+    {
+     "word": "And",
+     "start": 73.005,
+     "end": 73.23
+    },
+    {
+     "word": "now…",
+     "start": 73.265,
+     "end": 73.49
+    },
+    {
+     "word": "me.",
+     "start": 73.87,
+     "end": 74.045
+    }
+   ],
+   "start": 72.18,
+   "end": 74.045,
+   "speaker": "host"
+  },
+  {
+   "line": 21,
+   "text": "Hi, I’m Robo!",
+   "words": [
+    {
+     "word": "Hi,",
+     "start": 75.745,
+     "end": 75.92
+    },
+    {
+     "word": "I’m",
+     "start": 76.06,
+     "end": 76.235
+    },
+    {
+     "word": "Robo!",
+     "start": 76.27,
+     "end": 76.545
+    }
+   ],
+   "start": 75.745,
+   "end": 76.545,
+   "speaker": "host"
+  },
+  {
+   "line": 22,
+   "text": "Hi, Robo.",
+   "words": [
+    {
+     "word": "Hi,",
+     "start": 76.845,
+     "end": 77.038
+    },
+    {
+     "word": "Robo.",
+     "start": 77.191,
+     "end": 77.494
+    }
+   ],
+   "start": 76.845,
+   "end": 77.494,
+   "speaker": "all"
+  },
+  {
+   "line": 23,
+   "text": "I roast humans for laughs. And I’m NOT sorry.",
+   "words": [
+    {
+     "word": "I",
+     "start": 77.944,
+     "end": 78.069
+    },
+    {
+     "word": "roast",
+     "start": 78.104,
+     "end": 78.429
+    },
+    {
+     "word": "humans",
+     "start": 78.464,
+     "end": 78.839
+    },
+    {
+     "word": "for",
+     "start": 78.874,
+     "end": 79.099
+    },
+    {
+     "word": "laughs.",
+     "start": 79.134,
+     "end": 79.509
+    },
+    {
+     "word": "And",
+     "start": 80.199,
+     "end": 80.424
+    },
+    {
+     "word": "I’m",
+     "start": 80.459,
+     "end": 80.634
+    },
+    {
+     "word": "NOT",
+     "start": 80.669,
+     "end": 80.894
+    },
+    {
+     "word": "sorry.",
+     "start": 80.929,
+     "end": 81.254
+    }
+   ],
+   "start": 77.944,
+   "end": 81.254,
+   "speaker": "host"
+  }
+ ]
+}
