@@ -116,6 +116,7 @@ const url = server.resolvedUrls.local[0];
 const angle = { d3d11: ['--use-angle=d3d11'], gl: ['--use-angle=gl'], swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }[gpuMode];
 const browser = await chromium.launch({
   headless: !headed,
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), // other Chromium than Playwright's own
   args: [...angle, '--ignore-gpu-blocklist', '--enable-gpu', '--disable-gpu-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
 });
 

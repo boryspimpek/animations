@@ -42,6 +42,7 @@ await server.listen();
 const url = server.resolvedUrls.local[0];
 
 const browser = await chromium.launch({
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), // other Chromium than Playwright's own
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const logs = [];

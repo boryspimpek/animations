@@ -18,7 +18,7 @@ jaki kolor” – w ⚙. Obie rzeczy zapisują się do plików w `dane/` teledys
   - `oryginal/os.json`, `oryginal/ustawienia.json` – zamrożone wersje autora.
   **os.json, ustawienia.json i kopie w `oryginal/` to ręczna praca użytkownika – nie nadpisuj, testuj na podmienionych (`--dane`).**
 - `src/animations/NN-<utwor>-teledysk.js` – teledysk jako animacja strony (karta na stronie startowej, przełącznik w górnym
-  pasku, adres `#NN-…`); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That, 3x = Roast (31, Roast 2 = 32, Roast 3 = 33, Roast 4 = 34), 4x = następny.
+  pasku, adres `#NN-…`); numeracja grupami: 1x = Pure Absurdity, 2x = Fix That, 3x = Roast (31, Roast 2 = 32, Roast 3 = 33, Roast 4 = 34), 4x = Marble Run (41), 5x = następny.
 - `src/core/` – rdzeń wspólny dla teledysków (niżej), `scripts/` – narzędzia (nowy, beaty, wokal, miks, snap, render, porównanie).
 - Do rdzenia trafia tylko to, czego używa więcej niż jeden teledysk (np. łańcuch obrazu z konturem jest w Fix That).
 
@@ -559,6 +559,40 @@ spotkanie, cztery smutne smartfony wyznają winy. Scenariusz, dialog z tagami do
   milczą – użytkownik poprawia na ucho). Od 14.12 (12:09) użytkownik poprawia ujęcia – generator puszczać tylko do
   innego pliku, zmiany w os.json robić punktowo (strona w `npm run dev` nie przeładowuje się po zmianie pliku w `dane/`
   i przy następnym zapisie z osi nadpisze go swoją wersją – użytkownik musi najpierw odświeżyć stronę).
+
+## „Marble Run” – wyścig szklanych kulek (src/teledyski/marble-run/, animacja `41-marble-run`)
+Nowa grupa 4x (14.12): bez tekstu i bez muzyki – sześć kolorowych kulek ściga się po drewnianym torze; użytkownikowi
+chodzi o REALISTYCZNE zachowanie kulek (nie o grafikę), dźwięk stukania mile widziany. Docelowo krótszy niż 1,5 min –
+YouTube Short, kadr pionowy 1080×1920 (`meta.frame`). Na razie pierwszy fragment (ok. 26 s) do oceny zachowania.
+- Fizyka liczona RAZ, poza przeglądarką: `node src/teledyski/marble-run/narzedzia/bake.mjs` (Rapier
+  `@dimforge/rapier3d-compat`, devDependency; 960 kroków/s, CCD, `lengthUnit` 0,05; kulki 22 mm, szkło 2500 kg/m³,
+  tarcie / odbicie wg materiałów `MAT`, łączenie odbicia Min; tłumienie liniowe/kątowe = opór toczenia i powietrza).
+  Zapis 120 kl./s do `dane/symulacja.json` (int16 base64) + dźwięk `public/assets/marble-run/marble-run.mp3`.
+  Teledysk tylko odtwarza nagranie (`playback.js`: lerp pozycji, slerp obrotów) – przewijanie i render dają ten sam
+  wyścig. Po każdej zmianie toru trzeba upiec od nowa (skrypt wypisuje kolejność na mecie i zgubione kulki – fizyka jest
+  chaotyczna: drobna zmiana toru = inny wyścig, kulka może wylecieć; poprawiać tor, aż wszystkie dojadą).
+- `track.js` – tor jako czyste dane, wspólny dla fizyki i obrazu: rynny budowane „żółwiem” z kawałków (prosta / łuk
+  z nachyleniem i przechyłem; nachylenie i przechył wygładzane wzdłuż, bez załamań), przekrój U (płaskie dno, zaokrąglone
+  narożniki, pionowe ścianki); kolizje = siatka trójkątów z `FIX_INTERNAL_EDGES` (kulka nie podskakuje na krawędziach).
+  Przebieg: bramka startowa (otwiera się w `GATE.open` = 1,2 s) → zwężenie → dwa nawroty → plansza z mosiężnymi kołkami
+  → łuk → lejek wirowy (kształt y = −k(1/r − 1/R), `k` decyduje, jak długo kulki krążą – 0,015 ≈ 6–7 s) → rura → esy →
+  prosta z metą (szachownica) i odbojem, kulki ustawiają się w kolejce wg kolejności. Lądowanie z rury: wysokie ścianki
+  na początku rynny B (inaczej kulka odbijała się za burtę).
+- Dźwięk syntetyzowany z kontaktów (bake.mjs): uderzenia = impuls normalny w kroku / masa (Δv), modalne brzmienia
+  szkło–szkło (klik), szkło–drewno (stuk), kołki (metaliczne „ping”), plastik (lejek); toczenie = szum pasmowy zależny
+  od prędkości z wahaniem w rytm obrotu; panorama wg położenia względem środka grupy, mały pogłos.
+- `scene.js` – obraz: drewno (tekstura z canvasu, słoje wzdłuż rynny), lejek z błyszczącego plastiku, mosiężne kołki,
+  czerwona bramka, słupki pod rynnami (pomijane, gdy przebiłyby niższy odcinek), stół z desek, światło studyjne
+  (RoomEnvironment + słońce z cieniem, pudełko cienia idzie za punktem patrzenia), kulki „swirl” (wstęgi pokazują toczenie).
+  Kolory i światło w ⚙ „Look”.
+- `autocam.js` – automatyczna kamera (domyślnie; ⚙ „Camera”, wyłączona = ujęcia z osi czasu, K): postęp każdej kulki
+  wzdłuż toru, patrzy na czołową grupę (kulki do `focus` m za liderem), od tyłu i z góry wzdłuż kierunku jazdy (w kadrze
+  9:16 tor biegnie wtedy pionowo – z boku kulki uciekały za krawędź), nad lejkiem wyżej, omija zasłonięcia (siatka kul
+  wzdłuż rynien + lejek; obraca się / podnosi do czystego widoku), na mecie stałe ujęcie ostatniej prostej od tyłu.
+  Wszystko policzone z nagrania i wygładzone w czasie – funkcja t.
+- `muzyka.js` – bez piosenki: siatka „beatów” co 0,5 s (dociąganie na osi), brak tekstu; dźwięk przez wspólny odtwarzacz.
+- Zrzuty i render w kontenerze w chmurze: `CHROMIUM_PATH=/opt/pw-browsers/chromium` (snap.mjs i render.mjs biorą
+  tę przeglądarkę zamiast Playwrightowej), render z `--gpu swiftshader --size 540x960` (podgląd).
 
 ## Render teledysku do MP4 (`scripts/render.mjs`)
 `npm run render` → `render/pure-teledysk-1080p30.mp4` (domyślnie `--id 11-pure-teledysk`, Fix That: `--id 21-fixthat-teledysk`; muzyka z `meta.audio` animacji) (cały utwór 71,6 s, ok. 2,5 min). Opcje: `--od 40 --do 45` (fragment),
