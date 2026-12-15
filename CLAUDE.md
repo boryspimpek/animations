@@ -551,9 +551,9 @@ spotkanie, cztery smutne smartfony wyznają winy. Scenariusz, dialog z tagami do
   wzruszenie ramion i uśmieszek (twarz `smug` z mówiącym krzywym uśmiechem).
 - `dymki.js` – dymki czatu w kolorach telefonów, żółta puenta tylko u Robo; dymek kończy się przed następną linijką
   (też przed chórem); ujęcie na widownię → wszystkie dymki znikają.
-- `dane/os.json` – plan ujęć Claude'a z `narzedzia/ujecia.mjs` pod nagranie (otwarcie przy oklaskach 0–8 s: przelot
-  dookoła grupy zgodnie z ruchem wskazówek zegara – z widowni z lewej, lewym bokiem, wysoko nad ich plecami (niżej głowa
-  Robo zasłaniała kadr), prawym bokiem i bez cięcia w pierwsze ujęcie Robo; dalej
+- `dane/os.json` – plan ujęć Claude'a z `narzedzia/ujecia.mjs` pod nagranie (w generatorze otwarcie przy oklaskach
+  0–8 s to przelot dookoła grupy zgodnie z ruchem wskazówek zegara, wysoko nad ich plecami; użytkownik zastąpił go
+  w os.json własnym otwarciem – jeden kadr z widowni z prawej i wolny najazd do Robo; dalej
   zbliżenia telefonów i ich ekranów, kontrplany na salę po rykach, oklaski po „Thank you.” w planie ogólnym, zamach nad
   salą zza grupy, odjazd w górę) + momenty + 25 znaczników widowni (pierwsza wersja z miksu: głośność tam, gdzie głosy
   milczą – użytkownik poprawia na ucho). Od 14.12 (12:09) użytkownik poprawia ujęcia – generator puszczać tylko do
